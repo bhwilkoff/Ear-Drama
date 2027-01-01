@@ -69,6 +69,8 @@ struct MiniPlayerAccessory_iOS: View {
                     HStack(spacing: Spacing.s3) {
                         PictureWindow(art: item.episode.seriesWindowArt ?? item.face?.art, name: item.episode.seriesName,
                                       genre: item.episode.seriesGenre, side: placement == .inline ? 28 : 36)
+                        // A title too long for one line takes two, in the smaller size, in place of the show's name (F9).
+                        ViewThatFits(in: .horizontal) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(verbatim: item.episode.displayTitle)
                                 .font(TypeRamp.bodyStrong)
@@ -84,6 +86,12 @@ struct MiniPlayerAccessory_iOS: View {
                             }
                         }
                         .lineLimit(1)
+                            Text(verbatim: item.episode.displayTitle)
+                                .font(TypeRamp.caption)
+                                .foregroundStyle(Color.brandText)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
@@ -137,7 +145,7 @@ struct PlayerSheet_iOS: View {
                     PlayerQueuePane().presentationDetents([.medium, .large])
                 }
                 .sheet(isPresented: $transcriptOpen) {
-                    if let url = player.item?.episode.transcriptURL { TranscriptSheet_iOS(url: url) }
+                    if let episode = player.item?.episode, let url = episode.transcriptURL { TranscriptSheet_iOS(url: url, episodeID: episode.id) }
                 }
         }
         // RADIOS-DESIGN §4.2, §10.1: with Radio on, the player is the radio, full screen at every width; Off returns
@@ -261,6 +269,8 @@ struct PlayerSheet_iOS: View {
                             .font(TypeRamp.pageTitle)
                             .foregroundStyle(Color.brandText)
                             .multilineTextAlignment(.leading)
+                            // The picture above gives way, never the title (F9).
+                            .fixedSize(horizontal: false, vertical: true)
                         // The show is a link (owner, 2026-11-09): the sheet closes onto its page.
                         Button {
                             dismiss()
@@ -274,7 +284,7 @@ struct PlayerSheet_iOS: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Show: \(item.episode.seriesName)")
                         .accessibilityIdentifier("now-playing-series-link")
-                        EventLine(facts: [AirDate.display(item.episode.airDate), item.episode.network])
+                        EventLine(facts: Grammar.nowPlayingFacts(item.episode))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {

@@ -127,8 +127,10 @@ final class AlongModel {
                 drama.muted = muted
                 drama.player = player
                 self.starting = false
-                await drama.start(archiveURL: play.archiveURL, title: play.title, script: self.script, revision: play.scriptRevision,
-                                  from: self.script.lines[from].id)
+                // The single read carries the sound (§11.5a).
+                let full = play.sound != nil ? play : (try? await WorkerOpenPlays(api: .shared).finished(id: play.id)) ?? play
+                await drama.start(archiveURL: full.archiveURL, title: full.title, script: self.script, revision: full.scriptRevision,
+                                  from: self.script.lines[from].id, drama: full)
                 return
             }
             guard let listen = self.listen else { return }

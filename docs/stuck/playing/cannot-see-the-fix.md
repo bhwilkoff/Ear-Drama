@@ -1,7 +1,5 @@
 # The agent fixes what I cannot see
 
-*Written by Claude, awaiting Ben's review.*
-
 The agent says it is done, you look at your app, and nothing is
 different. This is the most common stuck moment in my whole record, and
 I have typed some version of it hundreds of times: "Hmm... I don't see
@@ -45,8 +43,8 @@ describe what you see in words, and paste any error text
 served from and how a browser decides to keep an old copy, so the next
 time you can tell a cached screen from an unfinished fix yourself.
 
-**Who to ask.** Your trio, with your screenshot: open the app on their
+**Who to ask.** Your group, with your screenshot. Open the app on their
 device too, because if they see the change and you do not, the problem
 is your copy, not the code.
 
-Screenshot, three parts, then the question.
+Show the agent what you see, and then ask.

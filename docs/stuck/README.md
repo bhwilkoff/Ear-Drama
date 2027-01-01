@@ -1,22 +1,21 @@
 # When you are stuck
 
-*Written by Claude, awaiting Ben's review. Built from my own stuck
+<!-- Built from the stuck
 moments across four apps ([research note 01](../research/curriculum/01-mining-bens-process.md#where-i-got-stuck-and-what-got-me-out))
 and the support model in
-[research note 05](../research/curriculum/05-inquiry-and-evidence.md#d-when-someone-is-stuck).*
+[research note 05](../research/curriculum/05-inquiry-and-evidence.md#d-when-someone-is-stuck). -->
 
-Somewhere between 8 and 18 percent of everything I have typed into an
-agent says some form of "still" or "I don't see," which is 578 prompts
-across four apps, so being stuck is not a sign that you are doing this
-wrong. It is the normal shape of the work, and this library is here so
-that a stuck evening turns into one more round of the method instead of
-the end of one.
+I have told an agent some form of "still" or "I don't see" in 578
+prompts, across four apps. That is between 8 and 18 percent of what I
+typed for each one. So, being stuck is not a sign that you are doing this
+wrong. It is the normal shape of the work, and I want these pages to turn
+a stuck evening into one more round of the method.
 
 Being stuck is a round of Write, Play, Publish.
 
 You write down what happened, you play with it on your device and with
 your agent until you understand it a little better, and if that is not
-enough you publish it to someone (your trio, then your teacher), which
+enough you publish it to someone (your group, then your teacher), which
 is exactly what the method asks of everything else you make. Nothing
 here is a new process, only the same three moves made small.
 
@@ -26,9 +25,8 @@ Every page in this library has the same parts, in the same order,
 because the order matters:
 
 1. **Ask yourself first.** One question, answered in your own words
-   before you open the agent. Most of the time the answer is already
-   half of the way out, and when it is not, you have the words to ask
-   with.
+   before you open the agent. Often the answer is already halfway out,
+   and when it is not, you have the words to ask with.
 2. **Try this.** Things to say to your agent and things to look at on
    your device. None of them asks you to start a server, edit a file by
    hand, or type data in yourself, because that is not how I build and
@@ -102,7 +100,7 @@ you more able next time rather than only finishing tonight's task.
 4. **Look on the device, and look at the last thing that worked.** Ask
    your agent, "What changed since the last version that worked?" The
    history usually knows.
-5. **Bring it to your trio.** Post your three lines in the cohort's
+5. **Bring it to your group.** Post your three lines in the cohort's
    thread or send them to your two partners. A partner asking "what did
    you expect?" often does what the agent could not.
 6. **Bring it to your teacher.** Office hours, the room that stays open
@@ -110,9 +108,9 @@ you more able next time rather than only finishing tonight's task.
    life kind of stuck belongs here first, because no agent can tell you
    what your app should be or whether this is the week.
 
-**About twenty minutes on steps 2 to 4 before step 5 is a default, not
-a rule,** and you move it. Struggling with something for a while is
-worth a lot, and an evening of the same error is worth very little.
+**Spend about twenty minutes on steps 2 to 4 before step 5,** and change
+that number whenever you need to. Struggling with something for a while is
+worth a lot. But, an evening of the same error is worth very little.
 
 ## The library grows
 
@@ -123,4 +121,4 @@ is the same move a cohort already makes when it sends one lesson back to
 the template ([`COURSE.md`](../../COURSE.md), "What a cohort gives
 back").
 
-Find your page, ask yourself the question, and start there.
+Which page is yours tonight? Start with its question.

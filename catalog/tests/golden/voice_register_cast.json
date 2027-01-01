@@ -90,7 +90,8 @@
     {"id": "role:P1"}, {"id": "role:P2"}, {"id": "role:P3"}, {"id": "role:P4"}, {"id": "role:P5"}, {"id": "role:P6"}, {"id": "sound"}
    ],
    "cast": {"role:P1": ["a", 1], "role:P2": ["c", 1], "role:P3": ["b", 1], "role:P4": ["e", 1], "role:P5": ["d", 1], "role:P6": ["a", 0.86], "sound": [null, 1]}
-  }
+  },
+  {"name": "three voices, five parts in two scenes: no voice twice inside a scene", "voices": [{"engine": "system", "id": "a"}, {"engine": "system", "id": "b"}, {"engine": "system", "id": "c"}], "parts": [{"id": "role:P1", "scenes": [0]}, {"id": "role:P2", "scenes": [1]}, {"id": "role:P3", "scenes": [1]}, {"id": "role:P4", "scenes": [0]}, {"id": "role:P5", "scenes": [1]}], "cast": {"role:P1": ["a", 1], "role:P2": ["b", 1], "role:P3": ["c", 1], "role:P4": ["b", 0.86], "role:P5": ["a", 0.86]}}
  ],
  "control": {
   "name": "wrong on purpose: a woman's part on a man's voice at its own pitch",

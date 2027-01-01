@@ -63,6 +63,7 @@ final class SharedPlays {
                                                me: self.me())
             }
         }
+        sendArchive(localID, pid: pid, store: store, script: script)
     }
 
     func share(_ local: Production, script: PlayScript, store: ProductionStore, name: String?, own: OwnScripts? = nil) async {
@@ -144,11 +145,35 @@ final class SharedPlays {
         await refresh(localID, store: store, script: script)
     }
 
+    /// The sound pack's rows, for the sounds a publish carries; throws when the pack cannot be reached.
+    private func packRows() async throws -> [String: PublishedSound.Cue] {
+        let pack = SoundPackStore()
+        await pack.load()
+        guard pack.manifest != nil else { throw PlaysRefusal.code("sounds_unreachable", status: 0) }
+        return Dictionary(pack.cues.map { ($0.id, PublishedSound.Cue($0)) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    @ObservationIgnored private var sending: Set<String> = []
+
+    /// The director's device holds the takes: it sends the item's files while the job waits for them (§11.5a).
+    private func sendArchive(_ localID: String, pid: String, store: ProductionStore, script: PlayScript) {
+        guard let rec = records[pid], rec.director == me(), ["queued", "uploading"].contains(rec.archive?.status ?? ""),
+              !sending.contains(pid) else { return }
+        sending.insert(pid)
+        Task {
+            defer { self.sending.remove(pid) }
+            if let code = await PlaysShare.sendFiles(api: self.api, store: store, localID: localID, pid: pid, script: script) {
+                self.refusals[localID] = PlaysShare.line(PlaysRefusal.code(code, status: 0))
+            }
+        }
+    }
+
     func publish(_ localID: String, store: ProductionStore, script: PlayScript, consent: PlaysConsent) async {
         guard let pid = store.share(localID)?.pid, let rec = records[pid],
               PlaysShare.canPublish(rec, script, me()) else { return }
         await run(localID) {
-            _ = try await PlaysShare.publish(api: self.api, store: store, localID: localID, pid: pid, consent: consent)
+            _ = try await PlaysShare.publish(api: self.api, store: store, localID: localID, pid: pid, consent: consent,
+                                             script: script, rec: rec, packRows: { try await self.packRows() })
             self.queued.insert(pid)
         }
         await refresh(localID, store: store, script: script)

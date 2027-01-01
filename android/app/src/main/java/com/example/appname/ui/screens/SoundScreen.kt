@@ -91,6 +91,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.appname.BuildConfig
 import com.example.appname.navigation.StudioDoor
+import com.example.appname.plays.CraftWords
 import com.example.appname.plays.AudioInterruption
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LinePart
@@ -113,7 +114,6 @@ import com.example.appname.plays.SoundPack
 import com.example.appname.plays.SoundSource
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
-import com.example.appname.ui.recordButtonColors
 import com.example.appname.ui.rememberCast
 import com.example.appname.ui.rememberDeviceVoices
 import com.example.appname.ui.rememberHaptics
@@ -195,6 +195,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     var board by rememberSaveable { mutableStateOf(false) }
     var selId by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    val craft = remember { runCatching { CraftWords.decode(context.assets.open(CraftWords.ASSET).use { it.readBytes().decodeToString() }) }.getOrNull() }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var auditioning by remember { mutableStateOf<String?>(null) }
@@ -247,7 +248,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
 
     // Opening the board seeds the search with a word from the cue itself, which is search and never authorship (§3.2 item 3).
     LaunchedEffect(board, current?.key, pack) {
-        if (board) query = SoundCore.seedQuery(current?.text.orEmpty(), pack?.cues.orEmpty())
+        if (board) query = SoundCore.seedQuery(current?.text.orEmpty(), pack?.cues.orEmpty(), craft)
     }
 
     // Audition (the raw file) never overlaps a recording.
@@ -462,7 +463,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     fun titleOf(x: SoundCue, prod: Production): Pair<String, Double> = when {
         x.src.take != null -> "Performed" to (prod.take(x.src.take)?.seconds?.times(1000) ?: 0.0)
         x.src.own != null -> (plays.ownSounds.get(x.src.own)?.let { it.name to it.seconds * 1000 } ?: ("Your own sound" to 0.0))
-        else -> pack?.cues?.firstOrNull { it.id == x.src.cue }?.let { it.title to it.ms } ?: ((x.src.cue ?: "Sound") to 0.0)
+        else -> pack?.cues?.firstOrNull { it.id == x.src.cue }?.let { it.title to it.ms } ?: (SoundCore.nameFromId(x.src.cue) to 0.0)
     }
 
     fun lineLabel(id: String) = "line ${(lineAt[id] ?: 0) + 1}"
@@ -480,22 +481,24 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
             )
         }
         val inIds = slot.sounds.mapNotNull { it.src.own ?: it.src.cue }.toSet()
+        // The mix ducks a pack's music by the music lane wherever it is placed; the board's lane figure says the same.
+        val musicLane = sel != null && (sel.at == "bed" || (sel.src.cue != null && pack?.cues?.firstOrNull { it.id == sel.src.cue }?.kind == "music"))
         return BoardModel(
             headline = "Cue $number of ${slots.size}" + if (speaker.isNotEmpty()) " · $speaker" else "",
             words = slot.text, silent = slot.silent, inCue = rows, selected = sel, untilLabel = sel?.until?.let(::lineLabel),
-            laneDuckDb = production.sound?.lanes?.get(if (sel?.at == "bed") "music" else "effects")?.duckDb
-                ?: if (sel?.at == "bed") MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
+            laneDuckDb = production.sound?.lanes?.get(if (musicLane) "music" else "effects")?.duckDb
+                ?: if (musicLane) MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
             query = query, category = category, pack = packUi, inCueIds = inIds, mine = mine,
             recordingOwn = recordingOwn, ownSeconds = ownSeconds, ownError = ownError, ownDenied = ownDenied, auditioning = auditioning, picking = picking,
-            hearing = hearing != null, canHear = voices != null && !session.isBusy,
+            hearing = hearing != null, canHear = voices != null && !session.isBusy, craft = craft,
         )
     }
 
-    fun addSource(slot: SoundCore.Slot, src: SoundSource, kind: String) {
+    fun addSource(slot: SoundCore.Slot, src: SoundSource, kind: String, loop: Boolean = false) {
         val id = open(slot) ?: return
         val anchor = production.chosenTake(slot.line)
         var added: String? = null
-        edit { p -> SoundCore.addSound(p, script, id, src, kind, anchor).also { added = it.second }.first }
+        edit { p -> SoundCore.addSound(p, script, id, src, kind, anchor, loop).also { added = it.second }.first }
         selId = added
         haptics(Haptic.Selection)
     }
@@ -509,7 +512,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         onPickUntil = { picking = true; board = false },
         onQuery = { query = it },
         onCategory = { category = it },
-        onAddPack = { cue -> addSource(slot, SoundSource(pack = pack?.pack, cue = cue.id), cue.kind) },
+        onAddPack = { cue -> addSource(slot, SoundSource(pack = pack?.pack, cue = cue.id), cue.kind, cue.loop) },
         onAddOwn = { s -> addSource(slot, SoundSource(own = s.id), "effect") },
         onAudition = { key ->
             val prod = latest() ?: production
@@ -585,7 +588,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 } ?: "No cues in this play",
                 hasCue = current != null,
                 recording = listening,
-                gate = gate, started = started, check = check,
+                gate = gate, check = check,
                 onAnswer = {
                     val own = checkingOwn
                     checkingOwn = false
@@ -769,14 +772,13 @@ internal fun SlotRow(slot: SoundCore.Slot, number: Int, current: Boolean, onClic
     }
 }
 
-/** The dock (§3.1 item 5): one status row, then Sounds, Previous, the round record control, Next. Before the first cue is taken, the gate. */
+/** The dock (§3.1 item 5): one status row, then Sounds, Previous, the round record control, Next. Before the first take, the microphone check. */
 @Composable
 internal fun SoundDock(
     headline: String,
     hasCue: Boolean,
     recording: Boolean,
     gate: StudioGate,
-    started: Boolean,
     check: MicCheckState?,
     onAnswer: () -> Unit,
     failure: String?,
@@ -802,15 +804,11 @@ internal fun SoundDock(
                     } else if (gate == StudioGate.MicrophoneBlocked) {
                         // Android will not ask again, so the button would do nothing: the way on is Open settings, below.
                         Spacer(Modifier.size(52.dp))
-                    } else if (!started) {
-                        Button(onClick = onRecord, colors = recordButtonColors()) {
-                            Icon(Icons.Filled.Mic, contentDescription = null)
-                            Text("Perform it", Modifier.padding(start = Spacing.S2.dp))
-                        }
                     } else {
                         RoundControl(
                             if (recording) "Stop" else "Record", if (recording) Icons.Filled.Stop else Icons.Filled.Mic,
                             OnAir.colors.record, OnAir.colors.onRecord, true, onRecord,
+                            description = if (recording) "Stop" else "Record this cue",
                         )
                     }
                     IconButton(onClick = onNext, enabled = hasCue) { Icon(Icons.Filled.SkipNext, contentDescription = "Next cue") }

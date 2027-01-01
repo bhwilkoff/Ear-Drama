@@ -11,7 +11,7 @@ object JoinCore {
     const val CLASS_LENGTH = 8
     const val SITE = "eardrama.org"
     const val ORIGIN = "https://$SITE"
-    const val NOT_A_CODE = "That is not a code or an Ear Drama link."
+    const val NOT_A_CODE = "That is not a code. Check it and try again."
     private const val ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     private val SCHEME = Regex("^[a-z][a-z0-9+.-]*://", RegexOption.IGNORE_CASE)
 

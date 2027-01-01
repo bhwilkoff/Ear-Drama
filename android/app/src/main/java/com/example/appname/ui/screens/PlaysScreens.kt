@@ -9,6 +9,8 @@ import android.content.Context
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import com.example.appname.plays.Credits
+import com.example.appname.plays.Mp4Tags
 import com.example.appname.plays.mixFileName
 import com.example.appname.data.EpisodeRow
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,7 +36,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -105,6 +106,7 @@ import com.example.appname.plays.Production
 import com.example.appname.plays.ReadAlong
 import com.example.appname.plays.PlayLead
 import com.example.appname.plays.Relay
+import com.example.appname.plays.ScriptReading
 import com.example.appname.ui.AccountRow
 import com.example.appname.ui.CastHandle
 import com.example.appname.ui.VoiceChip
@@ -125,6 +127,8 @@ import com.example.appname.ui.holderOf
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.ScriptPrintMenu
+import androidx.compose.material.icons.outlined.Print
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.tvFocusMark
 import com.example.appname.ui.SectionCaption
@@ -253,26 +257,28 @@ fun LazyListScope.earDramasSection(
 internal fun ProductionRow(production: Production, onOpen: () -> Unit) {
     val script = rememberCastScript(production.id)
     var confirming by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val all by LocalAppContainer.current.plays.store.productions.collectAsState()
+    val made = com.example.appname.plays.DeviceWork.made(production.created, all.filter { it.scriptID == production.scriptID }.map { it.created })
     ListItem(
         headlineContent = { Text(production.title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = {
-            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, com.example.appname.plays.DeviceWork.day(production.created)).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+            Text(listOfNotNull(script?.let { com.example.appname.plays.YoursRows.line(production, it) }, made).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
         },
         trailingContent = {
-            IconButton(onClick = { confirming = true }) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete ear drama")
+            // Delete lives in the row's menu, never a button on every row (design review S10).
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "More for ${production.title}")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Delete ear drama") }, onClick = { menu = false; confirming = true })
+                }
             }
         },
         modifier = Modifier.clickable(onClickLabel = "Open ear drama", onClick = onOpen),
     )
     if (confirming) DeleteProductionDialog(production, onDismiss = { confirming = false }, onDeleted = {})
-}
-
-private fun progressLine(production: Production, script: PlayScript?): String {
-    script ?: return ""
-    if (Relay.isComplete(production, script)) return "Recorded"
-    val total = script.speechLineIDs.size
-    return "${total - Relay.missingSpeech(production, script).size} of $total lines recorded"
 }
 
 @Composable
@@ -391,6 +397,11 @@ fun LazyListScope.playPage(
             ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
                 start()
                 if (onRead != null) FoldButton(Icons.AutoMirrored.Outlined.MenuBook, "Read", fit.folded, onRead, description = "Read ${script.title}")
+                Box {
+                    var printing by remember { mutableStateOf(false) }
+                    FoldButton(Icons.Outlined.Print, "Print", fit.folded, { printing = true }, description = "Print ${script.title}")
+                    ScriptPrintMenu(script, null, printing) { printing = false }
+                }
             }
         }
     }
@@ -551,6 +562,14 @@ fun ProductionScreen(
                 PlaysShare.pending(production, script, rec, me).filter { it.id !in gone }.groupingBy { it.part.raw }.eachCount()
             }
         }
+        // Parts held on this device, one holder to a name typed at Take part (BIBLE C2).
+        val doubled = remember(production, script) {
+            ScriptReading.doubledFacts(script, script.castParts.mapNotNull { part ->
+                val state = production.state(part.id)
+                if (state.status != PartState.Status.Recording && state.status != PartState.Status.Done) null
+                else ScriptReading.Holding(part.id, state.performer.orEmpty())
+            })
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "head") { PlayHeadBoard(script, kicker = "Ear drama", title = production.title) }
             if (id in drifted) {
@@ -625,6 +644,7 @@ fun ProductionScreen(
                             script = script,
                             part = part,
                             production = production,
+                            both = doubled.firstOrNull { it.part == part.id }?.line,
                             modifier = modifier,
                             lead = lead,
                             // A TV plays back only (PLAYS-DESIGN §11.7): it draws each part's state and no verb.
@@ -746,6 +766,7 @@ internal fun CastRow(
     modifier: Modifier = Modifier,
     verbs: Boolean = true,
     voiceChip: (@Composable () -> Unit)? = null,
+    both: String? = null,
 ) {
     val state = production.state(part.id)
     val full = Modifier.fillMaxWidth()
@@ -756,6 +777,7 @@ internal fun CastRow(
         recorded = state.status == PartState.Status.Done,
         modifier = modifier,
         who = partWho(part, production, script),
+        note = both,
         highlight = state.status == PartState.Status.Recording,
         whoSlot = if (state.status == PartState.Status.Open) voiceChip else null,
         actions = if (!verbs) null else ({
@@ -862,18 +884,21 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
         null
     }
 
-    /** The mix under the name it leaves with (Decision 100): a copy in the share folder, named by [mixFileName]. */
-    fun named(file: File): File {
+    /** The mix under the name it leaves with (Decision 100): a copy in the share folder, named by [mixFileName], carrying the credits (§2.14 rule 11). */
+    suspend fun named(file: File): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        return File(dir, mixFileName(production.title, "m4a")).also { file.copyTo(it, overwrite = true) }
+        val copy = File(dir, mixFileName(production.title, "m4a")).also { file.copyTo(it, overwrite = true) }
+        val classOnly = Credits.isClass(production, plays.store.share(production.id), container.sharing.records.value[production.id]?.classId)
+        Mp4Tags.tag(copy, Credits.of(production, script, classOnly))
+        copy
     }
 
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { uri ->
         if (uri != null) scope.launch {
             mixing = true
             try {
-                val file = render(false, MixUse.Save)
+                val file = render(false, MixUse.Save)?.let { named(it) }
                 if (file != null) withContext(Dispatchers.IO) { (context.contentResolver.openOutputStream(uri) ?: throw java.io.IOException("no stream")).use { out -> file.inputStream().use { it.copyTo(out) } } }
                 error = null
                 failedUse = null

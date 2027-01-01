@@ -314,6 +314,8 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
 3. **The reading position is a line id**, saved per script per device with the part chosen,
    and kept through every re-layout (text size, spacing, rotation, window size): the reader
    turns to the page holding the line that was first on the page. Pages are never stored.
+   The front (title, authors, parts) is no line's: a person past it is never sent back to it.
+   A change of size under half a point is rounding, never a re-layout.
 4. **Contents** by act and scene, from `sectionsOf` / `contentsOf` in each stack's plays
    core: a printed heading the parser set aside (the script's `sections`, contract §4.1) or
    a stage direction that is a heading (`sectionLevel`, golden cases in
@@ -352,6 +354,14 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
      speaker's emphasis and is drawn as said.
    - **A stage direction**: an indented, quieter italic paragraph, its enclosing brackets not
      drawn; a part it names in capitals drawn in that part's hue, upright.
+   - **A distance or radio cue** (BIBLE C1: distance is acted, not dialed): a `mic` piece, or a
+     direction inside a speech, whose whole text (case, brackets and periods folded, a hyphen as a
+     space) is one of: off, off mike, off mic, off stage, within, coming in, fading on,
+     approaching, going off, fading, fading off, filter, on phone, telephone. It is drawn as that
+     parenthesis with the platform's microphone glyph, muted, before it; the script's words are
+     not changed and nothing is stored. Any other direction, "(Without looking up.)" or "off"
+     inside a longer one included, is drawn as before. The page never says what to do; the studio
+     does (§2.9 rule 6a). Golden cases: `catalog/tests/golden/mic_acts.json`.
    - **The sound lane**: a sound piece, or an aside beginning "sound of", "noise of" or "music",
      is its own row inside the speech: a speaker glyph and the cue in L5 capitals on a quiet
      block; the words continue after it without repeating the name.
@@ -365,6 +375,23 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
      only said words.
    - Every drawn run keeps its offset into `lineText`; a character not drawn is skipped, never
      rewritten, so marks (S5) and the read-along anchor as before.
+11. **Words** (bible B8, C13: teach a word where it is met). **Contents ends with a Words
+   section** that lists only the craft words this script uses: stage words for every script, and
+   radio words too for a radio play or a person's own script. A word counts where the script
+   prints it in a direction, a sound or mic cue, or a speaker's name, **never in what a
+   character says**. Each row is the word; opening it shows the meaning **quoted exactly**, with
+   author, book, year, and page, linking to the page image. **A script that uses none has no
+   Words section.** Selecting one of the listed words offers **Meaning** in the selection's own
+   bar or menu and shows the same. **Nothing on the page is underlined or drawn differently.**
+   The words are `catalog/plays/craft-words.json` `words` (CATALOG-CONTRACT §4.2); a word with no
+   sourced meaning is left out, and the app never writes one. `wordsIn` and `wordFor` are one
+   rule on every platform, golden `catalog/tests/golden/script_words.json`.
+11a. **Line numbers** (bible B24). A line's number is its place in the whole script, counted
+    from 1: the same number on screen, on paper, and on every device, a scene's cut included.
+    The text settings have **Line numbers**, off by default and remembered per device. In a read
+    room they always show, and the leader has **Go to line**: a number moves the room there.
+    A number is drawn in the margin, muted, never part of the line's words, marks, or search.
+
 
 ### §2.8 Casting the device voices (Decision 076, phase S2; binding on every platform)
 
@@ -413,7 +440,10 @@ Q8, Q12 (answered (a) each). Each platform's design doc says the idiom (WEB-DESI
    one is used again at its next pitch. A part without one is cast as before. A person's own
    choice always wins; a register is never written into a cast and never shown: people read any
    part. When voices run out the list starts again at the next pitch (1.0, 0.86, 1.14, 0.93,
-   1.07), so two parts on one voice can be told apart. "Recast all" returns every part to its
+   1.07), so two parts on one voice can be told apart. **Two parts, two voices** (BIBLE C2): once
+   every voice a part could take is in use, it takes the one whose parts speak in the fewest of its
+   scenes (the reader's sections), ties by the order above, so a voice is not doubled inside a scene
+   while another choice exists. A register still comes first. "Recast all" returns every part to its
    Default. Golden-tested on every stack (`catalog/tests/golden/voice_register_cast.json`): the
    same voice list and registers give the same cast, and renaming every part changes nothing.
 5. **Every choice is overridable**: a part's voice, speed and pitch, at any time, from the
@@ -622,6 +652,13 @@ three modes) is unchanged in what the engine does; this section is where it happ
    (2026-11-15, F2) is the panel's Listen from here, one tap from the page on every width:
    a play icon that becomes Stop while it plays, disabled while a cue, the microphone or a run is
    on; any record press stops it first.
+6a. **The act for a distance cue** (BIBLE C1): when the current line, mine, holds one of §2.7's
+   distance cues, the status row also says what to do, in ink: "Step back." (off, off mike, off
+   mic, off stage, within), "Come in as you speak." (coming in, fading on, approaching), or "Move
+   off as you speak." (going off, fading, fading off). Filter, on phone, and telephone say
+   nothing. It stands on its own line under the row's place, name or meter, so a phone never cuts
+   it. The row shows it while waiting, during the cue, and while recording; the first such
+   cue in the line wins. It appears nowhere else.
 7. **Wide: the script on one side, the studio on the other.** When the reader has 860 pt (px,
    dp) or more, the studio's panel stands beside the script: the current line's take list, the
    cast with each part's voice (§2.8's chips and picker), or, for a part another member holds in a shared production, that person's chosen name in place of the chip, **Listen through from
@@ -630,6 +667,32 @@ three modes) is unchanged in what the engine does; this section is where it happ
    the width (two facing pages when it still holds 860). On the open iPhone Duo this is the
    reader's wide layout, later an `ArrangementView` (S4); on a Mac the window's inspector; on an
    Android tablet or open foldable a supporting pane.
+
+   **7a. The script and the pane are one screen** (owner 2026-12-26: *"This kind of recording design is
+   almost overlapping on my iPhone Duo."*; 2026-12-27, of the fix for it: *"clipped and poorly designed columns"*).
+   The pane is 360 wide (340 to 380), never a share of the window, and it is the page's other column: it stands on
+   the page's own ground, with one hairline between the two and **no cards**: spacing and hairlines part its sections, so
+   there is no box edge for a word to be cut against. Every heading, word and control keeps one inset from both of the
+   pane's edges: 16 on the web and Android, 24 on an iPad and the Duo, where the page margin is 24 (iOS-DESIGN §3.6a).
+   It has no title bar: it is headed by the part's name, in the part's hue, and its count; the sound board's pane by
+   **Sound** and how many cues have one. Its search field shows a magnifier and a clear button, since the cue fills it in. Where the toolbar stands
+   across the top, the heading starts 16 under it; where the toolbar stands in the Duo's strip, the bar over the pane is
+   empty, and the heading takes it, level with the script's title and scene; nothing is drawn over it, so the empty bar's
+   scroll edge effect is off there. The Mac's inspector is the system's own pane and
+   keeps its look. While the pane stands, nothing is drawn in a
+   bar under the script unless it is the transport: Hide My Lines is a toolbar button, and the page count is a folio,
+   centered at the foot on the page's own ground (a Mac window has no bottom safe area, and the web's bar is its
+   transport, so both keep theirs). An iPhone held sideways, a closed Duo included, puts
+   the dock beside the page in the same way: one ground, one hairline, and the bar under the page on that ground too.
+   A partly folded screen overrides the width: the two sides meet at the fold. The
+   current line's tint and outline are one box, and the pane's cast rows name the voice alone (§2.8 keeps the engine's
+   name in the picker). *Checks:* `StudioPaneUITests` (iPad and a simulated Duo: each word's distance from its row's
+   edges, the two grounds, and the heading's contrast, read from the picture), `tools/studio_pane_check.py` (the real Duo, open),
+   `ScriptReadingTests`, `tools/web_fit_studio.py`.
+   *Replaced* 2026-12-27: "Its cards stand 16 from both of its edges ... its first card ... starts 16 under the safe
+   area." *Why:* the 16 was made by giving an inset-grouped List a zero scroll margin and padding it from outside. That
+   margin is also the List's row inset and its corners, so the cards became square and the words touched their edges,
+   on the Duo and the iPad alike. Both checks measured the card's place in the pane and passed it.
 8. **Keys** wherever there is a keyboard: Space records, stops, or cancels the cue (in a run,
    starts or pauses); `J` / `K` my next and previous line; `R` records the current line again
    (Again in a review); Return keeps (Step's review, a run's review); the arrows and Page keys
@@ -645,6 +708,24 @@ three modes) is unchanged in what the engine does; this section is where it happ
 10. **Nothing new is stored.** Takes, the chosen map and the production record are
     §6's; device voices stay live and unstored (§5); take upload and publish rules are Decisions
     072 and 073's, unchanged. The reader's position and marks stay the reader's.
+11a. **A crowd is several voices** (bible B21; walla is performed, sound §1.5).
+    - **A group part** is a speaking part whose name, lowercased, punctuation read as spaces and a
+      leading "the" dropped: starts with "all" or "both"; or is "everyone", "everybody", "omnes",
+      "crowd", "mob", "chorus", "company", or "together"; or has no "of" and ends in a plural group
+      word ("soldiers", "citizens", "voices", "people" and the rest of the list). One list, one
+      function per stack, held to `catalog/tests/golden/group_parts.json`. "ALL" and "BOTH" are;
+      "ALLAN" and "FIRST SOLDIER" are not.
+    - **Add a voice** stands under the status row when the current line is a group part's, is mine,
+      holds a chosen take, and no run, cue, or microphone is on. It records the line again (cue and
+      microphone as Record), and the new voice is laid on the chosen take: up to six times, so seven
+      voices, after which the button is absent. Beside it, from two voices up: "{n} voices" and
+      **Remove last voice** (no confirmation; Add a voice puts one back).
+    - **One take.** The voices are summed from their starts and, where the sum's peak passes -1 dBFS,
+      scaled down to it (no limiter, no normalizing). The sum is written as one take with a new id
+      that replaces the one it was built on as the line's chosen take, so the mix, sharing, consent,
+      publishing, and one file a line do not change. Each voice's own file stays on this device only,
+      and goes when the take is deleted. A voice that hears a device voice flags the take (rule 3).
+    - A cancelled cue or a microphone that hears nothing changes nothing.
 11. **A fold or a resize never stops a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
     recording"*). Closing an iPhone Duo, folding an Android foldable, or resizing a window during a
     take changes the layout only: the take, a run and a cue go on, the compact dock (the script and
@@ -973,6 +1054,11 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
    built); **Recorded**; and, once its archive job is `published`, **On archive.org** (§11.7 rule 9). The same
    word stands in the cast sheet's head board, in Record's Yours and in Library's Making rows. "Finished" is
    retired as a state.
+   **Rows of one play stay apart** (device pass, 2026-12-25; design review 2026-12-26): a production's row says how
+   far its part got, "Mr. Roberts, 12 of 40 lines", for the speaking part of its newest usable take ("Recorded" when
+   whole; the progress line when no speaking part has a take), then the day it was made
+   ("Mr. Roberts, 7 of 40 lines · Nov 20"), and, when another production of the same script on
+   this device was made that day, the time too ("Nov 20, 3:12 PM").
 3. **The finished block** is the first thing on a Recorded production's cast sheet, above the parts, with no
    heading: **Play** (the one ink button; it becomes **Pause**, with a scrubber that seeks freely), **Share**
    and **Save a copy**. A shared, publishable production's **Publish** follows them under §11.7's rules,
@@ -1019,6 +1105,21 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
    that way is never recorded as current.
 10. **A class.** The finished block is the teacher's device's (the receiver holds the takes, §12.5), for a class
     of any age; an under-13 class has Share and Save a copy and never Publish (§12.10 item 5).
+
+11. **The file carries its credits** (bible B6, C15; 2026-12-25). `creditsOf(production, script)`, one function
+    per platform, reads data only: the production's title; the script's authors ("Attributed to" when the record
+    says so); the parts that have a usable human take in the mix, in the order each first speaks in the
+    recorded range, stage directions included; then **Sound**, whoever performed a sound cue or a sound board
+    sound. A part heard in a device voice is not listed, and neither is a pack or own-file sound. The tags:
+    **title** the production's title; **artist** the performers' names, once each, in that order, else the
+    author's ("Attributed to {name}" when attributed); **comment** "By {author}" (or "Attributed to {author}"),
+    then "{part}: {name}" for each named part, then "Sound: {name}", joined by "; ". A field with nothing to say
+    is left out. M4A carries them as `moov/udta/meta/ilst` atoms (`©nam`, `©ART`, `©cmt`), keeping whatever else the
+    encoder wrote there (Apple's gapless count, `iTunSMPB`), Ogg as Vorbis
+    comments (`TITLE`, `ARTIST`, `COMMENT`); WAV carries none. **A class's file carries the title and author
+    only** (§12.12): a production from a class room, a seat's, or the Worker's class production names no
+    seat, and a room production whose kind was not kept counts as a class's. Cases:
+    `catalog/tests/golden/credits.json`.
 
 ### §2.15 The words (Decisions 098 and 100; binding on every platform)
 
@@ -1098,7 +1199,9 @@ are, §2.14 what Recorded is and §2.15 what each thing is called; this section 
 
    A part card states its line count once: "40 lines", never "40 lines" twice (WK-19).
 5. **The first take is one guided path**, with no word a newcomer has to learn first:
-   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17).
+   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17). On the web,
+      where the first press in a page load only checks the microphone, it reads **Check microphone** and is
+      drawn as the primary button until that check has run.
    2. **The microphone check** (§4.3): the input's name, the meter, and the way on (the web's two answers; Apple
       and Android's Start recording) shown at once. While they wait for sound they carry one line under the
       meter, **"Say a few words."** (a refusal: why the buttons are off, WK-07); after three seconds with nothing
@@ -1141,6 +1244,31 @@ Same verbs, native idioms (`cross-platform-parity-discipline`).
 | Apple TV, Google TV, Fire TV, Roku | No | Play back only (research 08 §5). In phase 1 a finished play reaches a TV by AirPlay or Cast from the device that made it |
 
 ---
+
+### §2.17 Print (bible B24; binding on every platform that records)
+
+**Print** stands on a play's page, on a person's own script, and in the reader. It gives a radio
+script on paper, for a room where phones are not allowed.
+
+1. **Two things to print**: **Whole script**, or one part's **sides** (**My part** when one is
+   chosen): that part's lines, each with the line before it, whatever kind that line is.
+2. **The page is the same everywhere.** One `printPages(script, part, cast)` per language lays out
+   72 columns by 46 rows in a monospaced face, so page breaks come from the words and never from a
+   font's measure, and A4 and Letter print alike. Golden: `catalog/tests/golden/print_pages.json`.
+3. **The layout**: the line number in the first four columns; the speaker's name in capitals, a
+   colon, the words; a turned line indented. A sound or music cue starts at the margin. A stage
+   direction is indented and in parentheses. Verse keeps its lines. A blank row between lines,
+   for a pencil.
+4. **A speech never splits across pages** unless it is longer than one. A heading stays with the
+   line under it, and in sides the line before stays with mine when the two fit a page.
+5. **The first page** has the title, the authors, and the parts (sides: the one part). A cast name
+   stands beside its part only when this device holds it. Every page's foot has the title and
+   "3 of 12".
+6. **The words are the script's own** (§8 rule 2). The page adds only the punctuation of its
+   layout: the colon, and a direction's parentheses.
+7. The system's print dialog does the rest, saving a PDF included. A device that cannot print says
+   so where Print would be.
+8. No print on a TV, the car, or the watch.
 
 ## §3. Which plays can be cast today
 
@@ -1281,6 +1409,15 @@ waits for a person to fix its parts, which is editing, not a rights review.
 
 ---
 
+### New to the public domain (bible B17)
+
+On Record's ways in, one rail leads, above the editor's: **Published in {year}**, the library's plays whose
+record carries that publication year, A to Z, with **All** opening the whole list. {year} is this year less
+96, the newest year whose 95-year term has ended. The rail is drawn January to March only, never before
+January 2027 (year 1931), and is absent when no play carries the year. It holds no other words. Phones,
+tablets, Mac, and web; a TV does not record and has none. The library gives a play a year only from its
+own printed copyright line.
+
 ## §4. Recording and mixing on each platform
 
 The APIs are the ones research 08a read in Apple's, Google's, and the W3C's
@@ -1327,6 +1464,17 @@ times a duck computed from the voice takes' places (merged across gaps under 1 s
 after; −6 dB effects, −12 dB music, a cue's own value or Off) times its fades; a mix with sound is scaled once so its
 peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. One function per language, golden
 `catalog/tests/golden/mix_sound.json`.
+
+**Establish (2026-12-25, craft bible C7; binding on every stack).** *A place is heard alone, then drops under the
+voice.* A Bed may carry `establishMs`: 2000, 3000, or 4000; absent is Off, and Off is the default. The bed starts where
+it would have started and its line starts that much later, and everything after moves with the line. When the slot is a
+cue row with no take, the next line that is spoken is the one that waits. Two such beds on one line wait once, for the
+longer. The duck is computed as always: no voice sounds yet, so the place is at its own level. The live listen waits
+the same time. The board shows **Establish** (Off, 2 s, 3 s, 4 s) for a Bed only, beside where it starts and ends.
+
+**What a new sound starts as (2026-12-25, craft bible C9; binding on every stack).** *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.* Ambience, and music
+marked `loop`, start as a Bed; music marked play-once takes the cue's own placement (B32 §3.3) with no loop or
+fades, stays in the music lane, and can still be made a Bed by hand. Sounds already placed do not change.
 
 > §4.4 to §4.6 say what the code did when each was written. Where they speak of the headphones gate, room tone
 > at every entry, echo-cancelled capture with a cue, or a WAV-only web export, Decisions 097 and 100 (§4.3,
@@ -1469,6 +1617,9 @@ the room sound taken then; headphones asked once; and without them the app recor
 3 ("Rooms are loud and there are no headphones"). Headphones still do two jobs where there are some: they keep
 the stand-in out of the microphone, and they let the performer hear the scene without the room hearing it.
 
+- *Replaced* 2026-12-25: rule 2 named "Perform it" for the sound board's first press. The Sound part's transport holds
+  the one round record control (§2.9 rule 6, §2.16 rule 1), named "Record" (accessible "Record this cue"), before and
+  after the check, on every platform.
 - *Replaced* 2026-12-18: "Headphones are asked for before every recording session, and the request is a
   refusal with its reason". A class with no headphones could only tick a box that was untrue.
 
@@ -1476,7 +1627,7 @@ the stand-in out of the microphone, and they let the performer hear the scene wi
    on the web. One check serves every production, the studio, a reading's Record mode (§12.10) and the sound
    board, until the session ends or rule 4 brings it back.
 2. **When.** At the first press in the session that would open the microphone (Record, From here, Start
-   recording, Perform it). The system's permission is asked at that press and never earlier (E1); then the
+   recording, a sound's Record). The system's permission is asked at that press and never earlier (E1); then the
    check takes the dock, in place of the status line and the transport.
 3. **What it shows, and nothing else:**
    - **The input's name** as the system gives it ("iPhone Microphone", "Built-in Audio"). On the web and the Mac,
@@ -1597,6 +1748,18 @@ its review.
    it opens ("Recording" for a performed sound cue). Every transport control has a name that says what it does now
    (Record, Record from here, Stop, Cancel, Pause) and a tooltip where there
    is a pointer; no control on a recording surface is under 44 px.
+8. **A take that is too loud or too quiet says so** (bible B4, C3). After a
+   spoken take is kept, the status says "Too loud. Move back." when the
+   captured audio holds two or more runs of three or more samples at 0.999 of
+   full scale or higher; otherwise "Too quiet. Move closer." when its
+   integrated loudness is under -40 LUFS, where the 24 dB limit can no longer
+   bring a take to the -16 LUFS target. Too loud wins when both are true. A
+   take with no measured loudness is not judged, and neither is a performed
+   sound cue: a soft cue may be right. The take is kept and Again stands where
+   it always does: never a number, never a block, and nothing stored that
+   names a person. The sentence is ink, not red (red means recording), and
+   lasts until the next take, so a run through shows only its last line's.
+   The -40 threshold has not yet been measured on devices.
 
 ---
 
@@ -1871,6 +2034,11 @@ The owner's answers in §9 hold on the server, word for word:
   `licenseurl`, `mediatype` audio. A job is `queued`, then `uploading`, then
   `published` (with the item's URL) or `failed` (with the reason); the record's
   `archive` carries `status`, `url`, and `reason`.
+- **The order of credits on a finished ear drama's page** (bible B6, 2026-12-25): the author first
+  ("Author", or "Attributed to"), from the script's record; then the parts in the order they first speak
+  (the listing's order); **Sound** last. The archive.org item's `credits` and `creator` fields keep that same
+  order (2026-12-25).
+  Director is not listed (an open owner question).
 - **Replace or remove a published take** (P12, owner 2026-10-29). A performer
   uploads a new take for a line of theirs on the item, at the current
   consent, and the Worker overwrites that line's file; or removes it, and the
@@ -1914,6 +2082,44 @@ The owner's answers in §9 hold on the server, word for word:
   remaining performers keep control of their own lines. An unsubmitted
   production with others in it passes to the member who joined first, with
   their takes, and one nobody else is in goes with its last member.
+
+### §11.5a A finished ear drama keeps its sound (bible B18, 2026-12-25; binding on every platform that publishes or plays one)
+
+**What is published.** Publish sends, with the request, the production's
+`sound` block (§4.4) and one manifest row for each library cue it uses. The
+block goes without silent slots, without slots on lines outside a scene's
+range, and without any sound the person recorded or brought: **an own sound
+never leaves the device**, not its audio, not its name. The Worker rebuilds
+the block field by field, refuses an own sound (`own_sound`) and any cue that
+is not in the pack with its title, source, license, and evidence
+(`not_a_pack_cue`), and writes it to the item as `sound.json`
+(`{ v, block, cues, performed }`).
+
+**A performed cue** (a take of the Sound part) is sent by the director's
+device before Publish, as any take is, with `part: "sound"` and `cue` (its
+slot). It is never a line's voice, never chosen by the server, and waits for
+its performer's consent like every take. It goes to the item as a numbered
+file, `NNNN-sound-xxxxxxxx.wav`, and the credits name Sound. A Worker without
+this rule refuses the upload; the drama then publishes without that cue.
+
+**Who sends the files.** The publishing director's device sends each line's
+chosen take and each performed cue (`archive/files`) while the job waits for
+them: on Publish, and again each time the production is opened until the item
+is published. Nothing else holds the audio (Decision 082).
+
+**What a listener gets.** `GET /v1/plays/finished/:id` carries `sound`,
+`cues`, `lines` (file, frames, rate, loudness, peak), and `performed`. A player
+whose script is at `script_revision` builds the timeline with its own
+`buildTimeline` from the item's files and plays that mix, so gaps, Before,
+After, beds, Establish, and the duck match the maker's. A line taken back off
+the item is silent and the rest plays. A cue that cannot be fetched is named on
+the page ("Not heard: Door.") and the voices play on. While the mix is made the
+Play control says Preparing where it stands; a mix that cannot be made says so in
+one line, or "You are offline." when the device is. A drama with no `sound`,
+or a script at another revision, plays its files in order, as before.
+
+The sound block stays on the device that made it, so a drama carries the
+sounds on its director's board.
 
 ### §11.6 Open owner items
 
@@ -2030,7 +2236,8 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
    and an optional note) and **Block** (asks first: "You will no longer hear
    their takes."). Another member's line in read-along has **Report** on its
    take. A report hides that take from the reporter at once.
-9. **Publish** (the director, once complete): queues only. Its refusals are
+9. **Publish** (the director, once complete): queues, then the director's
+   device sends the files and the sound (§11.5a). Its refusals are
    one line each. Asks rule 6's consent first. Once the record carries a job
    it says only what the job is (P15, 2026-10-29), from `archive.status`:
    `queued` "Queued for archive.org" and `uploading` "Uploading to
@@ -2160,11 +2367,13 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 2. **Joining**: a six-character code (Listen Together's alphabet, read aloud the same way),
    or, for a seat, the class's own "Your class is reading" with Join. No account to read.
    At most 40 members; the 41st sees **This reading is full** (a refusal). The leader may
-   **Lock joining**. **One Join field** takes every code (December 2026 audit, W01 and W06):
-   a reading's six characters, a class's eight, or a pasted eardrama.org link; case, spaces
-   and dashes are forgiven; a string that is none of these, a reading nobody opened and a
-   class nobody has are each one sentence under the field. It sits on Record, never on Home
-   (Decision 089), and at the address a share card names. Built on the web (WEB-DESIGN §4.15
+   **Lock joining**. **Join with a code** is a button
+   in Record's bar, never on Home (Decision 089). It opens one place, also at the address a
+   share card names, that says what a reading and a class are, how long each code is, and
+   who gives it, then takes either code in one field; a pasted eardrama.org link works too.
+   Case, spaces and dashes are forgiven; a string that is none of these, a reading nobody
+   opened and a class nobody has are each one sentence under the field. (*Replaced*
+   2026-12-26, Decision 106: a bare field first on Record.) Built on the web (WEB-DESIGN §4.15
    item 0), on iPhone, iPad and Mac (iOS-DESIGN §4.19b, 2026-12-18) and on Android (ANDROID-DESIGN §4.19);
    "Your class is reading" is not built on any platform, and needs the Worker to
    tell a seat which reading is its class's.
@@ -2196,6 +2405,8 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 | Role | Who | Does |
 |---|---|---|
 | **Leader** | the teacher, the director, whoever opened the read; or a seat the teacher hands it to | moves the cursor, sets the mode, calls **Again**, locks joining, ends the read, hands the lead on and takes it back |
+| **Sound** | one reader at a time who takes it (table read and rehearse; bible B22) | presses the scene's sound pads, the shared screen plays them, **Stop** fades them (rule below) |
+| **Everyone** | not a person: a group part (§2.9 rule 11a) the leader marks in Table read or Rehearse | every reader's page treats its lines as theirs (§12.3) |
 | **Reader** | everyone else on their own device | follows the lit line, reads their own lines; in Record, records only their own |
 | **Screen** | an Apple TV, a Google TV, a projector's browser (`/read/CODE?screen`), a Mac window, an Android tablet | shows the page large: the current line, one before and two after, speaker names in part hues, the room code and how many are here; reads open parts aloud only when the leader turns on **Read open parts**, and only between takes. Never leads, holds no part, records nothing |
 
@@ -2204,15 +2415,56 @@ drops the room **holds still** ("Waiting for Ms. Ortiz") rather than passing the
 student. Among adults the reader present longest takes the lead after 2 minutes (Decision
 065's rule).
 
+**The Sound seat** (bible B22, C6: the sound man worked live, on cue).
+
+1. **Who.** Any reader may take **Sound** while no one holds it, in Table read and Rehearse; it is a
+   duty beside their parts, not a part, and the Leader may hold it too. The holder gives it up with
+   **Done**. It is free again when the holder leaves, is removed, or has been gone 2 minutes. While
+   someone else holds it, the control is absent.
+2. **The pads.** Cues from the sound pack only, never a person's own sounds or takes. First the cues
+   the production places in the scene at the cursor, in script order (a device that does not hold the
+   production has none of these), then the ones the holder adds with **Add a sound** (a search of the
+   pack's titles). 12 a scene at most; one cue once. Added pads are kept on the holder's device for the
+   run only. Pads are large, two across on a phone, each the cue's title. Keys 1 to 9 and 0 press the
+   first ten where there is a keyboard.
+3. **The room hears it.** A press sends the cue id and the shared screen plays it at once: once, or
+   until **Stop** when the pack marks it a loop. **Stop** fades everything sounding. Reader devices
+   make no sound. Nothing is recorded, mixed, or stored; the room keeps the last few presses for ten
+   seconds so a polling screen misses none.
+4. **The screen** fetches the scene's pads when the holder's list reaches it (one file a pad, checked
+   against the pack's sha256). A screen that joins late plays nothing already pressed. A browser that
+   will not play until touched shows **Turn on sound**.
+5. **No screen, no sound.** With no screen in the room the pads are off and one line says **Add a
+   screen to hear them.** (BIBLE-LOOP question 4 is open.) No phone plays a pad.
+6. **Never during a take.** Entering Record hides Sound, silences the screen, and refuses a press.
+7. **States.** The pack not reached: **Sounds are not available.** with **Try again**; offline: **You
+   are offline.** A scene with no placed or added cue shows only **Add a sound**. The screen that
+   cannot fetch a pad plays nothing and says nothing (the holder's pads still press).
+
 ### §12.3 The four modes
+
+0. **Everyone** (bible B21; R3c §4.3). In the reading's **Parts** sheet the leader turns
+   **Everyone** on for a group part (§2.9 rule 11a; the app never marks a part by itself). While the
+   room reads or rehearses, the part's lines are every reader's: lit and tinted as their own,
+   counted in "Next: you, in {n} lines", hidden by Hide my lines, and held by no one, so no screen
+   reads them as an open part. In Record **the receiving device** (§12.10 item 3) records each one
+   when the cursor reaches it, and the others wait. A claim or a casting stays and returns when
+   Everyone is turned off. It cannot be changed while the room records. Where a part is Everyone, the
+   Parts sheet says **Everyone** in place of Take. A class room has the sheet for its leader alone,
+   with group parts only. Built in the room protocol, `read-protocol.js` (`everyone` message).
 
 1. **Table read** (live, nobody records). Each reader's device follows: the page turns to
    the cursor, the current line is lit, the reader's own lines carry the I'm playing tint,
    and their next line is marked "Next: you, in 3 lines" (a fact). A touch to scroll away
    stops following; **Back to the line** returns (as Read along). No sound from any phone.
    Stage directions are a part like any other: the leader holds them, gives them to a
-   reader, or lets the screen show them unread (Decision 076).
-2. **Rehearse**: the table read plus **Hide my lines** (peek on tap), **Again** (the leader
+   reader, or lets the screen show them unread (Decision 076). One reader may take **Sound** (§12.2).
+   **The time** (bible C4; director's desk, B13): from the first line turned, the room bar
+   shows the room's own elapsed time against the play's, "12:40 of about 30 min" (`read_at`
+   in the snapshot, stamped by the Worker at the first cursor move in Table read and dropped
+   when the mode changes; a room whose Worker sends none shows nothing). Muted, tabular,
+   never a color, a warning, or "over", and never announced by a screen reader as it ticks.
+2. **Rehearse**: the table read (the Sound seat included, §12.2) plus **Hide my lines** (peek on tap), **Again** (the leader
    jumps back to the scene's start) and private marks (§2.10). Only the screen speaks
    stand-ins in a room; a reader alone keeps today's solo rehearsal.
 3. **Record in the room**: the cursor reaches a line and **only the device holding that
@@ -2288,9 +2540,17 @@ is locked); a seat it already holds keeps working.
 A **class production** is visible to the class's seats without an invite and to nobody
 else. The **casting board** lists parts largest first with facts from the script (lines,
 words, scenes, the longest speech) and totals per seat; **Fill evenly** is a deterministic
-proposal the teacher accepts, edits or ignores; a large part can be **split by scene**, a
+proposal the teacher accepts, edits or ignores (a split part reads "Split · Ann, Bo", and each
+scene range is named by the play's own heading, "Opening" before the first: never a line id, and
+never a count of the part's own scenes); a large part can be **split by scene**, a
 seat can **double** small parts; when names outnumber parts the board says how many have no lines before Save and offers **Share lines**, which cuts parts into runs of lines by the script's own numbers. The app never suggests who should read what and never
-labels a reader's level. Parts the teacher assigns record at once, as every part now does
+labels a reader's level. **Two parts, one person** (BIBLE C2; every cast sheet and the casting
+board): a part whose holder already has another that speaks in one of its scenes says "Both speak
+in Act II, Scene 1." (the first such scene, then ", and 2 more" if there are others), in muted
+caption text beside the second part in cast order. A fact only: nothing is blocked or suggested. It
+is silent on a script with one scene and for a holder of every speaking part; a seat's share of a
+split part counts only its own lines. On one device, a name typed at Take part is its holder
+(golden `catalog/tests/golden/shared_scenes.json`). Parts the teacher assigns record at once, as every part now does
 (Decision 098; *replaced* 2026-12-18: "elsewhere the one-part relay (C7) stays"). A seat
 holds what it was cast and has no Take part, Put down or Leave silent: the casting board
 is where a part changes hands, and its takes stay when it does (E17). A seat's part reads
@@ -2305,7 +2565,12 @@ Without headphones a seat records with no cue played (§4.3), which is the class
 
 **Review**: the teacher listens line by line and marks **Approve** or **Again**, with an
 optional typed note to that seat. The student chooses which of their takes is offered; the
-teacher approves what is offered. Counts and links, never a ranking. A take is reviewed
+teacher approves what is offered. Counts and links, never a ranking. **One-tap notes**
+(bible C4): beside every typed note a row of chips, **Slower, Faster, Louder, Softer, Closer,
+Farther, Once more**. A chip puts its word in the note field, after any words there (a period
+between them when they end without punctuation), where the teacher can add to it; the note is
+sent as typed notes are, 500 characters at most. Never a score, a rating, or a remark on an
+accent. A take is reviewed
 where it can be heard: the teacher's device **keeps every take it receives** in its own
 production of that class play (the one the cast sheet opens), so Review, Listen through and
 export hold it after a reload; a take that device does not hold says so and cannot be
@@ -2477,7 +2742,10 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
 3. **The receiver** is the snapshot's `you.receives` (a class's teacher whoever leads; an adult
    room's leader). While the room records, its device holds the room's pickup (`GET
    /v1/read/{code}/takes/inbox`) and imports each take into its own local room production, the
-   newest take of a line becoming its chosen one (as on the Worker). The receiver never sends a
+   newest take of a line becoming its chosen one (as on the Worker). A line still waiting on a
+   reader's device when the leader leaves Record is still the room's (owner, 2026-12-24): the
+   snapshot then says `recorded`, the Worker accepts that take and its `line-done` (the cursor
+   stays), and the receiver holds the pickup until 30 minutes pass with no arrival. The receiver never sends a
    take: its own device records only in One microphone (item 6).
 4. **Takes** (the receiver's sheet, from the room bar): a head line of counts per reader ("Lucy
    3 of 5"; counts, never a ranking), then each speaking line in script order with its state:
@@ -2701,12 +2969,23 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
    paste them.", "Nothing to undo.", "That part is not in the script.", "No line above." (the audit's I018).
    A PDF is not read on a platform with no text extraction of its own: it says "Copy the text from the
    PDF and paste it." where the platform can read one (Apple's PDFKit) it reads it as text the same way.
-   The empty Script field shows what a readable script looks like, three lines (`ANNA: Who is there.` /
-   `(A knock.)` / `BEN: Only me.`), and when the grammar finds no part Next still goes on to the parts
+   The empty Script field shows what a readable script looks like, three lines in the notation people write
+   (`ANNA: Who is there.` / `SOUND: A KNOCK.` / `BEN: (OFF) Only me.`), and when the grammar finds no part Next still goes on to the parts
    page, where every line is **No part** and can be given one. The light grammar (R4 §2.2, golden cases in
    `catalog/tests/golden/own_script_parse.json`) proposes parts; a paragraph it
    cannot place is shown as **No part**. Every piece is a slice of the person's
-   text. The app never writes, completes, or corrects a word. The text being added
+   text. The app never writes, completes, or corrects a word.
+   - **Cue words** (bible C12). Sound: `SOUND`, `SOUND EFFECT`, `SOUND EFFECTS`, `SFX`, `FX`, `F/X`,
+     `F.X.`, `SPOT FX`, `ATMOS`. Music: `MUSIC`, `THEME`, `ORCHESTRA`, `GRAMS`. A row that opens with one
+     and a colon is a cue however it is cased; in capitals it may instead end in a period, dash, or bracket,
+     or stand alone, or be three capital words or more.
+   - **Capitals rule.** `BRIDGE`, `STING`, and `SEGUE` are music only when the whole row is in capitals, so a
+     character named Sting keeps his lines. Because a name over its words is printed bare or with a period,
+     these three also need words after a colon or dash, a bracket around them, or three words or more.
+   - **A scrap too short to repeat a name** (the example above) still has parts: when every row is a
+     capital `NAME:` line, a cue, a heading, or a direction, and there are two names or more, each name is a
+     part though it is printed once. Anywhere else a name has to be printed again before it is one.
+   - A wrong call is the person's to change on the parts page (item 3). The text being added
    is kept as it is typed, so a closed page loses nothing. A text too long to keep is refused
    here, judged on what Done would keep (every line with its id), not on its own bytes. A Project Gutenberg text
    is read between its own marker rows (`*** START OF THE` or `THIS PROJECT
@@ -2822,3 +3101,13 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
    you."), with Delete ear drama for this device's copy.
 16. **Publish is absent** where the record says `publishable: false`, and the reason stands there: "This script can't
    be published." (an own script), "This play cannot be published." (any other).
+
+**What a listener would miss** (bible C14; director's desk, B13). At the foot of the parts
+page, facts from a count and nothing else, never advice and never a rewrite; none is shown
+when there is none. (a) Each scene with more than six speaking parts (Crews 1946, p. 367):
+"Scene II has 9 speaking parts.", the scene named from its own heading ("The script has 9
+speaking parts." with no headings). (b) Each part whose name no other part speaks in any
+scene they share: "No one says Ben’s name." Words in directions and parentheticals are not
+spoken. A part called Announcer, Narrator, or Voice, one with a number, and a part alone in
+its scenes are skipped. For a name with a title ("Mrs. Smith"), the rest of the name counts.
+Golden cases: `own_script_ops.json` `facts`.

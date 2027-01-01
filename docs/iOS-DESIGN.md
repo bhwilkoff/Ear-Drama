@@ -136,7 +136,7 @@ The common text lives in `docs/WEB-DESIGN.md` (§4.5, §5, §8) and
   `ArtTile` and the genre's 3 pt edge on rows retire with them.
 - **R11c Home and Browse** (owner, 2026-10-29: *"Having more shows is better, so 5."* and *"I like the bulky blocks and colors of The Sleeve and I like the data visualization options of the Almanac."*; D3-2; WEB-DESIGN §6.4c is the shared text). A show is a series of at least five episodes (`ShowLine.isShow`); tiles in shelves and grids are shows only, and the rest are single recordings, counted and reached by a link that lists them in the same grid. Home, top to bottom, each section only with data: Continue listening, Following, the day board ("This day in radio", the date, the count, a years strip stacked by genre in the mark colors on the fixed axis from 1930, the selected year outlined, default the peak; a tap on the strip selects the year; a legend of the genres seen), that night's show tiles (six, then "All N shows that night" in place; each tile's facts are the episode title and length and it opens the episode; the single recordings counted on the right), and Most downloaded (12 show tiles, "All N shows" opens Browse). Most heard voices and New ear dramas are not built (no published list). Browse keeps every filter and sort and replaces the list with a count line ("N shows", and "N single recordings" as a plain link), the decade by genre field (a square per cell sized by `ShowLine.fieldSide`, the count under it, "N with no genre" only when above zero; a cell applies its genre and decade; counts are over the shows passing the other filters; *Replaced* (2026-11-28): the decade by genre field counted a show only in the decade of its first date, so a cell read "Western '50s: 10" and opened a longer list; it now counts a show in every decade it ran, first date through last (no last date: the first's decade alone), as the Decade filter does.), and a grid of `ShowTile` headed by the sort ("A to Z", "Popular", "Most episodes", "Oldest first"), paged by 60. The field sits beside the grid at regular width and above it on iPhone. Plays are title-block tiles (author and parts).
 - **R11e Browse's A to Z jump and the D3-fix rules** (owner, 2026-10-30: *"We are building for each specific platform. It has to look good and use native design and apis on the given platform."*; *"Yes, add a letter jump"*). Sorted A to Z, Browse is one List section per letter (each tile row its own lazy row) so the system's section index (`sectionIndexLabel`, iOS 26 and later) is the jump; below 26 a drag-along letter rail (`LetterRail`) on the trailing edge, with the selection haptic per letter. The decade headers read '20s. an undated, unnumbered episode leads its row with the series' window, never an empty date block; the run strip draws one bar per year from `series.year_counts` (web: `years`), its height the count over the show's busiest year, and falls back to the first-to-last span where the catalog has none; the head board's strip is taller than the tile's; the series page's genre is a link that opens Browse at its root filtered to that genre; an episode with a `script` offers Start an ear drama (not on a TV). The head strip is 40 pt on a phone, 56 from 600 pt.
-- **R11f Now Playing's people and Voices** (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*; the shared text, WEB-DESIGN §6.4f). Now Playing draws **On the air** (the credited performers as round faces, portrait else monogram, each opening the person) and **That night on the radio** (`CatalogDatabase.sameDay`, contract §3.3b: at most 12 other surviving broadcasts of the same air date, by network with unknown last, then series, then id; each a grammar row of show and network, Play, and a tap to the episode), each hidden when it has nothing. **Voices** is Browse's second scope (Shows, Voices, Ear dramas) and Home's "Most heard voices" rail with All: `CatalogDatabase.voices` behind a column-exists guard, round faces over the name and the episodes, each opening the person's page; a catalog without the table draws neither. On the iPhone and iPad the player sheet scrolls: the picture, title and controls are the first screen exactly as before (`PlayerUITests`, `SeekUITests`, `SleepTimerUITests` identifiers unchanged), the two sections follow; a face or a row closes the sheet and pushes onto the tab beneath.
+- **R11f Now Playing's people and Voices** (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*; the shared text, WEB-DESIGN §6.4f). Now Playing draws **On the air** (the credited performers as round faces, portrait else monogram, each opening the person) and **That night on the radio**, the night in order (WEB-DESIGN §6.4f2 is the shared rule; `CatalogDatabase.sameDay`): each a grammar row whose visual is the hour block, else the show's window; this episode is filled and barred, with the accessibility value "This episode"; **All of that night** is a plain button under the rows. It also stands on the episode page (§4.4) as its own section after Cast and credits. **Voices** is Browse's second scope (Shows, Voices, Ear dramas) and Home's "Most heard voices" rail with All: `CatalogDatabase.voices` behind a column-exists guard, round faces over the name and the episodes, each opening the person's page; a catalog without the table draws neither. On the iPhone and iPad the player sheet scrolls: the picture, title and controls are the first screen exactly as before (`PlayerUITests`, `SeekUITests`, `SleepTimerUITests` identifiers unchanged), the two sections follow; a face or a row closes the sheet and pushes onto the tab beneath.
 
 - **R11d Series and episode pages in direction D** (owner, 2026-10-29:
   *"an item with a picture, without one, rich or sparse, renders in the
@@ -145,7 +145,8 @@ The common text lives in `docs/WEB-DESIGN.md` (§4.5, §5, §8) and
   §6.4d). It retires `FaceHero` (the print, the plate) and the typographic
   head on these two pages. **The series page** is `HeadBoard` (kicker: the
   genre, then the one primary network, `series.network` (V8, 2026-11-20: never the `networks` list, which put "CBS · NBC · AFRS · NBC RED" over Lux Radio Theater and "CBS, NBC" over Gunsmoke; none when the catalog names none); name; facts: the years or "Undated", then the
-  episodes; the run strip), one `ActionRow` (Follow, Share), the picture's
+  episodes; the run strip), one `ActionRow` (Resume, Play next, or Play, which keeps its word when the
+  row folds; Follow; Share), the picture's
   credit when its license asks and the window shows it, then the seasons
   and episodes as before. **The episode page** is the `HeadBoard` of its
   show (a link to the series; the show's name is the line under the
@@ -301,6 +302,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   which put every card 13 pt from the strip and 20 pt from the other
   edge (`before/03-record.png`). A bar pinned above a List (Browse's
   scope and chips) takes the same margin (`pageBarPadding()`).
+  **The title and the search field stand on the page's margin.** Where a
+  page has them, it takes the bar's margins (the system's own, 20 pt at
+  regular width and 16 on a phone) in place of 24: Record does
+  (`pageOneEdge()`), and `PageMargins` leaves it alone.
 - **§3.6b Two edges for what stands on a page: boxes and words.** In a
   page List at regular width a **filled block** (a card, a board, a grid
   of tiles, Today's Scene) stands on the **box edge**, the
@@ -316,6 +321,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   keeps its 16 pt for both, as before. *Why:* the Yours card stood 16 pt
   left of Today's Scene (DESIGN-LOOP N14), and Home's board sat 4 pt off
   its heading.
+  **A text field is a box.** *Record stands on one edge* (DESIGN-REVIEW-1.3.30 S4): the title, the search field, every box, every word and every heading on Record stand on the same left edge and the same right edge, at every width.
 - **§3.6c A confirmation, menu or popover hangs on the control that asked.**
   At regular width a `confirmationDialog` draws as a popover pointing at
   the view it is attached to, so it is attached to the button that opens
@@ -398,6 +404,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 
 ## §4 Surfaces
 
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. Resume is `HomeResumeSection` (`HomeStarted`, `apple/Core/Player/HomeStarted.swift`); the page is a scroll view with one 16 pt left edge and an `.inlineLarge` title; the hero is `ItemLead.heroHeight`. A held press or a card's menu offers Open Episode and Remove from History.
+  *Replaced* (2026-12-26): Resume above On the air, a Continue list, and a By length row.
 - **§4.1 Home** (Decision 075; the sections and data rules are the web's
   §4.2, shared; this is the iOS idiom). A `ScrollView` of sections, the
   large title "Ear Drama" (the tab and the Mac sidebar say Home), and one toolbar item, Surprise (a `Label` with the
@@ -425,7 +433,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     role name in `.caption.weight(.semibold)` over its said words, three lines
     at most, a 3 pt rule in the part's hue; verse keeps its lines,
     `OpeningSpeech.verse`; `PlayScript.opening(n:)`, else the
-    index row's `opening`); then one row that never wraps: **Try a Line**
+    index row's `opening`); then, on iPhone and iPad above the page
+    (audit F5, 2026-12-26: under four speeches it stood below the fold)
+    and on the Mac under it, one row that never wraps: **Try a Line**
     (`.borderedProminent` in ink, `mic`: the reader's Record path for the
     answering voice, the second speaker of the opening, else the second part,
     opening the studio on that part's first line with its cue underlined),
@@ -464,6 +474,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   is a horizontally scrolling row of S-tier labels that tunes in on a tap (`selection` haptic). At regular width (the open
   Duo, an iPad, §3.6) the hero keeps one column's width beside the dial and Continue, never
   stretched past its tier. Built in Round 3 V6.
+- **First screen and portraits** (device pass, 2026-12-25; WEB-DESIGN §4.2r and §6.4g rule 2 are the shared text).
+  At compact width Home's hero window is `ItemLead.heroSide` square, centered, and `ItemHeadBoard` draws an upright
+  portrait with a face as a square the board's width, cropped toward the face. Both replace "never cropped" for those
+  cases only. macOS follows the second at narrow widths.
 - **§4.2 Search: the field over Browse** (Decision 092, owner 2026-11-28:
   *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*).
   The Search tab is ONE page (`SearchScreen`, `apple/Shared/ListScreens.swift`): the `.searchable` field (the
@@ -487,8 +501,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.2 (Browse, the field empty)** (was Series) is a `List` of radio series (the plays
   moved to Record, §4.14, Decision 075: the Kind chip goes, and so does
   every sentence below about plays in Browse), under one row of controls (§4.2b; *replaced* 2026-12-19: the row of
-  capsule menus, Genre, Decade, Network, a Has a script toggle and "Sort: Popular", each its own control, uncounted
-  while browsing). Sort is an order, not a filter, so it is never a chip and Clear leaves it. Sort is Popular (the default), A to Z, Most episodes, and Oldest first. Popular is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays
+  capsule menus, Genre, Decade, Network, a Has a script toggle and "Sort: Most downloaded", each its own control, uncounted
+  while browsing). Sort is an order, not a filter, so it is never a chip and Clear leaves it. Sort is Most downloaded (the default), A to Z, Most episodes, and Oldest first. Most downloaded is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays
   follow the series under every order. A chip that narrows the list is
   filled with the brand's blue (Decision 064), and Clear leads the row
   once anything is set. The scope and the filter row are a bar under the navigation bar
@@ -507,7 +521,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.2b One Filters control on Search** (December 2026 audit, apple-listen redesign 3; the web's Filters, WEB-DESIGN §4.7a;
   `FiltersControl`, `apple/Shared/FiltersControl.swift`; rules `FilterPanel`, `apple/Core/Catalog/FilterPanel.swift`). The
   row under the scope bar is, left to right: **Clear filters** (only while a filter is set), **Filters** (**Filters · N**
-  with N filters in use, a sort other than Popular counting, as the web), then each set value as a chip that removes
+  with N filters in use, a sort other than Most downloaded counting, as the web), then each set value as a chip that removes
   itself (a Genre, Decade, Network or Has a script chip; a chip's mark is an x and VoiceOver says "Remove Genre Comedy").
   Every chip and button is 44 pt tall. Filters opens a **sheet** on the iPhone and iPad (medium and large detents) listing
   every facet as a section (Genre, Decade, Network, Has a script, Sort), each choice a row with its count and a check; a
@@ -535,6 +549,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   **Recordings** disclosure (the default copy chosen inside). `series.gallery` draws as one row of whole, ungraded pictures at
   160 pt only from two evidenced pictures (`ItemLead.gallery`), each captioned with its credit or its source's site, linked.
   The board is one `Layout`, measured from its proposal, so it is the same height wherever it is drawn. Built in Round 3 V7.
+  **The primary action is on a phone's first screen, above the tab bar** (audit F5, 2026-12-26): under 560 pt the window is at
+  most the screen's height less 580 pt (never under 150 pt; 70 pt less while the mini player stands), keeping its shape and
+  centered (`ItemLead.headCap`). *Replaced:* the window as tall as the picture's own cap, which on an iPhone 12 put Play,
+  Follow and Record This under the tab bar. Today's Scene draws its row of buttons above the opening for the same reason
+  (§4.1).
 - **§4.3 A series page** carries Follow / Following as the toolbar's
   primary action (the web's verb and words; a plus, then a checkmark once
   followed), with the selection haptic on change. It writes
@@ -563,7 +582,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.4 Episode detail** is a `List`: the series (the head board with its
   picture and name, a link whose name ends in a chevron so it reads as one; owner
   2026-11-09: episodes felt "totally disconnected from any recurring show"), the title,
-  one facts line (date, network, sponsor, length), Play or Pause, the
+  one facts line (date, network, sponsor, length; a full date on the episode page carries its weekday), Play or Pause, the
   download control, "Start an ear drama" when the episode's `script`
   names a bundled script (Decision 068), "Read the script" with the source named
   under it when the catalog links one (`episodes.script_url`; Safari over the app; it
@@ -582,6 +601,19 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   `apple/Core/Store/SiteLinks.swift`; DEEP_LINKS.md), so a person
   without the app lands on the web page. A link is shared, never the
   file (§4.8).
+- **§4.4a A broadcast was a night** (bible B12; WEB-DESIGN §6.4d2 is the shared rule). The facts line is
+  date, hour, network, sponsor or "Sustaining", length; the hour always says **ET**. Audition and
+  Rehearsal join each copy's labels in Versions; with one copy, which has no Versions list, the word
+  stands as a caption above the rights line. Broadcast history is a `DisclosureGroup` after About on
+  the series page, closed, absent when empty, each run's years in their own column so the changes read
+  down the edge (2026-12-25). Now Playing and radio mode read date, hour, network,
+  sponsor or Sustaining.
+- **§4.4b A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). A run with
+  broadcasts is a `Button` row in the Broadcast history `DisclosureGroup`: years, words, the count in
+  caption under the words, no chevron, at least 44 pt tall, `.isSelected` while it is the narrowing. The
+  season sections give way to one section headed by the row's words, with the count and **All episodes**
+  (a button) in the header. The list scrolls to that header and VoiceOver focus moves to it. The choice
+  is the screen's own state, so it survives a push to an episode and back.
 - **§4.5 Search's results** (the words typed, §4.2) are debounced, series first (in the Sort's order, §4.2), then People (§4.13, word-prefix on
   the name, most episodes first, eight), then plays (B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`:
   **Plays**, word prefix on the title and author; **Characters**, a role's printed name from the library's
@@ -607,7 +639,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   last either way. Each credit on Detail (§4.4) is a `NavigationLink` to
   its person. No bio is written (R13). The Mac uses the same screen in
   its detail column.
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B to make it easier for them to use the app that way."*; replaces D3-5's flat list and its rule that every section keeps its header and caption) is a `List` headed by a `Picker(.segmented)`, **Listening | Making**, remembered per device (`@AppStorage("ed.library.side")`, default Listening), then one foot under either side. **Listening**: **Up next** is the started episodes (the history store's in-progress ids, with their progress) then the queue in the person's order, each episode once, shown five rows deep and then "All N", which pushes `UpNextScreen` (`LibraryModel.upNext`; display only, the history and queue stores are unchanged; the queued rows keep `onMove` and swipe to remove, a started row swipes to Remove from History); **Shows you follow** is `FollowingShelf`'s show tiles (Following is not merged into Up next; Unfollow on a long press); **History** and **Downloads** are one line each with a count (Downloads adds the storage held), pushing `HistoryScreen` and the Downloads place (§4.8), never rows inline. `HistoryScreen` removes one row (swipe or context menu) and ends with **Clear History**, which asks first, says whether the clearing reaches the account's other devices, and removes every played episode and saved place (never the queue, follows, or downloads; each removal is a marker that syncs). **Making**: **Your Parts** (one line, only when this device holds a class seat), **Productions** grouped by play (`LibraryPlayGroup`: one row per play with its production count and the newest one's progress line, never nine identical rows; a play with one production opens it, a play with several pushes `PlayProductionsScreen`), and **Classes** one line per class (signed in). Make a Class is Record's (`ClassDoors`, §4.19b), not Library's; a class a person belongs to opens Your Parts. *Replaced* (2026-12-18, audit A4): "Make a Class and Join a Class are Record's (`ClassDoors`, signed in)"; the account-based Join a Class gave no seat and is gone. **An empty part is absent**: no header and no caption (`SectionCaption` is not drawn in Library). A side with nothing at all is one sentence and one button ("Nothing played yet" with Browse; "Nothing recorded yet" with Record a Play). **The foot**, headed "Account and preferences", in this order: **Account** (§4.10), **Voices** (one row stating its state, "Kokoro · 1.0×", whose tap discloses the full Voices controls in place under it, `VoicesSection`; there is no Settings page, owner 2026-11-22; `AppStore.openLibraryVoices` still lands here with Voices disclosed), **Export my data** (`ExportSection`), **About Ear Drama** (pushes `AboutScreen`: Credits, Privacy, Take-down requests, §4.10a). Listen together is a player verb on Apple (SharePlay) and has no foot row. Marks ("In 3 scripts") has no place to open on Apple yet and is not drawn. The four states: loading is the skeleton rows; an unreadable catalog is `CatalogUnavailableView` heading the list; offline is the app-wide "You are offline." line (what is on the device keeps listing). Not yet seen on every device (SCRATCHPAD lists the frames).
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B to make it easier for them to use the app that way."*; replaces D3-5's flat list and its rule that every section keeps its header and caption) is a `List` headed by a `Picker(.segmented)`, **Listening | Making**, remembered per device (`@AppStorage("ed.library.side")`, default Listening), then one foot under either side. **Listening**: **Up next** is the started episodes (the history store's in-progress ids, with their progress) then the queue in the person's order, each episode once, shown five rows deep and then "All N", which pushes `UpNextScreen` (`LibraryModel.upNext`; display only, the history and queue stores are unchanged; the queued rows keep `onMove` and swipe to remove, a started row swipes to Remove from History); **Shows you follow** is `FollowingShelf`'s show tiles (Following is not merged into Up next; Unfollow on a long press); **History** and **Downloads** are one line each with a count (Downloads adds the storage held), pushing `HistoryScreen` and the Downloads place (§4.8), never rows inline. **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104): a half-heard row says the time left in the length's place, a finished one says **Played**; a press plays, from where it stopped or from the start, and the context menu has Open Episode. The line's count counts every row. *Replaced*: History listed finished episodes only. `HistoryScreen` removes one row (swipe or context menu) and ends with **Clear History**, which asks first, says whether the clearing reaches the account's other devices, and removes every played episode and saved place (never the queue, follows, or downloads; each removal is a marker that syncs). **Making**: **Your Parts** (one line, only when this device holds a class seat), **Productions** grouped by play (`LibraryPlayGroup`: one row per play with its production count and the newest one's progress line, never nine identical rows; a play with one production opens it, a play with several pushes `PlayProductionsScreen`), and **Classes** one line per class (signed in). Make a Class is Record's (`ClassDoors`, §4.19b), not Library's; a class a person belongs to opens Your Parts. *Replaced* (2026-12-18, audit A4): "Make a Class and Join a Class are Record's (`ClassDoors`, signed in)"; the account-based Join a Class gave no seat and is gone. **An empty part is absent**: no header and no caption (`SectionCaption` is not drawn in Library). A side with nothing at all is one sentence and one button ("Nothing played yet" with Browse; "Nothing recorded yet" with Record a Play). **The foot**, headed "Account and preferences", in this order: **Account** (§4.10), **Voices** (one row stating its state, "Kokoro · 1.0×", whose tap discloses the full Voices controls in place under it, `VoicesSection`; there is no Settings page, owner 2026-11-22; `AppStore.openLibraryVoices` still lands here with Voices disclosed), **Export my data** (`ExportSection`), **About Ear Drama** (pushes `AboutScreen`: Credits, Privacy, Take-down requests, §4.10a). Listen together is a player verb on Apple (SharePlay) and has no foot row. Marks ("In 3 scripts") has no place to open on Apple yet and is not drawn. The four states: loading is the skeleton rows; an unreadable catalog is `CatalogUnavailableView` heading the list; offline is the app-wide "You are offline." line (what is on the device keeps listing). Not yet seen on every device (SCRATCHPAD lists the frames).
 - **§4.6b Better voices at first launch** (Decision 090; owner, 2026-11-26: *"Can we also ensure that the app download remains small, but that we start working on a onboarding for the app that allows for people to download the better quality voices for their chosen device?"*; PLAYS-DESIGN §2.8 rule 13 is
   binding and quoted: *"One step, skippable, never forced. A platform sheet over the app (never a page,
   a flow, or slides) headed Better voices"*). A `.sheet` on the root with
@@ -628,6 +660,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   `apple/Shared/TranscriptViews.swift`) from Detail or the player, with
   Done. Plain, selectable text at the body size in a 680 pt measure,
   one sentence a line, fetched from archive.org when opened.
+- **§4.7a The words follow the voice** (B19). WEB-DESIGN §4.5a, rules 1 to 5, in the sheet: with times, each cue is a
+  row; the lit row is tinted (`brandSurfaceAlt`) with an ink bar; a drag stops the following and
+  **Back to the line** stands at the foot; a row pressed plays from there through the one `AudioPlayer`. VoiceOver reads
+  a row as a button and is not moved by the lighting. Reduce Motion jumps instead of scrolling. While the times are
+  being read the sheet shows its one spinner; with none it is §4.7's plain text.
 - **§4.8 Downloads** (`apple/Shared/Downloads.swift`) ride a background
   `URLSession` that the system relaunches the app to finish
   (`.backgroundTask(.urlSession)`), at most four transfers to a host at
@@ -686,7 +723,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   station's name, what is on now (series, then title), and a trailing
   "Listen live" (bordered prominent; "Listening live" bordered while on,
   which pauses). Tonight's row carries "Starts at" / "Ended at" outside the
-  evening, so the evening's header no longer does. A genre station tunes in
+  evening, so the evening's header no longer does. Before the evening Tonight's row scrolls to the schedule
+  and moves VoiceOver to its heading, with a down chevron where the play mark sits (design audit, 2026-12-24; the
+  Mac shows the schedule beside the row, and the TV moves down by focus). A genre station whose slot on now has no
+  recording reads "Next at 1:30 PM" and the show, or "Off the air". A genre station tunes in
   through the same `LiveRadio` (`tuneIn(station:)`) with the slots of the
   next twelve hours, resolved in the open catalog on tap. Then Tonight in
   19xx (`RadioScreen`, `apple/Shared/RadioScreen.swift`), the web's §4.9 in a `List`: the
@@ -735,7 +775,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   in one tap. The draw is the platform's own random: nothing needs to
   match another device. No copy is written; a pick with no data is
   absent.
-- **§4.10a The site pages are About Ear Drama**, the foot's last row (§4.6), a pushed list: "Acknowledgments", "Privacy", "Take-down requests", each a `Link` to
+- **§4.10a The site pages are About Ear Drama**, the foot's last row (§4.6), a pushed list: "Credits", "Privacy", "Take-down requests", each a `Link` to
   the website's page (`SiteLinks`), opened in the system browser. An
   empty Library keeps them (§7.4). Names only; the pages carry the words.
 - **§4.10 The account lives at the foot of Library**, never a tab, a
@@ -769,7 +809,34 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   scripts are never touched. (*Replaced* 2026-12-18: "Signing out and deleting keep the device's listening and
   forget the account" with every row sent to whichever account signed in next.) Sync runs on sign-in, on Sync Now, and when the app comes to
   the front or leaves it.
-- **§4.14 Record** (Decision 075; the web's §4.15 is the shared rule). A
+- **§4.14 Record** (Decision 075; the web's §4.15 is the shared rule). The title
+  **Order (2026-12-27, docs/SCREENS.md):** Your Scripts and Add a Script are rare, so on a phone they stand under
+  Today's Scene, never above it.
+  is in Big Shoulders (§6.2), and so is every section heading on Record. **At compact width there is no small
+  title** when scrolled (2026-12-27): two word buttons left it cut to "Rec..."; the large title and the tab say Record.
+  **Join With a Code** (§4.19b item 1) is in the bar,
+  leading; **Make a Class** and **Add a Script** are one toolbar group, both
+  in words at regular width. **At compact width there is no lone plus**
+  (2026-12-26: it did not say what it adds, and the bar does not fit a third
+  word at 390 pt): **Add a Script** is the last row of **Your Scripts**, a
+  plus and words, so that section is always drawn there. *Replaced:* "on
+  iPhone Add a Script stays its plus". **Yours is two rows, then All N**
+  (design review S10 and Part 2; WEB-DESIGN §4.15 item 1 is the shared rule):
+  Your Parts first and not counted, the two newest, then "All N" (N every
+  row), which pushes the whole list titled Yours. A row of one's own says how
+  far it got, "Mr. Roberts, 12 of 40 lines" (PLAYS-DESIGN §2.14 rule 2);
+  Delete is the row's swipe and context menu, never a button on the row. The page
+  leads with the person's own work, each absent when empty: Yours (first row
+  **Your Parts**, "From your class", when the device holds a class seat, no
+  student's name), Your scripts, Classes (only those taught), then Today's
+  Scene. No field stands on the page. **Today's Scene, wide** (a column of 700 pt or
+  more): two columns inside the board, the words and buttons in 290 pt
+  (the title at the page-title size, **Try a Line** across the column,
+  **Hear It** and **Read** halves under it) and the script beside them at
+  most 560 pt wide, 45 to 75 characters a line. **The script shows whole
+  speeches**, up to nine lines wide and six in one column, and never cuts
+  one mid-sentence; the first speech always shows. The Plays heading and
+  its chips are on the first screen of the open Duo. A
   tab whose root is a `List`: **Yours** (this device's productions and the
   shared ones not yet opened, each row "N of M lines recorded",
   "Recorded" or "Shared" ("Finished" is retired, §4.12d item 7); a production with no take is never a row and is
@@ -787,7 +854,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   (`Form`, a section per facet adding How the lines are shared, Subject, Literature of the original and One act, each
   value a row with its count and a checkmark; Clear Filters, and "Show N plays" counted live); Clear leads the row when
   anything is chosen. With nothing chosen, **the ways in**: each a section whose heading is the rule that fills it, the
-  count and **All** at its right (pushing `PlayRoute.collection` or `PlayRoute.scenes`), the editor's collections
+  count and **All** at its right (pushing `PlayRoute.collection` or `PlayRoute.scenes`), from January to March
+  **Published in {year}** (PLAYS-DESIGN §3), then the editor's collections
   first (its credit under the heading; absent while the file is empty), **Scenes for two voices** (scene cards: the
   heading as printed and minutes, the play, the parts' names, on the play's board; a card opens **that scene's
   production**, made on the first tap, as Record This opens a play's, and a Read button on its corner opens the reader at
@@ -841,7 +909,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   My Lines (a `Toggle` styled as a button), and the page count.
   - **Pages by default**: the script laid out into pages by TextKit 2 at
     the current size class and Dynamic Type, shown in a horizontal paging
-    `ScrollView` (`.scrollTargetBehavior(.paging)`), a slide, never a
+    `ScrollView` (`.viewAligned(limitBehavior: .always)`: `.paging` counts
+    the side insets of a phone held sideways), a slide, never a
     curl. Two facing pages when the reader has a regular-width area of at
     least 860 pt, measured: the open Duo is 867 to 951 pt beside the strip, an 11-inch iPad in portrait 834 (iPad landscape, the open Duo, a wide window); one
     otherwise. Turns: swipe; a tap on the outer fifth of either side;
@@ -856,7 +925,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     popover on its toolbar button at regular width, §3.6c): size over
     seven steps on top of Dynamic Type, line spacing, Pages / Scroll.
     **Contents** and **Search** are sheets (a `List` of acts with scenes;
-    `.searchable` over `PlayScript.search`).
+    `.searchable` over `PlayScript.search`). Contents ends with a **Words** section
+    when the script uses any (PLAYS-DESIGN §2.7 rule 11): a `DisclosureGroup` per
+    word, the meaning and its citation as a `Link` to the page image. The
+    selection's edit menu (and the Mac's context menu) gains **Meaning** for one
+    of those words, in a sheet.
   - **I'm Playing**: the part's lines carry a leading rule and tint in its
     hue; Hide My Lines draws its words as capsules in the hue (the text
     still laid out, so pages stay put); a tap peeks one.
@@ -869,6 +942,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   - The line is addressable by id (an `id` per line view, `ScrollViewReader`)
     and each printed run keeps its offset into `lineText`, for marks (S5),
     the read-along's `follow(line)`, and the studio dock (S3).
+  - **Distance and radio cues** (PLAYS-DESIGN §2.7): the `mic` SF Symbol, muted, before the
+    parenthesis, on both the Core Text page (drawn over two figure spaces, so no word or mark offset
+    moves) and Scroll. The studio's act (§2.9 rule 6a) is body strong in ink in the status row.
   - **The Ear Drama page** (PLAYS-DESIGN §2.7 rule 10, binding; frames in
     `docs/research/design/R2-play-typography.md`). Port `ReaderCore.layoutOf`,
     `isVerse` and `cueTail` to `PlayScript` in Core with the web's fixtures as
@@ -938,6 +1014,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       this becomes `ArrangementView { reader } secondary: { studio }`
       (`.split.axes(.horizontal)`, S4, behind `if #available(iOS 27.1, *)`); the
       toolbar items stay `Label`s so they move into the Duo's vertical strip.
+      **The pane's measures are PLAYS-DESIGN §2.9 rule 7a.** (*Replaced* 2026-12-26: the unsized `ArrangementView`,
+      which gave the pane 433 of the flat Duo's 867. It is used only while the screen is partly folded; flat, the
+      `HStack` with a 360 pane stands on the Duo as on an iPad. The pane's 16 is padding, not `pageMargins()`, whose
+      margin did not appear there; why is not yet measured.)
     - **Folding during a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
       recording"*). Closing the Duo mid-take changes only the width: the reader
       lays out at compact width with the dock (the script, the round record
@@ -1010,9 +1090,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       **Level and Fades** a `DisclosureGroup` (level −12 to +6 dB, fade in and
       out None, 0.2, 0.5, 1, 2 s, Under's length Whole or Loop to the End of the
       Line, Under Voices the lane's, Off, or −3 to −18 dB), a Bed's **Until** (a
-      tap on a line of the page; the sheet drops to medium while it waits), and
+      tap on a line of the page; the sheet drops to medium while it waits) and
+      **Establish** (`Picker(.segmented)`: Off, 2 s, 3 s, 4 s; PLAYS-DESIGN §4.2), and
       **Hear It in Place**); `.searchable` (opened holding the cue's first word
-      that is a tag in the pack); one row of category chips (single select);
+      that is a tag in the pack, else the first a "Make it yourself" passage answers); one row of category chips (single select);
       the results (audition, title, "0:06 · OpenGameArt · CC0", Add / In Cue;
       the title opens its record: source page, license, evidence, date
       checked); a category not downloaded heads its rows with "Weather · 1.3 MB"
@@ -1040,6 +1121,20 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       before the mix and the export: "2 sounds are on another device: Owl at
       night, Gate creak." with **Export Without Them** and Cancel; a mix without
       them is never recorded as current.
+    - **Make it yourself** (2026-12-25, craft bible C6, B7; web sibling
+      WEB-DESIGN §4.16 item 14a). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+      `SoundBoard.passage` over the bundled `craft-words.json`: under the
+      results, or in the no-match and empty states above Record It; the typed
+      words decide, else the category. Body text, then the citation as a
+      `Link` to the page image. No heading, no box. The Mac inspector is the
+      same view; the TV has no board.
+    - **Hide Sound Names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
+      §4.16 item 14a). A `Toggle` above the library (in the pane and on the Mac under Search sounds, directly on the
+      names it hides; the pane's field is the board's own row, never the script's bar), off each time the board opens, never stored or scored. On: search, the chips and category names,
+      In This Cue, the quoted passage and Mine's buttons step aside; every
+      sound reads "Sound 1", "Sound 2" with only its length, VoiceOver
+      included ("Play Sound 2"), and **Show Name** stands where Add stood and
+      reveals that one row. The TV has no board.
     - **States** (B32 §7): the manifest loading, three skeleton rows; no match,
       "No sound called “zeppelin”." with **Record It**; Mine empty, "No sounds of
       your own yet."; unreachable, "The sounds could not be reached." with Try
@@ -1119,6 +1214,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       Hide My Lines hides a hidden line's. The notebook lists inked lines (picture, speaker, first words). Scroll
       draws none, like the typed marks. Export: `ink[]` (docs/EXPORT.md). DEBUG doors `APP_READER_INK=1`,
       `APP_READER_INK_FINGER=1` (a finger draws) and `APP_READER_INK_DEMO=1` (three stored strokes).
+- **§4.15b Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The Text settings have **Line Numbers** (a toggle). **Print** is a menu (Whole Script, My Part, One Part) in the reader's toolbar (inside More on a compact width), on a play's page, and on an own script's page; it opens the system print panel.
 
 - **§4.12 An ear drama** (`apple/Shared/PlaysScreens.swift`,
   `StudioViews.swift`; PLAYS-DESIGN §2, Decision 067). The play's
@@ -1414,20 +1510,21 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      `SiteLinks.drama(id)`, the https twin `DeepLink` already opens.
   13. **Shared devices** (Decision 099): **Sign Out** asks (§4.10); **Clear This Device** (Account, under Export;
      `DeviceWork`) removes the script being added, Your Scripts, the sounds made here, marks, notes, ink and
-     voice choices after a confirmation that counts them, and is dimmed when there are none; ear dramas and
-     takes keep their own delete. A seat picker lists a held name as plain text: there is no Move Here, and only
+     voice choices, ear dramas, takes, and what was listened to (history, Up next, followed shows; on this device
+     only, as Sign Out's Clear; design audit, 2026-12-24) after a confirmation that counts them, and is dimmed when
+     there is none of either; each ear drama also keeps its own delete. A seat picker lists a held name as plain text: there is no Move Here, and only
      the teacher releases a seat. The class page's **New Code** (`POST /classes/:id/rotate-code`, asks first)
      shows the new code at once.
   14. **Cast by Ear** is the one name of the transcript-casting screen (the door on an episode, its title, and
      the foot button); Record This is the play page's. An empty dock says "Name the first voice you hear.".
 - **§4.19 Reading together** (T4, 2026-11-19; `apple/Shared/ReadViews.swift`, `apple/Core/Plays/ReadSession.swift`). Binding rule: PLAYS-DESIGN §12 and Decision 082. The verbs are the web's (WEB-DESIGN §4.17 to §4.19): join a room by code (`eardrama://read/CODE`, its https twin, or the code typed); a class room asks for the class code, then lists the names (a seat's key is held in memory for the app run only, owner 2026-11-19: a shared device keeps nothing at rest); the reader follows the lit line (my lines tinted, "Next: you, in N lines", "Back to the Line" after a scroll, "Hide My Lines" in Rehearse, no sound on a reader device); the leader moves it with Back, Next and Again (arrow keys on a keyboard) and a Reading menu: mode, Lock Joining, Read Open Parts (a message to the room that the screen obeys), Open the Screen, End. A waiting room says "Waiting for <the leader's name>" (the name travels in the snapshot). The teacher's class page: the code behind Show Code, Start a Reading, seats (paste a list, Release, Remove), plays with per-seat counts, and the casting board (parts largest first with lines, words, scenes, longest; Fill Evenly, Split by Scene, Clear, Save). Refusals and warnings use `ReadCore.refusal`'s words, one line, never an explanation. iPhone: a picker per part on the casting board. iPad: the same board, and a seat chip is dragged onto a part (`draggable` and `dropDestination`), with the picker still there. Rotation never rejoins: the session outlives the view. The open iPhone Duo's outer display showing the current line when folded (Decision 080) is NOT built: it needs the device's scene and is waiting on a hardware check (SCRATCHPAD).
-- **§4.19b Join, and the share card** (December 2026 audit unit 1, A2, A4, A12, A14; binding rule PLAYS-DESIGN §12.1 rules 2 and 2a; web sibling WEB-DESIGN §4.15 item 0 and §4.17 item 12; `apple/Core/Plays/JoinCore.swift`, `ShareCard.swift`, `apple/Shared/JoinField.swift`). Built 2026-12-18, compiled in the cloud, **not seen on a device**.
-  1. **Join** is the first row of Record (iPhone, iPad, Mac; signed out too; never on Home, Decision 089): one `TextField` "Code or link" with **Join** (`JoinField`; Return joins). The rule is `JoinCore.target`, the web's `js/join-core.js` case for case (`JoinCoreTests`): a reading's six characters (the room is asked for first, so its refusal is said here, then `Route.readRoom`), a class's eight (the class is asked for, then Your Parts at that class's names, no account), or a pasted eardrama.org link (a reading's or a class's opens in place; any other page goes through `DeepLink.parse` to the inbox). Case, spaces and dashes are forgiven. Refusals, one sentence under the field, the field kept: "That is not a code or an Ear Drama link.", "No reading with that code.", "This reading has ended.", "No class has that code.", "You are offline." A link to a page the app has no screen for (Listen Together's `?room=`) is the first of these. Hidden while Record's search has words.
+- **§4.19b Join, and the share card** (December 2026 audit unit 1, A2, A4, A12, A14; binding rule PLAYS-DESIGN §12.1 rules 2 and 2a; web sibling WEB-DESIGN §4.15 item 0 and §4.17 item 12; `apple/Core/Plays/JoinCore.swift`, `ShareCard.swift`, `apple/Shared/JoinSheet.swift`). Built 2026-12-18, compiled in the cloud, **not seen on a device**.
+  1. **Join With a Code** (Decision 106) is a button in Record's bar (id `join-open`): iPhone and iPad on the leading side, the Mac first in the toolbar group and **Go > Join With a Code…**; accessibility label "Join With a Code for a reading or a class"; signed out too; never on Home (Decision 089). It, and a `read` link with no code, open one sheet (`JoinSheet`, `.medium` and `.large`, title "Join", Cancel) that says before it asks: **A reading** "Read a play aloud with others. The code is six letters and numbers, from whoever started it." **A class** "Open the parts you were given. The code is eight letters and numbers, from your teacher." Then **Code** (a visible label, no placeholder, capitals, no autocorrect, focused; Return joins) and a primary **Join**, full width, disabled while blank or checking. On the Mac (a sheet about 420 wide) and in compact height, the label, field, and Join stand in one row; in compact height that row comes ahead of the descriptions. The rule is `JoinCore.target`, the web's `js/join-core.js` case for case (`JoinCoreTests`): a reading's six characters (the room is asked for first, so its refusal is said here, then `Route.readRoom`), a class's eight (the class is asked for, then Your Parts at that class's names, no account), or a pasted eardrama.org link. The sheet closes before the place opens. Refusals, one announced sentence under the field, text and focus kept, cleared on the next edit: "That is not a code. Check it and try again.", "No reading with that code.", "This reading has ended.", "No class has that code.", "You are offline." No QR scanner: the system camera opens these links. *Replaced* 2026-12-26: a "Code or link" field first on Record (`JoinField`).
   2. **The share card** (`ShareCard`, one view): a QR code of the link (CoreImage's generator through `ShareCode.image`, black on a white plate in both appearances, the plate its quiet zone), the address to type (`eardrama.org/read` or `eardrama.org/parts`, body strong), the code at the page-title size in its groups (3 + 3, 4 + 4), and **Share Link** (`ShareLink`). It heads the room's **Here** sheet, which "N here" opens for everyone (it was a button only for whoever may remove a member) and which opens by itself once for whoever opens a room alone (`JoinHold.firstSight`, once a run; never under a launch door); it is the class page's **Show Code** sheet at 320 pt (the code is no longer revealed in the row: *replaced* "the code behind Show Code" as an inline reveal with Hide Code) and the casting board's **Show Code** row, which also opens by itself after the first Save of a visit that leaves someone cast; and it sits in the shared screen's corner as a row with no button. On the teacher's device a class reading's link and QR code gain `#class={CLASS CODE}`.
-  2b. **Seat cards** (H7, December 2026; PLAYS-DESIGN §12.4, §12.12 item 11; web sibling WEB-DESIGN §4.19 item 9; `apple/Core/Plays/SeatCards.swift`, `apple/Shared/SeatPinStep.swift`, `SeatCardsViews.swift`; the notes are `docs/audit/2026-12/H7-PORT-NOTES.md`). A class code is asked its way in first, a join with no PIN (`classWay`): `seat_pin_required` is Seat cards, `seat_required` is Code and name (the names list as before). **The student's PIN step** (`SeatPinStep`, in Join's class path, Your Parts and a class room's seat step): one field "PIN" on the number pad, four digits at most with spaces dropped (`SeatPin.clean` is the web's `cleanPin`), and **Join**; no class name and no list is drawn before the PIN is right; a `#class=` link asks only for the PIN. States, one line under the field, the field kept and focused: fewer than four digits "Type the PIN on your card." (no request), "You are offline." (no request), a spinner in Join while it runs, "No card has that PIN." (the field empties), "Too many wrong PINs. Ask your teacher.", "Someone is already in on another device. Your teacher can free it.", "No class has that code.", "Too many tries. Try again in a minute."; `error` haptic with each line, `success` on the seat. The PIN is never stored on the device; the seat is kept as before plus the class code, so a second open of the same link skips the door. **The teacher's class page**: in a Seat cards class each seat gains **New PIN** (swipe or long-press) and under the rows **Print Seat Cards**; the Class section gains **Way In** (menu: Seat cards, Code and name; absent for an under-13 class, which is always Seat cards); **New Code** asks "Give the class a new code?" ("The old code stops working."). Both open the card sheet (a list of name and PIN, `.monospacedDigit()`) with **Print** (`UIPrintInteractionController` over the PDF), **Share** (a `ShareLink` of "{class} seat cards.pdf", deleted on Done) and **Done**, which drops the PINs; an empty sheet says "Every seat is on a device." The PDF (`SeatCardsPDF`, Core Graphics and Core Text) is 8 cards a page, two across and four down, 62 mm tall on 12 mm margins, A4 or Letter by locale, black on white whatever the theme, each card holding the class, the seat's name, the PIN large, the QR code of `eardrama.org/parts#class=CODE` (`ShareCode.image`), the address and the code in 4 + 4. Make a Class sends `access: "card"`. Compiled in the cloud, not seen on a device.
-  3. **Links**: `read` with no code opens Record at its root with the field focused (`InboxRequest.join`); `parts#class={CODE}` and `read/{CODE}#class={CODE}` hold the class code for the run (`JoinHold`, memory only: a shared device keeps nothing at rest) and go to that class's names, in Your Parts or in the reading (`InboxRequest.seat`). A code typed by hand in a class reading still asks for the class code (PLAYS-DESIGN §12.1 rule 2a).
+  2b. **Seat cards** (H7, December 2026; PLAYS-DESIGN §12.4, §12.12 item 11; web sibling WEB-DESIGN §4.19 item 9; `apple/Core/Plays/SeatCards.swift`, `apple/Shared/SeatPinStep.swift`, `SeatCardsViews.swift`; the notes are `docs/audit/2026-12/H7-PORT-NOTES.md`). A class code is asked its way in first, a join with no PIN (`classWay`): `seat_pin_required` is Seat cards, `seat_required` is Code and name (the names list as before). **The student's PIN step** (`SeatPinStep`, in the Join sheet's class path, Your Parts and a class room's seat step): one field "PIN" on the number pad, four digits at most with spaces dropped (`SeatPin.clean` is the web's `cleanPin`), and **Join**; no class name and no list is drawn before the PIN is right; a `#class=` link asks only for the PIN. States, one line under the field, the field kept and focused: fewer than four digits "Type the PIN on your card." (no request), "You are offline." (no request), a spinner in Join while it runs, "No card has that PIN." (the field empties), "Too many wrong PINs. Ask your teacher.", "Someone is already in on another device. Your teacher can free it.", "No class has that code.", "Too many tries. Try again in a minute."; `error` haptic with each line, `success` on the seat. The PIN is never stored on the device; the seat is kept as before plus the class code, so a second open of the same link skips the door. **The teacher's class page**: in a Seat cards class each seat gains **New PIN** (swipe or long-press) and under the rows **Print Seat Cards**; the Class section gains **Way In** (menu: Seat cards, Code and name; absent for an under-13 class, which is always Seat cards); **New Code** asks "Give the class a new code?" ("The old code stops working."). Both open the card sheet (a list of name and PIN, `.monospacedDigit()`) with **Print** (`UIPrintInteractionController` over the PDF), **Share** (a `ShareLink` of "{class} seat cards.pdf", deleted on Done) and **Done**, which drops the PINs; an empty sheet says "Every seat is on a device." The PDF (`SeatCardsPDF`, Core Graphics and Core Text) is 8 cards a page, two across and four down, 62 mm tall on 12 mm margins, A4 or Letter by locale, black on white whatever the theme, each card holding the class, the seat's name, the PIN large, the QR code of `eardrama.org/parts#class=CODE` (`ShareCode.image`), the address and the code in 4 + 4. Make a Class sends `access: "card"`. Compiled in the cloud, not seen on a device.
+  3. **Links**: `read` with no code opens Record at its root with the sheet up (`InboxRequest.join`); `parts#class={CODE}` and `read/{CODE}#class={CODE}` hold the class code for the run (`JoinHold`, memory only: a shared device keeps nothing at rest) and go to that class's names, in Your Parts or in the reading (`InboxRequest.seat`). A code typed by hand in a class reading still asks for the class code (PLAYS-DESIGN §12.1 rule 2a).
   4. **A class reading asks for no name** (A14): before a form is drawn the room is asked which it is, without joining (a join naming a seat is refused `adult_rooms_have_no_seats` by an adult room and `seat_key_required` by a class's; `ReadRoomScreen.ask`). A class room shows Class code and Show Names at once, or the names when a link carried the code; an adult room shows Your name and Join as before; a locked, full or ended room says so first. A taken name is a row with one **Move Here** button, no longer a button inside a button.
-  5. **The class door** (A12, A4). **Make a Class** is a toolbar button on Record, beside Add a Script, signed out too (owner, December 2026: *"A toolbar button"*; *replaces* a row under Classes, which sat below more than a thousand plays and was not reached). Record's **Classes** lists only the classes the person teaches (a link to each page) and is absent with none. Signed out the button opens a sheet, "Classes need an account.", with the sign-in buttons. Make opens the new class's page; a refused Make says why in an alert. The account-based **Join a Class** is retired as on the web: it added a roster row and no seat. A class a person belongs to is a link to Your Parts in Library.
+  5. **The class door** (A12, A4). **Make a Class** is a toolbar button on Record, beside Join With a Code and Add a Script, signed out too (owner, December 2026: *"A toolbar button"*; *replaces* a row under Classes, which sat below more than a thousand plays and was not reached). Record's **Classes** lists only the classes the person teaches (a link to each page) and is absent with none. Signed out the button opens a sheet, "Classes need an account.", with the sign-in buttons. Make opens the new class's page; a refused Make says why in an alert. The account-based **Join a Class** is retired as on the web: it added a roster row and no seat. A class a person belongs to is a link to Your Parts in Library.
 - **§4.20 Your Parts and Relay across time** (T6, 2026-11-19; `apple/Shared/RelayViews.swift`, `apple/Core/Plays/RelayAcrossTime.swift`). Binding rule: PLAYS-DESIGN §12.11 and Decision 083. A seat at home: **Your Parts** is a link on the room's join form (`Route.parts`); no seat yet, the class code then the names (no account, nothing typed but the code; the key goes to the Keychain, the class and name to `ed.homeSeats`). With a seat: its name and class, each class production with a part's name and line count and **Record** (the studio opens on a production kept on this device, linked to the seat; 2026-12-18: it opens the reader with the studio directly, `ProductionStore.seatStudio`, taking the part in the seat's name when it is open and no other part records, as the web does, never the part's page), and under it every line the seat holds as its first words with the take's state: "On this device · sends when Ms. Ortiz is in Ear Drama", "Sending", "Sent", then the teacher's review ("Approved", or "Again · note" in the error colour). `RelayHub` (one `RelaySender` per linked production) asks `GET .../receiver` first, sends one take at a time, and asks again after 5, 10, 20, 40 s then every 60, on launch, and when the app comes forward. The teacher's class page holds each production's pickup while it is open (`ClassInbox`) and the progress row moves on every arrival ("3 of 43"). A credited maker is listed beside the performers who have not agreed and Publish stays off. NOT built: opening an adult room on a production (the Worker allows it for the director; no client does yet), and the review of an at-home take in the class page (review is in the room's Takes sheet). Free plan (2026-11-23, PLAYS-DESIGN §12.11 item 4): the class page's pickup runs only while the scene is active, stops after 30 minutes with no take and shows **Keep receiving takes** (a `Button` in the list's first section); a backgrounded app makes no retry ask.
 - **§4.21 Adding a script** (PLAYS-DESIGN §13 binding; Decision 088.3; web sibling WEB-DESIGN §4.21). A pushed
   `Form`: `TextField`, `TextEditor`, `PasteButton` (no paste prompt), `.fileImporter` (`.plainText`). The app
@@ -1686,6 +1783,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   `success` when a download finishes, `error` when the player's error
   line or "Download failed" appears. `tools/test_apple_design_rules.py`
   fails on a feedback call that skips the mapping.
+- **§6.6 One text field.** **A text field is the app's own field** (owner, December 2026; DESIGN-REVIEW-1.3.30 S1; the same rule in iOS-DESIGN §6.6, macOS-DESIGN §6.4, ANDROID-DESIGN §6.5 and WEB-DESIGN §6.6): surface fill, a 1 pt controlBorder edge, the control radius (8), 48 tall (44 on the web and 32 on the Mac), body text, the prompt in textMuted. A button beside it is the same height and 8 away. Focus changes the edge to the link color at 2. A field that takes a line of text spans its column; it is not a button, so iOS-DESIGN §3.6d's 375 limit does not apply. The system's own look stays only where the system draws the container: `.searchable`, an alert, and a `Form` row. On iOS and the Mac it is `.pageField(focused:)` (`apple/Shared/PageField.swift`) with `fieldPrompt`, and a button beside it takes `.pageAction(height: PageField.height, fills: ...)`. A row of an inset-grouped `List` section is a container the system draws, like a `Form` row. `tools/test_apple_design_rules.py` (`fields_through_one_view`) fails on `.roundedBorder` anywhere and on a `TextField` with neither `.pageField` nor an entry naming its container.
 
 - **§6.r The label is the default art** (Decision 081; the shared rule is WEB-DESIGN §6.4r, R3a
   §3.4). Wherever this doc names the typographic card, the title block or the initial as the art
@@ -1867,7 +1965,7 @@ a seek or skip ends Listening Live (`TransportEvent.seeked`; the few seconds
 heard again after a call do not); a page opened with no catalog draws
 `CatalogUnavailableView` with Try Again (`CatalogWait`); Search never offers
 "Add a Script" (Record's finder does); Up next, History and a play's
-productions have empty states, and History follows the finished ids; Surprise
+productions have empty states, and History follows every played id; Surprise
 is a toolbar button on the Mac too; "Sign-in is not available."; Stations
 tuning takes one tap while it resolves; Level is `dial.medium`, `waveform`
 stays "sounding now"; Home's hero says "Just started" in its first minute;

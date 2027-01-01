@@ -8,6 +8,8 @@ import Foundation
 nonisolated enum SoundBoard {
     static let placements = SoundMix.placements
     static let fadesMs: [Double] = [0, 200, 500, 1000, 2000]
+    /// How long a bed may be heard alone before its line (PLAYS-DESIGN §4.2); 0 is Off.
+    static let establishMs: [Double] = [0, 2000, 3000, 4000]
     static let bedFadeInMs = 1500.0
     static let bedFadeOutMs = 2000.0
     static let startStepMs = 100.0
@@ -133,10 +135,10 @@ nonisolated enum SoundBoard {
     /// Adds a sound to a slot as the person chose it. `kind` is what the source says of itself; `take` the anchor line's
     /// chosen take when there is one (an Under start is its share of the take's length).
     static func addSound(_ p: Production, _ script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect",
-                         take: Take? = nil) -> (production: Production, id: String?) {
+                         loop: Bool = false, take: Take? = nil) -> (production: Production, id: String?) {
         guard let slot = recordSlots(p).first(where: { $0.id == slotID }) else { return (p, nil) }
         let id = UUID().uuidString
-        let bed = kind == "music" || kind == "ambience"
+        let bed = kind == "ambience" || (kind == "music" && loop)
         let def = defaultPlacement(script, line: slot.line, piece: slot.piece, added: slot.added)
         let at = bed && def.at != "under" ? "bed" : def.at
         var startMs = 0.0
@@ -163,9 +165,11 @@ nonisolated enum SoundBoard {
         var loop: Bool?
         var duckDb: Double??
         var until: String?
+        var establishMs: Double?
 
         init(at: String? = nil, startMs: Double? = nil, gainDb: Double? = nil, fadeInMs: Double? = nil, fadeOutMs: Double? = nil,
-             loop: Bool? = nil, duckDb: Double?? = nil, until: String? = nil) {
+             loop: Bool? = nil, duckDb: Double?? = nil, until: String? = nil,
+             establishMs: Double? = nil) {
             self.at = at
             self.startMs = startMs
             self.gainDb = gainDb
@@ -174,6 +178,7 @@ nonisolated enum SoundBoard {
             self.loop = loop
             self.duckDb = duckDb
             self.until = until
+            self.establishMs = establishMs
         }
     }
 
@@ -196,6 +201,7 @@ nonisolated enum SoundBoard {
                     x.fadeOutMs = bedFadeOutMs
                 } else {
                     x.until = nil
+                    x.establishMs = nil
                     if was == "bed" { x.loop = false; x.fadeInMs = 0; x.fadeOutMs = 0 }
                     if at != "under" { x.loop = false }
                 }
@@ -207,6 +213,11 @@ nonisolated enum SoundBoard {
             if let v = patch.loop, x.at == "under" || x.at == "bed" { x.loop = v }
             if let d = patch.duckDb { x.duckDb = d.map { min(0, max(-60, jsRound($0))) } }
             if let u = patch.until, x.at == "bed" { x.until = u }
+            // Off is the absent field, so a record that never used it reads as it always did.
+            if let v = patch.establishMs, x.at == "bed" {
+                let ms = nearest(v, establishMs)
+                x.establishMs = ms > 0 ? ms : nil
+            }
             s.sounds[i] = x
         }
     }
@@ -451,8 +462,9 @@ nonisolated enum SoundBoard {
         return out
     }
 
-    /// The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty.
-    static func seedQuery(_ text: String, cues: [PackCue]) -> String {
+    /// The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with
+    /// none, the first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+    static func seedQuery(_ text: String, cues: [PackCue], craft: CraftWords? = nil) -> String {
         let tags = Set(cues.flatMap(\.tags))
         for w in words(text) {
             if tags.contains(w) { return w }
@@ -460,6 +472,12 @@ nonisolated enum SoundBoard {
             if one.hasSuffix("es") { one.removeLast(2) } else if one.hasSuffix("s") { one.removeLast() }
             if one != w && tags.contains(one) { return one }
             if w.hasSuffix("s"), tags.contains(String(w.dropLast())) { return String(w.dropLast()) }
+        }
+        guard !cues.isEmpty, let craft else { return "" }
+        for w in words(text) {
+            for p in craft.passages where craft.book(p.book) != nil {
+                if let m = p.matches.first(where: { w == $0 || w == $0 + "s" || w == $0 + "es" }) { return m }
+            }
         }
         return ""
     }
@@ -506,6 +524,53 @@ nonisolated enum SoundBoard {
         return n
     }
 
+    // MARK: Make it yourself (bible B7)
+
+    /// The passage a search or a category asks for, else nil: with words typed, the first passage one of them
+    /// names; with none, the first whose word is in the category's title. File order breaks a tie.
+    static func passage(_ words: CraftWords?, query: String, categoryTitle: String? = nil) -> CraftWords.Passage? {
+        let typed = self.words(query)
+        let asked = typed.isEmpty ? self.words(categoryTitle ?? "") : typed
+        return words?.passages.first { p in
+            p.matches.contains { m in asked.contains { $0 == m || $0 == m + "s" || $0 == m + "es" } }
+                && words?.book(p.book) != nil
+        }
+    }
+
+    /// "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316".
+    static func citation(_ p: CraftWords.Passage, _ words: CraftWords) -> String {
+        guard let b = words.book(p.book) else { return "" }
+        let pages = p.page.contains("\u{2013}") || p.page.contains("-") ? "pp." : "p."
+        return "\(b.author), \(b.title), \(b.year), \(pages) \(p.page)"
+    }
+
+    // MARK: Hide names (bible B14): a listening game on the board
+
+    /// What a row says: its title and line, or with the name hidden its number and length only, to VoiceOver too.
+    struct RowFace: Equatable, Sendable {
+        let name: String
+        let detail: String
+        var play: String { "Play \(name)" }
+    }
+
+    static func rowFace(_ title: String, detail: String, ms: Double, number: Int, hidden: Bool) -> RowFace {
+        hidden ? RowFace(name: "Sound \(number)", detail: clock(ms)) : RowFace(name: title, detail: detail)
+    }
+
+    /// A pack sound's name when its pack is not here: its id in words ("Rain steady"), never the id.
+    static func nameFromId(_ id: String) -> String {
+        var parts = id.split(separator: "-")
+        if parts.count > 1, let last = parts.last, last.allSatisfy(\.isNumber) { parts.removeLast() }
+        let words = parts.joined(separator: " ")
+        return words.isEmpty ? "Sound" : words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    /// Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}".
+    static func hiddenOrder(_ cues: [PackCue], categories: [Category], own: [String]) -> [String: Int] {
+        let keys = categories.flatMap { cat in cues.filter { $0.category == cat.id }.map { "p:" + $0.id } } + own.map { "o:" + $0 }
+        return Dictionary(keys.enumerated().map { ($1, $0 + 1) }, uniquingKeysWith: { a, _ in a })
+    }
+
     // MARK: The live listen (§4.4: close, not sample-exact)
 
     struct LiveCue: Equatable, Sendable {
@@ -522,10 +587,18 @@ nonisolated enum SoundBoard {
         var isEmpty: Bool { before.isEmpty && under.isEmpty && after.isEmpty && stop.isEmpty }
     }
 
+    /// How far a cue drops under a voice in the live listen: as the mix ducks it (`MixTimeline`).
+    static func liveDuckDb(_ x: SoundCue, isMusic: Bool, lanes: SoundLanes) -> Double {
+        let music = x.at == "bed" || isMusic
+        let db = x.duckDb ?? (music ? lanes.music?.duckDb : lanes.effects?.duckDb) ?? (music ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)
+        return min(0, max(-60, db))
+    }
+
     /// For a listen plan, which sounds play at each entry: `before` its words (the line waits for them), `under` and
     /// `bed` from its start, `after` it (the next entry waits), and the beds that end with it (`stop`). A slot on a line
     /// the plan skips (a silent direction) plays with the next entry.
-    static func listenCues(_ script: PlayScript, _ p: Production, plan: [ListenEntry]) -> [EntryCues] {
+    static func listenCues(_ script: PlayScript, _ p: Production, plan: [ListenEntry],
+                           isMusic: (SoundSource) -> Bool) -> [EntryCues] {
         let at = lineIndex(script)
         var out = plan.map { _ in EntryCues() }
         guard !plan.isEmpty else { return out }
@@ -546,9 +619,12 @@ nonisolated enum SoundBoard {
             let i = entryFor(slot.line)
             let exact = i >= 0 && plan[i].lineID == slot.line
             for x in slot.sounds where placements.contains(x.at) {
-                let cue = LiveCue(slot: slot, sound: x)
+                var sound = x
+                sound.duckDb = liveDuckDb(x, isMusic: isMusic(x.src), lanes: readable.lanes)
+                let cue = LiveCue(slot: slot, sound: sound)
                 if i < 0 { out[plan.count - 1].after.append(cue); continue }
-                if !exact && (x.at == "after" || x.at == "under") { out[i].before.append(cue); continue }
+                // Before the next line it plays once: a loop would be waited on forever.
+                if !exact && (x.at == "after" || x.at == "under") { sound.loop = false; out[i].before.append(LiveCue(slot: slot, sound: sound)); continue }
                 switch x.at {
                 case "before": out[i].before.append(cue)
                 case "after": out[i].after.append(cue)
@@ -576,4 +652,47 @@ nonisolated enum SoundBoard {
         let to = min(plan.count - 1, exact ? i + 1 : i)
         return from...max(from, to)
     }
+}
+
+/// The quoted craft passages the board shows (`catalog/plays/craft-words.json`, bundled; bible B7).
+nonisolated struct CraftWords: Decodable, Sendable {
+    struct Book: Decodable, Sendable {
+        let key: String
+        let author: String
+        let title: String
+        let year: Int
+    }
+    struct Passage: Decodable, Sendable, Identifiable {
+        let id: String
+        let book: String
+        let page: String
+        let image: String
+        let text: String
+        let matches: [String]
+    }
+    /// A craft word a script may print (bible B8; `words`, contract §4.2).
+    struct Word: Decodable, Sendable, Identifiable {
+        let id: String
+        let term: String
+        let forms: [String]
+        let book: String
+        let page: String
+        let image: String
+        let text: String
+        /// The script kinds it is a craft word in; nil for all.
+        var kinds: [String]? = nil
+        /// Also ordinary English, so it counts only opening a direction or after punctuation.
+        var opens: Bool? = nil
+    }
+    let books: [Book]
+    let passages: [Passage]
+    var words: [Word]? = nil
+
+    func book(_ key: String) -> Book? { books.first { $0.key == key } }
+
+    static let bundled: CraftWords? = {
+        guard let url = Bundle.main.url(forResource: "craft-words", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(CraftWords.self, from: data)
+    }()
 }

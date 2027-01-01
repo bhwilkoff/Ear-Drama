@@ -1,15 +1,14 @@
 # I do not know what I want it to do next
 
-*Written by Claude, awaiting Ben's review.*
-
 This one feels like a writing problem, and it is usually a playing
 problem in disguise, because the next thing an app needs almost always
 shows up the last time you used it rather than when you sit down to
-plan. My milestone lists grew that way: Bsky Dreams went from "Milestone
+plan. I can fill a list in a sitting: Bsky Dreams went from "Milestone
 5" to "Document milestones 8–27 and architecture decisions from planning
-session" on its second day, and every one of those came from using what
-was already there (Bsky-Dreams 14d0678, February 21, 2026, read in
-[research note 01](../../research/curriculum/01-mining-bens-process.md#6-writing-the-plan-down-as-milestones)).
+session" on its second day (Bsky-Dreams 14d0678, February 21, 2026, read
+in [research note 01](../../research/curriculum/01-mining-bens-process.md#6-writing-the-plan-down-as-milestones)).
+But, twenty milestones do not tell you which one matters. Using the app
+does.
 
 **Ask yourself first.** What did I wish for the last time I actually
 used it?
@@ -27,10 +26,8 @@ not decide it:
 Choose one in your own words, add it to your running note as the next
 milestone, and only then ask the agent to build it.
 
-**From my apps.** Archive Watch's busiest month came after I stopped
-planning big and let a written backlog decide the next step: 17 commits
-in May and 2,216 in September, once the next thing was always already
-written down (Archive-Watch commit history, read in
+**From my apps.** Archive Watch made 17 commits in May and 2,216 in
+September, once the next thing was always already written down (Archive-Watch commit history, read in
 [research note 01](../../research/curriculum/01-mining-bens-process.md#10-living-with-it-and-letting-the-agent-keep-going)).
 
 **In any tool.** The same in all three. In Antigravity, "Request review"
@@ -46,4 +43,4 @@ stuck, and research on how people ask for help says the most useful
 help here is a question that makes you more able, not an answer
 ([research note 05](../../research/curriculum/05-inquiry-and-evidence.md#d-when-someone-is-stuck)).
 
-Use it for ten minutes, then write one line.
+What did you wish for? Write that down.

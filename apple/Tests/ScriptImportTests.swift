@@ -83,7 +83,9 @@ struct ScriptImportTests {
         for id in ["public.plain-text", "public.rtf", "public.html", "com.adobe.pdf", "org.openxmlformats.wordprocessingml.document", "org.oasis.opendocument.text"] {
             #expect(OwnFile.openTypes.contains { $0.identifier == id }, "\(id)")
         }
-        #expect(OwnText.sample == "ANNA: Who is there.\n(A knock.)\nBEN: Only me.")
+        #expect(OwnText.sample == "ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me.")
+        let read = OwnScript.parse(OwnText.sample)
+        #expect(read.parts.count == 2 && read.lines.map(\.kind) == ["speech", "sound", "speech"], "\(read.lines.map(\.kind))")
     }
 
     @Test func aTextWithNoPartIsStillAScriptToContinueWith() {

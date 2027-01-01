@@ -133,7 +133,7 @@ nonisolated enum SeriesSort: String, CaseIterable, Hashable, Sendable {
     case popular, name, episodes, firstAired
     var title: String {
         switch self {
-        case .popular: "Popular"
+        case .popular: "Most downloaded"
         case .name: "A to Z"
         case .episodes: "Most episodes"
         case .firstAired: "Oldest first"
@@ -222,6 +222,8 @@ nonisolated struct EpisodeRow: Codable, Hashable, Sendable, Identifiable {
     var seriesFace: Face? = nil
     var seriesPicture: Artwork? = nil
     var seriesWindowArt: Artwork? { seriesPicture ?? seriesFace?.art }
+    /// The hour and who paid (contract §3.1a), nil for a catalog that predates them. Read only by `episodeDetail`.
+    var broadcast: Broadcast? = nil
 
     /// The episode's display title. A row the pipeline left untitled shows its
     /// log number, then its date, and only then the series name.
@@ -241,6 +243,29 @@ nonisolated struct EpisodeRow: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
+/// What a dated run of the series says about one broadcast: its hour ("20:00", Eastern) and who paid,
+/// the sponsor's name or "Sustaining".
+nonisolated struct Broadcast: Codable, Hashable, Sendable {
+    let airTime: String?
+    let backer: String?
+}
+
+/// One row of `series.runs` (contract §3.1a): a run on a national network.
+nonisolated struct BroadcastRun: Codable, Hashable, Sendable {
+    let start: String
+    let end: String?
+    let days: [String]
+    let time: String
+    let network: String
+    var sponsor: String? = nil
+    var sustaining: Bool? = nil
+    /// The episodes that belong to the run and the earliest of them; nil in an older catalog (§3.1a).
+    var count: Int? = nil
+    var first: String? = nil
+    /// Auditions and rehearsals dated inside the run: not among its broadcasts.
+    var unaired: [String]? = nil
+}
+
 nonisolated struct Recording: Hashable, Sendable, Identifiable {
     let rank: Int
     let archiveID: String
@@ -252,12 +277,15 @@ nonisolated struct Recording: Hashable, Sendable, Identifiable {
     let partial: Bool
     /// The catalog's clean collection or uploader name (`recordings.label`), or nil.
     var label: String? = nil
+    /// "audition" or "rehearsal" (`episodes.recording_kind`), the episode's, said beside each copy's own labels.
+    var kind: String? = nil
 
     var id: Int { rank }
 
     /// §5.5 display vocabulary; a recording with nothing to say says nothing.
     var notes: [String] {
         var out: [String] = []
+        if let line = Grammar.kindLine(kind) { out.append(line) }
         if let variant, variant == "AFRS" || variant == "AFRTS" { out.append("Armed Forces Radio rebroadcast") }
         if partial { out.append("Incomplete copy") }
         return out
@@ -323,6 +351,8 @@ nonisolated struct SeriesPage: Hashable, Sendable {
     let seasons: [SeasonGroup]
     /// What the show is about, in its source's words (`series.about_text`), or nil: nothing is written in its place.
     var about: SeriesAbout? = nil
+    /// Broadcast history, oldest first (`series.runs`); empty when the catalog has none.
+    var runs: [BroadcastRun] = []
     var episodes: [EpisodeRow] { seasons.flatMap(\.episodes) }
 }
 

@@ -70,12 +70,13 @@ class ReadRoomTest {
         claims: Map<String, String> = mapOf("role:MOLLY" to "ann", "role:FIBBER" to "host"),
         productionId: String? = null,
         readsNow: ReadSnapshot.ReadsNow? = null,
+        recorded: Boolean = false,
     ) = ReadSnapshot(
         code = "ABC123", kind = kind, mode = mode, cursor = cursor, cursorGen = gen, generation = gen, ended = ended,
         leader = "host", readOpen = readOpen, productionId = productionId,
         you = ReadSnapshot.You(youId, role, leads = leads, receives = receives),
         members = members, receiver = "host", claims = claims, done = done, seats = seats, assignments = assignments, readsNow = readsNow,
-        scriptId = script.id, serverTime = gen * 1000.0,
+        scriptId = script.id, serverTime = gen * 1000.0, recorded = recorded,
     )
 
     // ---- the client's own rules ----
@@ -404,6 +405,19 @@ class ReadRoomTest {
         r.wire.inboxQueue.send(ReadTakeIn(ReadTakeFields("A1", "L0003", "role:MOLLY", "a.wav", 4_800, 48_000.0, "room", seat = "s1", member = "m1"), ByteArray(64) { 1 }))
         settle()
         assertEquals("A1", r.record.current()?.chosen?.get("L0003"))
+        r.record.detach()
+    }
+
+    // MEASURES (feature): a line still waiting on a reader's device when the leader leaves Record reaches the leader's recording
+    // IF RED (3): stop the release; the last line read would stay on the reader's device and never be in the recording
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadRecord.kt: `if (expecting(s) && s.you` -> `if (recording && s.you`
+    @Test fun `a take waiting when the leader leaves Record still arrives`() = runTest {
+        val seats = listOf(ReadSnapshot.Seat("s1", "Lucy"))
+        val r = rig(snap("L0003", youId = "host", receives = true, leads = true, kind = "class", seats = seats))
+        settle()
+        r.link.push(snap("L0003", mode = "read", youId = "host", receives = true, leads = true, kind = "class", seats = seats, gen = 2, recorded = true))
+        settle()
+        assertTrue("the pickup is held after leaving Record", r.record.state.value.receiving)
         r.record.detach()
     }
 

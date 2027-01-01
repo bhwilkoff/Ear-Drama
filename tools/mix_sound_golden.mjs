@@ -146,6 +146,14 @@ let peakFrame = 0;
 for (let i = 0; i < ints.length; i++) if (Math.abs(ints[i]) > Math.abs(ints[peakFrame])) peakFrame = i;
 const extra = [peakFrame, 67200, 81600, 100800, 124800, 168000, 172800, 179999, 250000, 260000].map(f => [f, ints[f]]);
 
+// Establish (PLAYS-DESIGN §4.2): the bed stays, the line waits. Once on a speaking line, once on a cue row with
+// no take, so the next spoken line is the one that waits.
+const withBed = (line, ms, until) => ({ ...soundBlock, slots: [{ ...soundBlock.slots[0], line, sounds: [{ ...soundBlock.slots[0].sounds[0], until, establishMs: ms }] }] });
+const establish = [
+  { name: 'on a spoken line', sound: withBed('L0001', 3000, 'L0002') },
+  { name: 'on a cue row with no take', sound: withBed('L0003', 2000, 'L0004') },
+].map(c => ({ ...c, want: shape(C.buildTimeline(script, production(c.sound), { resolveSound: resolver(() => true) })) }));
+
 golden.sound = soundBlock;
 golden.expect = {
   voiceOnly: shape(voiceOnly),
@@ -160,6 +168,7 @@ golden.expect = {
   samplesEvery: every,
   samples,
   samplesAt: extra,
+  establish,
 };
 const out = path.join(ROOT, 'catalog/tests/golden/mix_sound.json');
 const compact = (v, depth = 0) => {

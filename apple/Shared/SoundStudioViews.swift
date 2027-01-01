@@ -21,6 +21,8 @@ final class SoundStudio {
     /// The sound selected in In This Cue.
     var selected: String?
     var query = ""
+    /// What the board last put in the search field itself; words a person typed are never replaced.
+    @ObservationIgnored private var seeded = ""
     /// A pack category, or nil for every category.
     var category: String?
     /// A bed whose Until waits for a tap on the page.
@@ -41,7 +43,7 @@ final class SoundStudio {
         self.own = own
         self.pack = pack
         currentKey = slots.first { $0.sounds.isEmpty && !$0.silent }?.key ?? slots.first?.key
-        query = seedQuery
+        seedSearch()
         // The microphone taken away mid-sound ends the recording, keeping what was heard (research 11 E29).
         model.session.onLoss = { [weak self] _ in
             guard let self, recordingOwn else { return }
@@ -99,7 +101,18 @@ final class SoundStudio {
         return Set(slots.compactMap { index[$0.line] })
     }
 
-    var seedQuery: String { SoundBoard.seedQuery(current?.text ?? "", cues: pack.cues) }
+    var seedQuery: String { SoundBoard.seedQuery(current?.text ?? "", cues: pack.cues, craft: CraftWords.bundled) }
+
+    private func seedSearch() {
+        query = seedQuery
+        seeded = query
+    }
+
+    /// The pack can arrive after the board opens: the cue's words are then looked up again, over an untouched field only.
+    func loadPack() async {
+        await pack.load()
+        if query == seeded { seedSearch() }
+    }
 
     private func apply(_ p: Production) {
         model.store.update(p)
@@ -125,7 +138,7 @@ final class SoundStudio {
         currentKey = key
         selected = nil
         pickingUntil = nil
-        query = seedQuery
+        seedSearch()
         model.studio.onFollow?(current?.line ?? "")
     }
 
@@ -172,10 +185,10 @@ final class SoundStudio {
     }
 
     /// Adds a source to the slot, as the person chose it; the new sound becomes the selected one.
-    func add(_ src: SoundSource, kind: String) {
+    func add(_ src: SoundSource, kind: String, loop: Bool = false) {
         guard let id = ensured() else { return }
         let take = current.flatMap { production.usableTake(for: $0.line) }
-        let (p, sound) = SoundBoard.addSound(production, script, slotID: id, src: src, kind: kind, take: take)
+        let (p, sound) = SoundBoard.addSound(production, script, slotID: id, src: src, kind: kind, loop: loop, take: take)
         apply(p)
         selected = sound
     }
@@ -211,7 +224,7 @@ final class SoundStudio {
     func describe(_ src: SoundSource) -> Described {
         switch src {
         case let .pack(_, id):
-            guard let c = pack.cue(id) else { return Described(title: id, ms: 0, missing: true) }
+            guard let c = pack.cue(id) else { return Described(title: SoundBoard.nameFromId(id), ms: 0, missing: true) }
             return Described(title: c.title, ms: c.ms, missing: !pack.isHere(c))
         case let .own(id, name):
             guard let o = own.sound(id) else { return Described(title: name ?? "On another device", ms: 0, missing: true) }
@@ -221,6 +234,12 @@ final class SoundStudio {
             let k = production.takes.filter { $0.cue != nil && $0.lineID == t.lineID }.firstIndex { $0.id == id }
             return Described(title: k.map { "Your take \($0 + 1)" } ?? "Your take", ms: t.seconds * 1000, missing: false)
         }
+    }
+
+    /// The mix ducks a pack's music by the music lane wherever it is placed; the board's lane figure says the same.
+    func isMusic(_ src: SoundSource) -> Bool {
+        if case let .pack(_, id) = src { return pack.cue(id)?.kind == "music" }
+        return false
     }
 
     /// "Thunder, close · After", the dock's words for the slot's first sound.
@@ -340,7 +359,7 @@ final class SoundStudio {
     func cues(for plan: [ListenEntry]) -> ListenCues {
         let sources = SoundSources(own: own, pack: pack)
         let p = production, store = model.store
-        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan), url: { src in
+        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan, isMusic: sources.isMusic), url: { src in
             if case let .take(id) = src { return p.take(id).map { store.takeURL(p, $0) } }
             return sources.url(src)
         }, player: SystemCuePlayer())
@@ -413,7 +432,7 @@ struct SoundControls: View {
         #if os(iOS)
         .sensoryFeedback(Haptic.selection.feedback, trigger: sound.currentKey)
         #endif
-        .task { await sound.pack.load() }
+        .task { await sound.loadPack() }
     }
 
     @ViewBuilder private var status: some View {
@@ -526,50 +545,99 @@ struct SoundBoardView: View {
     @Bindable var sound: SoundStudio
     var full = false
     var close: (() -> Void)?
+    /// Hide Sound Names (bible B14): a view state of this board, off each time it opens, never stored or scored.
+    @State private var hide = false
+    @State private var shown: Set<String> = []
+
+    private func masked(_ key: String) -> Bool { hide && !shown.contains(key) }
+
+    private var numbers: [String: Int] {
+        SoundBoard.hiddenOrder(sound.pack.cues, categories: sound.pack.manifest?.categories ?? [], own: sound.own.sounds.map(\.id))
+    }
 
     var body: some View {
         List {
-            slotSection
-            if full {
-                Section { SoundControls(model: model, sound: sound, compact: false) }
-                    .listRowSeparator(.hidden)
+            Group {
+                slotSection
+                if full {
+                    Section { SoundControls(model: model, sound: sound, compact: false) }
+                        .listRowSeparator(.hidden)
+                }
+                if !hide { inCueSection }
+                // In the pane and the inspector the search field is the board's own, never the script's bar; it stands above
+                // Hide Sound Names, so the toggle stands on the names it hides.
+                if full, !hide { Section {
+                    searchField
+                }
+                .listRowSeparator(.hidden) }
+                Section {
+                    Toggle("Hide Sound Names", isOn: $hide)
+                        .accessibilityIdentifier("sound-hide-names")
+                }
+                librarySections
+                mineSection
+                partSection
             }
-            inCueSection
-            #if os(macOS)
-            Section {
-                TextField("Search sounds", text: $sound.query, prompt: Text("Search sounds"))
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityIdentifier("sound-search")
-            }
-            #endif
-            librarySections
-            mineSection
-            partSection
+            .modifier(PanelRows(full: full))
         }
         #if os(iOS)
-        .listStyle(.insetGrouped)
-        .pageMargins()
-        .searchable(text: $sound.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sounds")
-        .navigationTitle("Sounds")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
-        }
+        .modifier(PanelList(full: full))
+        .modifier(SoundChrome(full: full, query: $sound.query, searches: !hide, close: close))
         #else
         .listStyle(.sidebar)
         #endif
         .fileImporter(isPresented: $sound.importing, allowedContentTypes: [.audio]) { sound.bring($0) }
-        .onDisappear { sound.audition.stop() }
+        .onDisappear { sound.audition.stop(); hide = false }
+        .onChange(of: hide) { shown = [] }
         .accessibilityIdentifier("sound-board")
     }
 
+    /// The board fills this from the cue, so the prompt seldom shows: the magnifier says what the box is.
+    private var searchField: some View {
+        TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
+            .padding(.leading, Spacing.s6)
+            .padding(.trailing, sound.query.isEmpty ? 0 : Spacing.s8)
+            .pageField()
+            .accessibilityIdentifier("sound-search")
+            .overlay(alignment: .leading) {
+                Image(systemName: "magnifyingglass").font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
+                    .padding(.leading, Spacing.s2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .overlay(alignment: .trailing) {
+                if !sound.query.isEmpty {
+                    Button { sound.query = "" } label: { Label("Clear", systemImage: "xmark.circle.fill").labelStyle(.iconOnly) }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(Color.brandTextMuted)
+                        .frame(minWidth: PageField.height, minHeight: PageField.height)
+                        .accessibilityIdentifier("sound-search-clear")
+                }
+            }
+    }
+
     // MARK: The slot
+
+    /// The pane has no title bar (PLAYS-DESIGN §2.9 rule 7a): this is its heading, as the studio's pane has.
+    private var paneHeading: some View {
+        let done = SoundBoard.summary(sound.script, sound.production)
+        return HStack(alignment: .firstTextBaseline) {
+            Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Text(verbatim: "\(done.chosen + done.added) of \(sound.slots.count)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pane-heading")
+        .listRowSeparator(.hidden)
+    }
 
     @ViewBuilder private var slotSection: some View {
         if let slot = sound.current {
             let place = sound.place
             let speaker = sound.script.lines.first { $0.id == slot.line }?.role
             Section {
+                if full { paneHeading }
                 VStack(alignment: .leading, spacing: Spacing.s1) {
                     Text(verbatim: (slot.added ? "Added \u{00B7} \(sound.lineLabel(slot.line))" : "Cue \(place.at) of \(place.of)")
                         + (speaker.map { " \u{00B7} \($0)" } ?? ""))
@@ -588,6 +656,7 @@ struct SoundBoardView: View {
             }
         } else {
             Section {
+                if full { paneHeading }
                 #if os(macOS)
                 Text("Right-click a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 #else
@@ -603,7 +672,7 @@ struct SoundBoardView: View {
         if let slot = sound.current, !slot.sounds.isEmpty {
             Section("In This Cue") {
                 ForEach(slot.sounds, id: \.id) { x in
-                    InCueRow(sound: sound, cue: x, selected: (sound.selected ?? slot.sounds.first?.id) == x.id)
+                    InCueRow(sound: sound, cue: x, selected: (sound.selected ?? slot.sounds.first?.id) == x.id, full: full)
                 }
             }
         }
@@ -623,18 +692,36 @@ struct SoundBoardView: View {
             Section {
                 Text(pack.state == .offline ? "Offline" : "The sounds could not be reached.")
                     .font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
-                Button("Try Again") { Task { await pack.load() } }
+                Button("Try Again") { Task { await sound.loadPack() } }
             }
         case .ready:
-            if !pack.cues.isEmpty {
+            if !pack.cues.isEmpty, hide {
                 Section {
+                    ForEach(pack.manifest?.categories.filter { c in pack.cues.contains { $0.category == c.id } } ?? []) { c in
+                        if !pack.categoryHere(c.id) { CategoryHeader(pack: pack, category: c, hidden: true) }
+                        ForEach(pack.cues.filter { $0.category == c.id }) { cue in
+                            let key = "p:" + cue.id
+                            if masked(key) {
+                                HiddenSoundRow(sound: sound, face: SoundBoard.rowFace(cue.title, detail: "", ms: cue.ms, number: numbers[key] ?? 0, hidden: true),
+                                               key: "pack:\(cue.id)", url: pack.fileURL(cue), here: pack.isHere(cue)) { shown.insert(key) }
+                            } else {
+                                PackRow(sound: sound, cue: cue)
+                            }
+                        }
+                    }
+                }
+            } else if !pack.cues.isEmpty {
+                Section {
+                    // In the pane the first chip stands on the column, and the strip scrolls out to the row's edges.
+                    let edge = full ? 0 : Spacing.s3
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: Spacing.s2) {
                             chip(nil, "All")
                             ForEach(pack.manifest?.categories ?? []) { c in chip(c.id, c.title) }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: Spacing.s1, leading: Spacing.s3, bottom: Spacing.s1, trailing: Spacing.s3))
+                    .contentMargins(.horizontal, full ? PanelRows.inset : 0, for: .scrollContent)
+                    .listRowInsets(EdgeInsets(top: Spacing.s1, leading: edge, bottom: Spacing.s1, trailing: edge))
                     let found = SoundBoard.search(pack.cues, sound.query, category: sound.category)
                     if found.isEmpty, !sound.query.isEmpty {
                         noMatch
@@ -643,8 +730,25 @@ struct SoundBoardView: View {
                         if !pack.categoryHere(c.id) { CategoryHeader(pack: pack, category: c) }
                         ForEach(found.filter { $0.category == c.id }) { cue in PackRow(sound: sound, cue: cue) }
                     }
+                    if !found.isEmpty { craftPassage }
                 }
             }
+        }
+    }
+
+    /// Make it yourself (bible B7): at most one quoted passage, only where the search or the category asks for it.
+    @ViewBuilder private var craftPassage: some View {
+        let title = sound.pack.manifest?.categories.first { $0.id == sound.category }?.title
+        if let words = CraftWords.bundled, let p = SoundBoard.passage(words, query: sound.query, categoryTitle: title) {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(verbatim: p.text).font(TypeRamp.body).foregroundStyle(Color.brandText)
+                if let url = URL(string: p.image) {
+                    Link(destination: url) {
+                        Text(verbatim: SoundBoard.citation(p, words)).font(TypeRamp.caption).multilineTextAlignment(.leading)
+                    }
+                }
+            }
+            .accessibilityIdentifier("sound-craft")
         }
     }
 
@@ -657,6 +761,7 @@ struct SoundBoardView: View {
     private var noMatch: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             Text(verbatim: "No sound called \u{201C}\(sound.query)\u{201D}.").font(TypeRamp.body)
+            craftPassage
             Button { sound.toggleOwnRecording(name: sound.query) } label: { Label("Record It", systemImage: "mic") }
                 .disabled(sound.recordingOwn || model.session.isBusy)
         }
@@ -664,45 +769,61 @@ struct SoundBoardView: View {
 
     // MARK: Mine
 
-    private var mineSection: some View {
+    @ViewBuilder private var mineSection: some View {
         let own = sound.own
-        let shown = sound.query.isEmpty ? own.sounds.map(\.id)
+        let listed = sound.query.isEmpty ? own.sounds.map(\.id)
             : SoundBoard.searchMine(own.sounds.map { ($0.id, $0.name) }, sound.query)
-        return Section {
-            if own.sounds.isEmpty {
-                Text("No sounds of your own yet.").font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
-            } else if shown.isEmpty, sound.pack.state != .ready {
-                noMatch
-            }
-            ForEach(shown, id: \.self) { id in
-                if let s = own.sound(id) { OwnSoundRow(sound: sound, own: s) }
-            }
-            Button { sound.toggleOwnRecording() } label: {
-                if sound.recordingOwn, let since = sound.ownStarted {
-                    TimelineView(.periodic(from: since, by: 1)) { context in
-                        let s = max(0, Int(context.date.timeIntervalSince(since)))
-                        Label("Stop \u{00B7} 0:\(String(format: "%02d", s))", systemImage: "stop.fill")
-                            .foregroundStyle(StudioPalette.record).monospacedDigit()
+        if hide {
+            Section {
+                ForEach(own.sounds) { s in
+                    let key = "o:" + s.id
+                    if masked(key) {
+                        HiddenSoundRow(sound: sound, face: SoundBoard.rowFace(s.name, detail: "", ms: s.seconds * 1000, number: numbers[key] ?? 0, hidden: true),
+                                       key: "own:\(s.id)", url: own.url(s.id), here: true) { shown.insert(key) }
+                    } else {
+                        OwnSoundRow(sound: sound, own: s)
                     }
-                } else {
-                    Label("Record a Sound", systemImage: "mic")
                 }
             }
-            .disabled(model.session.isBusy)
-            .accessibilityIdentifier("sound-record-own")
-            .onReturnToApp { sound.microphoneMayBeAllowed() }
-            Button { sound.importing = true } label: { Label("Bring a File", systemImage: "doc.badge.plus") }
-                .disabled(sound.recordingOwn)
-                .accessibilityIdentifier("sound-bring")
-            if let refusal = sound.refusal {
-                Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
-                    .accessibilityIdentifier("sound-refusal")
-                if sound.microphoneRefused { OpenSettingsButton() }
+        } else {
+            Section {
+                if own.sounds.isEmpty {
+                    Text("No sounds of your own yet.").font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
+                } else if listed.isEmpty, sound.pack.state != .ready {
+                    noMatch
+                }
+                ForEach(listed, id: \.self) { id in
+                    if let s = own.sound(id) { OwnSoundRow(sound: sound, own: s) }
+                }
+                // With no library on the board, the passage stands here (noMatch carries its own).
+                if sound.pack.state != .ready, !(listed.isEmpty && !own.sounds.isEmpty) { craftPassage }
+                Button { sound.toggleOwnRecording() } label: {
+                    if sound.recordingOwn, let since = sound.ownStarted {
+                        TimelineView(.periodic(from: since, by: 1)) { context in
+                            let s = max(0, Int(context.date.timeIntervalSince(since)))
+                            Label("Stop \u{00B7} 0:\(String(format: "%02d", s))", systemImage: "stop.fill")
+                                .foregroundStyle(StudioPalette.record).monospacedDigit()
+                        }
+                    } else {
+                        Label("Record a Sound", systemImage: "mic")
+                    }
+                }
+                .disabled(model.session.isBusy)
+                .accessibilityIdentifier("sound-record-own")
+                .onReturnToApp { sound.microphoneMayBeAllowed() }
+                Button { sound.importing = true } label: { Label("Bring a File", systemImage: "doc.badge.plus") }
+                    .disabled(sound.recordingOwn)
+                    .accessibilityIdentifier("sound-bring")
+                if let refusal = sound.refusal {
+                    Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                        .accessibilityIdentifier("sound-refusal")
+                    if sound.microphoneRefused { OpenSettingsButton() }
+                }
+            } header: {
+                Text("Mine")
+            } footer: {
+                Text("On this device only.")
             }
-        } header: {
-            Text("Mine")
-        } footer: {
-            Text("On this device only.")
         }
     }
 
@@ -729,6 +850,8 @@ private struct InCueRow: View {
     @Bindable var sound: SoundStudio
     let cue: SoundCue
     let selected: Bool
+    /// In the pane the settings keep the pane's one inset; in a card they stand under the sound's name.
+    var full = false
 
     var body: some View {
         let d = sound.describe(cue.src)
@@ -758,7 +881,7 @@ private struct InCueRow: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("sound-remove")
             }
-            if selected { SoundSettings(sound: sound, cue: cue) }
+            if selected { SoundSettings(sound: sound, cue: cue).padding(.leading, full ? 0 : 28) }
         }
         .buttonStyle(.borderless)
         #if os(iOS)
@@ -789,6 +912,17 @@ private struct SoundSettings: View {
                         sound.pickingUntil = sound.pickingUntil == cue.id ? nil : cue.id
                         if sound.pickingUntil != nil { sound.detent = .medium }
                     }
+                }
+                HStack {
+                    Text("Establish").font(TypeRamp.body)
+                    Spacer()
+                    Picker("Establish", selection: Binding(get: { cue.establishMs ?? 0 }, set: { sound.update(cue.id, SoundBoard.Patch(establishMs: $0)) })) {
+                        ForEach(SoundBoard.establishMs, id: \.self) { ms in Text(verbatim: ms == 0 ? "Off" : "\(Int(ms / 1000)) s").tag(ms) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier("sound-establish")
                 }
             } else {
                 Stepper(value: Binding(get: { cue.startMs }, set: { sound.update(cue.id, SoundBoard.Patch(startMs: $0)) }),
@@ -824,7 +958,7 @@ private struct SoundSettings: View {
                     }
                 }
                 Picker("Under Voices", selection: Binding(get: { cue.duckDb }, set: { sound.update(cue.id, SoundBoard.Patch(duckDb: .some($0))) })) {
-                    Text(verbatim: "Lane \u{00B7} \(Int(cue.at == "bed" ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)) dB").tag(Double?.none)
+                    Text(verbatim: "Lane \u{00B7} \(Int(cue.at == "bed" || sound.isMusic(cue.src) ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)) dB").tag(Double?.none)
                     Text("Off").tag(Double?.some(0))
                     ForEach([-3.0, -6, -12, -18], id: \.self) { Text(verbatim: "\u{2212}\(Int(-$0)) dB").tag(Double?.some($0)) }
                 }
@@ -838,7 +972,6 @@ private struct SoundSettings: View {
             .disabled(sound.model.session.isBusy)
             .accessibilityIdentifier("sound-hear")
         }
-        .padding(.leading, 28)
     }
 
     private func fadePicker(_ title: String, value: Double, choices: [Double], set: @escaping @MainActor @Sendable (Double) -> Void) -> some View {
@@ -871,12 +1004,13 @@ private struct PackRow: View {
                     Text(verbatim: cue.title).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
                     Text(verbatim: SoundBoard.cueLine(cue)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).monospacedDigit()
                 }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if sound.inCue(src) {
                 Text("In Cue").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
             } else {
-                Button { sound.add(src, kind: cue.kind) } label: { Label("Add \(cue.title)", systemImage: "plus") }
+                Button { sound.add(src, kind: cue.kind, loop: cue.loop) } label: { Label("Add \(cue.title)", systemImage: "plus") }
                     .labelStyle(.iconOnly)
                     .frame(minWidth: 44, minHeight: 44)
                     .disabled(!here || sound.current == nil)
@@ -888,6 +1022,67 @@ private struct PackRow: View {
         .sheet(isPresented: $record) { CueRecord(cue: cue) }
     }
 }
+
+/// A row with its name hidden (bible B14): audition, "Sound 2", its length, and Show Name where Add stands.
+private struct HiddenSoundRow: View {
+    @Bindable var sound: SoundStudio
+    let face: SoundBoard.RowFace
+    let key: String
+    let url: URL?
+    let here: Bool
+    let show: () -> Void
+
+    var body: some View {
+        let playing = sound.audition.playing == key
+        HStack(spacing: Spacing.s3) {
+            Button { sound.audition.toggle(key, url: url) } label: {
+                Label(playing ? "Stop" : face.play, systemImage: playing ? "stop.fill" : "play.fill").labelStyle(.iconOnly)
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .disabled(!here)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: face.name).font(TypeRamp.bodyStrong)
+                Text(verbatim: face.detail).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Show Name", action: show)
+                .accessibilityLabel("Show the name of \(face.name)")
+        }
+        .buttonStyle(.borderless)
+        .frame(minHeight: 44)
+        .opacity(here ? 1 : 0.5)
+    }
+}
+
+#if os(iOS)
+/// The sheet's title, Done, and search field, which steps aside while names are hidden. In the pane the bar above is the
+/// script's, so the board adds nothing to it.
+private struct SoundChrome: ViewModifier {
+    let full: Bool
+    @Binding var query: String
+    let searches: Bool
+    let close: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if full {
+            content
+        } else {
+            Group {
+                if searches {
+                    content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sounds")
+                } else {
+                    content
+                }
+            }
+            .navigationTitle("Sounds")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
+            }
+        }
+    }
+}
+#endif
 
 /// A pack cue's record: source page, license and its evidence, the date checked (§3.2 item 5).
 private struct CueRecord: View {
@@ -913,10 +1108,11 @@ private struct CueRecord: View {
 private struct CategoryHeader: View {
     let pack: SoundPackStore
     let category: SoundBoard.Category
+    var hidden = false
 
     var body: some View {
         HStack {
-            Text(verbatim: "\(category.title) \u{00B7} \(SoundBoard.megabytes(category.bytes))").font(TypeRamp.bodyStrong)
+            Text(verbatim: hidden ? SoundBoard.megabytes(category.bytes) : "\(category.title) \u{00B7} \(SoundBoard.megabytes(category.bytes))").font(TypeRamp.bodyStrong)
             Spacer()
             if pack.downloading.contains(category.id) {
                 ProgressView()
@@ -1002,10 +1198,15 @@ struct MissingSounds: Identifiable {
             guard let x = all.first(where: { $0.id == id }) else { return id }
             switch x.src {
             case let .own(oid, name): return plays.ownSounds.sound(oid)?.name ?? name ?? "Your sound"
-            case let .pack(_, cue): return plays.soundPack.cue(cue)?.title ?? cue
+            case let .pack(_, cue): return plays.soundPack.cue(cue)?.title ?? SoundBoard.nameFromId(cue)
             case .take: return "Your take"
             }
         }
     }
 }
+
+#if DEBUG && SHOTS
+/// The capture build's way to a cue's record, which only this file can make (tools/shots.json).
+@MainActor func shotsCueRecord(_ cue: SoundBoard.PackCue) -> some View { CueRecord(cue: cue) }
+#endif
 #endif

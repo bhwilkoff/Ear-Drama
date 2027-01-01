@@ -594,14 +594,30 @@ nonisolated enum OwnScript {
 
     // MARK: Rows
 
-    private static let CUE_SOUND = ["SOUND EFFECTS", "SOUND EFFECT", "SOUND", "SFX"].map(u)
-    private static let CUE_MUSIC = ["MUSIC", "THEME", "ORCHESTRA"].map(u)
+    private static let CUE_SOUND = ["SOUND EFFECTS", "SOUND EFFECT", "SOUND", "SFX", "SPOT FX", "FX", "F/X", "F.X.", "ATMOS"].map(u)
+    private static let CUE_MUSIC = ["MUSIC", "THEME", "ORCHESTRA", "GRAMS"].map(u)
+    /// Music jobs that are also names: a cue only when the whole row is in capitals, so Sting keeps his lines.
+    private static let CUE_CAPS = ["BRIDGE", "STING", "SEGUE"].map(u)
     private static let OPENERS: Set<UInt16> = Set(u("([*#\"\u{201C}>- \t"))
 
     private static func skipOpeners(_ s: U) -> Int {
         var p = 0
         while p < s.count && OPENERS.contains(s[p]) { p += 1 }
         return p
+    }
+
+    /// "BRIDGE: TO NIGHT", "(STING)", "SEGUE TO WALTZ": never a bare word or "STING.", which is how a name is printed.
+    private static func capsCue(_ s: U, _ p: Int) -> Bool {
+        for w in CUE_CAPS where startsWith(s, w, p) && isCaps(s) {
+            let r = skipGap(s, p + w.count)
+            let none = r >= s.count
+            let c: UInt16 = none ? 32 : s[r]
+            let marked = !none && (c == 58 || c == 0xff1a || c == 0x2014 || c == 0x2013 || (c == 45 && r > p + w.count))
+            if marked && !wordsOf(sl(s, r + 1, s.count)).isEmpty { return true }
+            if !none && (c == 41 || c == 93) && p > 0 { return true }
+            if r > p + w.count && !contains(s, 58) && wordsOf(s).count >= 3 { return true }
+        }
+        return false
     }
 
     /// "sound", "music" or nil: rule 1.
@@ -621,7 +637,7 @@ nonisolated enum OwnScript {
                 if caps && r > p + w.count && !contains(s, 58) && isCaps(s) && wordsOf(s).count >= 3 { return kind }
             }
         }
-        return nil
+        return capsCue(s, p) ? "music" : nil
     }
 
     static func cueKind(_ row: String) -> String? { cueKind(u(row)) }
@@ -785,10 +801,21 @@ nonisolated enum OwnScript {
         var established: [Form: Bool] = [:]
         for (form, counts) in printed { established[form] = counts.values.filter { $0 >= 2 }.count >= 2 }
         func afterLabel(_ i: Int) -> Bool { i >= 1 && read[i - 1]?.first?.form == .colon }
+        /// A scrap of script, too short for any name to repeat: every row a capital "NAME:" line, a cue, a heading, or a direction, with two names or more.
+        let scrap: Bool = {
+            var names = Set<U>()
+            for i in 0..<rows.count {
+                let s = rows[i]
+                if s.isEmpty || cueKind(s) != nil || isHeading(s) || (opensBracket(s, 0) && bracketEnd(s, 0) == s.count) { continue }
+                guard let m = read[i]?.first, m.form == .colon, isCaps(m.name) else { return false }
+                names.insert(m.key)
+            }
+            return names.count >= 2
+        }()
         func known(_ m: Lab, _ i: Int) -> Bool {
             let n = seen[m.key] ?? 0
             if m.form == .mixed { return (n >= 2 && opensParagraph(i)) || (starting[m.key] ?? 0) >= 5 }
-            if n >= 2 { return true }
+            if n >= 2 || (scrap && m.form == .colon) { return true }
             if established[m.form] != true { return false }
             if m.form == .dot { return opensParagraph(i) && hasLower(m.text) }
             if m.form == .alone { return opensParagraph(i) && !row(i + 1).isEmpty && hasLower(row(i + 1)) }

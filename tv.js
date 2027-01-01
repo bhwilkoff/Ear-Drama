@@ -209,7 +209,7 @@
    *  The hero is drawn from the kept evening (js/home-snapshot.js), so it is normally there at once. Focus is
    *  never held back for it (the 2 s budget): the first content takes focus now, and for LANDING_TRIES
    *  further beats focus moves to the landing target if it arrives and the person has not pressed a key. */
-  const HOME_LANDING_SEL = '.home-resume .g-play, .btn-live-home';
+  const HOME_LANDING_SEL = '.home-resume .home-resume-play, .btn-live-home';
   const LANDING_TRIES = 8;
 
   function landingOn(pool) {
@@ -235,7 +235,9 @@
       const pool = candidates();
       const landing = landingOn(pool);
       if (landing) { focusEl(landing); return; }
-      const content = pool.find(function (el) { return !isChrome(el); });
+      // A show or an episode opens on its Play, not on the genre link above its name (TVOS-PLAYBOOK).
+      const content = pool.find(function (el) { return typeof el.matches === 'function' && el.matches('.btn-play') && !isChrome(el); })
+        || pool.find(function (el) { return !isChrome(el); });
       if (content) { focusEl(content); if (atRoot()) upgradeToLanding(content, 0); return; }
       if (++tries < CLAIM_TRIES) { claimTimer = setTimeout(attempt, 100); return; }
       if (pool.length) focusEl(pool[0]);

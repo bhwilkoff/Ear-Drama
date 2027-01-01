@@ -335,3 +335,27 @@ A class room is entered with its link, or by typing the room code and then the c
 **Why:** a young class can hit the limit, and the only reset was a new class code, which voids every printed card.
 
 **How to apply:** any new client of the class page shows `pin_locked` with Unlock.
+
+## 104: History lists everything played (owner 2026-12-26)
+
+*"You should always be able to get to what you have listened to previously within your play history."* History on Apple, Apple TV, and Android lists every played episode, newest first: half heard with the time left, finished as Played. A press plays. Apple TV gains a History page, reached from Library.
+
+**Why:** the lists held finished episodes only (Android stopped at 100), and Apple TV had none, so a half-heard episode that left Up next could not be found.
+
+**How to apply:** read History from every entry, never the `finished` flag. Apple's local store still keeps the newest 500 entries (`ListeningHistory.capacity`, as sync carries).
+
+## 105: Home leads with live radio; what you half heard is one row under it (owner 2026-12-26)
+
+*"You should always be able to get to what you have listened to previously within your play history, but at most you should surface only one or two on the Home Screen." "It doesn't make sense to have to scroll past them for the real content."* Direction A, chosen from pictures. Amends 087 item 5 (Home's Continue) and 089's order.
+
+**Why:** a list of half-heard episodes sat between the hero and everything new.
+
+**How to apply:** On the air, then Resume (one card under 700 wide, two from 700 and on a TV, from different shows, only when something is half heard, History beside it), then the dial and the rule rows. No Continue list, no By length row (its lengths are Start a show chips), no Home button that only opens a tab. Cases: `catalog/tests/golden/home_started.json`.
+
+## 106: Enter code is a button on Record, and the place it opens says what a code is (from the owner's 2026-12-26 correction)
+
+*"I still don't understand how this revision has used the design skills at all. There is no context for what a code or link is and it seems like a field that is already an afterthought even though it is the first thing on the screen."* Record's bare "Code or link" field is replaced by a button in the bar, **Enter Code** (web and Android "Enter code"), because "Join" alone does not say what. It opens one place that says what a reading and a class are, how long each code is, and who gives it, then takes either code in one labeled field. The field-first rule it replaces came from the December 2026 audit (W01, W06), not from an owner ruling; its need, that a code can be typed somewhere visible, is kept.
+
+**Why:** typing a code is rare (a link or a QR code is the usual way in) but urgent, so it is in sight as Record opens and takes none of the page from anyone else.
+
+**How to apply:** never a bare code field on a page. A place that asks for a code first says what it opens and who gives it. A class seat on the device puts Your parts first in Yours, so a class code is typed once. Never on Home (Decision 089).

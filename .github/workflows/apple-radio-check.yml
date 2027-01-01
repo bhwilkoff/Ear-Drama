@@ -31,6 +31,8 @@ concurrency:
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+    with:
+      local: true   # macOS unit tests, no simulator or secret: the owner's Mac runs them while it is lent
 
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main

@@ -9,8 +9,9 @@
  *   .shouldRecord), keeps the take on the device first, sends `line-done`, and puts the take in
  *   its outbox, sent through the Worker to the room's receiving device; a take nobody is there to
  *   receive (`409 nobody_receiving`), or one caught by a dropped network, waits and is sent again.
- * - The receiving device (`you.receives`) holds the room's pickup while the room records and
- *   imports each take that arrives.
+ * - The receiving device (`you.receives`) holds the room's pickup while the room records, and
+ *   for LINGER_MS after it leaves Record (or after the last take since), for the takes still
+ *   waiting on readers' devices, and imports each take that arrives.
  * - One microphone: the leader's device records the line at the cursor whoever holds it and moves
  *   the cursor on (§12.10 item 6).
  *
@@ -20,10 +21,12 @@
 const ReadRecord = (() => {
   'use strict';
   const RETRY_MS = 5000;
+  /** How long the pickup is held outside Record with no arrival: the free plan's 30 idle minutes. */
+  const LINGER_MS = 30 * 60 * 1000;
   /** Refusals that mean "try again later": the take stays in the outbox. */
   const LATER = new Set(['nobody_receiving', 'one_take_at_a_time', 'offline', 'error', 'rate_limited', 'timeout', 'not_configured', 'not_delivered']);
 
-  function make({ api, store, session, script, cast, core = ReadCore, plays = PlaysCore, engine, timers = globalThis, onChange = () => {}, diag = () => {}, trace = () => {} }) {
+  function make({ api, store, session, script, cast, core = ReadCore, plays = PlaysCore, engine, timers = globalThis, now = () => Date.now(), onChange = () => {}, diag = () => {}, trace = () => {} }) {
     const st = {
       code: null, localId: null, outbox: [], sending: false, recording: null, justDid: null, armed: false,
       oneMic: false, receiving: false, arrived: 0, lastError: null, failed: null, notice: null,
@@ -32,6 +35,7 @@ const ReadRecord = (() => {
     let retryTimer = null;
     let making = null;
     let pickupRun = 0;
+    let lingerUntil = 0;
     let stopped = false;
     const changed = () => { try { onChange(st); } catch (e) { console.error(e); } };
     const snap = () => session.state().snap;
@@ -93,10 +97,14 @@ const ReadRecord = (() => {
       changed();
     }
 
+    /** An Everyone line is the receiving device's to record (§12.3 mode 0). */
+    const everyoneLine = (line) => core.isEveryone(core.roomOf(snap()), partOf(line));
+
     async function record(line, { credit = false } = {}) {
       const base = snap().cursor_gen;
       st.justDid = line;
       st.recording = line;
+      if (plays.isTakeFault(st.notice)) st.notice = null;
       diag(line);
       trace('take', line, 'start gen', base);
       changed();
@@ -125,7 +133,9 @@ const ReadRecord = (() => {
             .catch((err) => { st.lastError = codeOf(err); changed(); });
         }
         const next = core.step(cast, line, 1);
-        if (next && now.cursor === line) session.send({ type: 'cursor', line: next, base: now.cursor_gen }).catch(() => {});
+        // An Everyone line ends as a reader's does, so the room goes on to the next line someone holds.
+        if (core.isEveryone(core.roomOf(now), partOf(line))) session.send({ type: 'line-done', line, base: now.cursor_gen }).catch(() => {});
+        else if (next && now.cursor === line) session.send({ type: 'cursor', line: next, base: now.cursor_gen }).catch(() => {});
       } else {
         st.outbox.push(take.id);
         await saveOutbox();
@@ -182,7 +192,10 @@ const ReadRecord = (() => {
       changed();
     }
 
-    /** The receiving device's pickup loop while the room records; each arrival joins the room production. */
+    /** Whether the room's takes may still arrive: it records, or it left Record not long ago. */
+    const expecting = (s) => s.mode === 'record' || (!!s.recorded && now() < lingerUntil);
+
+    /** The receiving device's pickup loop while takes may arrive; each arrival joins the room production. */
     function holdPickup() {
       if (st.receiving) return;
       st.receiving = true;
@@ -193,13 +206,17 @@ const ReadRecord = (() => {
         while (mine === pickupRun && !stopped) {
           const s = snap();
           const key = session.state().key;
-          if (!s || !key || s.ended) break;
+          // Only a room known to have left Record is timed out here; onSnapshot drops the pickup of any other.
+          if (!s || !key || s.ended || (s.recorded && !expecting(s))) break;
           try {
             const got = await api.read.inbox(s.code, key);
             wait = 0;
             // A take that arrived is kept even when the pickup was let go while it travelled (the leader left Record, the
             // room ended, the page was left): its sender has marked it sent and nothing serves it again (Decision 082).
-            if (got) await accept(got.take, got.bytes);
+            if (got) {
+              if (lingerUntil) lingerUntil = now() + LINGER_MS;
+              await accept(got.take, got.bytes);
+            }
           } catch (err) {
             if (['receivers_only', 'not_a_member', 'room_ended', 'no_such_room'].includes(codeOf(err)) || err.status === 503) break;
             wait = Math.min(30000, wait ? wait * 2 : 2000);
@@ -233,13 +250,14 @@ const ReadRecord = (() => {
       if (had && !st.justDid) trace('justDid', had, 'cleared cursor', s.cursor, 'gen', s.cursor_gen, 'recording', st.recording || '-');
       if (s.ended) { dropPickup(); return; }
       const recording = s.mode === 'record';
-      if (recording && s.you && s.you.receives) holdPickup(); else if (st.receiving) dropPickup();
+      if (recording) lingerUntil = 0; else if (s.recorded && !lingerUntil) lingerUntil = now() + LINGER_MS;
+      if (expecting(s) && s.you && s.you.receives) holdPickup(); else if (st.receiving) dropPickup();
       if (st.armed && !st.recording) {
         if (st.oneMic && s.you && s.you.leads && recording) {
           const part = partOf(s.cursor);
           if (part && plays.isSpeaking(part) && !(s.done || []).includes(s.cursor) && st.justDid !== s.cursor) record(s.cursor, { credit: true });
         } else if (core.shouldRecord(s, cast, st.justDid)) {
-          record(s.cursor);
+          record(s.cursor, { credit: !!(s.you && s.you.receives) && everyoneLine(s.cursor) });
         }
       }
       if (st.outbox.length) flush();
@@ -278,6 +296,6 @@ const ReadRecord = (() => {
     };
   }
 
-  return { make, RETRY_MS };
+  return { make, RETRY_MS, LINGER_MS };
 })();
 if (typeof module !== 'undefined') module.exports = ReadRecord;

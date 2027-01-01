@@ -177,6 +177,7 @@ const adultRecord = { ...adultClaimed, mode: "record" };
 add("recordRefusal", [adultRecord, cast, adultMembers[1], "l4"], "a reader records a line of their part");
 add("recordRefusal", [adultRecord, cast, adultMembers[1], "l3"], "not another part's line");
 add("recordRefusal", [adultClaimed, cast, adultMembers[1], "l4"], "only in Record mode");
+add("recordRefusal", [{ ...adultClaimed, recorded: true }, cast, adultMembers[1], "l4"], "a take still waiting after the room left Record");
 add("recordRefusal", [adultRecord, cast, adultMembers[3], "l4"], "a screen records nothing");
 add("recordRefusal", [adultRecord, cast, adultMembers[0], "l3"], "the receiver records into its own device");
 add("recordRefusal", [record, cast, classMembers[1], "l4"], "a seat records a line in its range, not only the cursor's");
@@ -185,6 +186,60 @@ add("recordRefusal", [{ ...record, ended: true }, cast, classMembers[1], "l2"], 
 add("recordRefusal", [record, cast, classMembers[1], "zz"], "no such line");
 add("joinSnapshot", [{ ...adultRecord, leader: "ann" }, cast, named, "bob", T + 1000], "names travel with members, and the receiver is the leader");
 add("joinSnapshot", [{ ...record, leader: "d2" }, cast, classMembers, "teacher", T + 1000], "the teacher receives while a seat leads");
+
+// Everyone (PLAYS-DESIGN §12.3 mode 0, bible B21).
+const crowdCast = [["c1", "role:LUCY"], ["c2", "role:ALL"], ["c3", "role:TOM"], ["c4", "role:ALL"]];
+const crowd = { ...P.newRoom({ code: "ALL123", kind: "adult", script_id: "gut-1", script_revision: "r1" }, crowdCast, "host", T).room, claims: { "role:LUCY": "ann", "role:TOM": "host", "role:ALL": "bob" } };
+const marked = { ...crowd, everyone: ["role:ALL"] };
+const recording = { ...marked, mode: "record", cursor: "c1" };
+for (const [who, m] of [["host", adultMembers[0]], ["ann", adultMembers[1]], ["bob", adultMembers[2]], ["the screen", adultMembers[3]]]) {
+  add("nextMine", [marked, crowdCast, m, "c2"], `an Everyone line is next for each reader: ${who}`);
+}
+add("whoReads", [marked, crowdCast, adultMembers, "c2", T + 1000], "held by none");
+add("whoReads", [recording, crowdCast, adultMembers, "c2", T + 1000], "in Record the receiving device reads it");
+add("whoReads", [{ ...marked, mode: "record", kind: "class", owner: "host", assignments: [] }, crowdCast, adultMembers, "c4", T + 1000], "a class's teacher receives it");
+add("nextMine", [recording, crowdCast, adultMembers[2], "c2"], "a reader records no Everyone line");
+add("nextMine", [recording, crowdCast, adultMembers[0], "c2"], "the receiver does");
+add("recordRefusal", [recording, crowdCast, adultMembers[2], "c2"], "no reader sends an Everyone take");
+const crowdWorld = { room: crowd, cast: crowdCast, members: adultMembers };
+const say = (w, who, on, part = "role:ALL") => add("applyMessage", [w, who, { type: "everyone", part, on }, T + 1000], `everyone ${part} ${on} by ${who}, ${w.room.mode}`);
+say(crowdWorld, "host", true);
+say(crowdWorld, "ann", true);
+say(crowdWorld, "host", true, "role:LUCY");
+say({ ...crowdWorld, room: recording }, "host", false);
+say({ ...crowdWorld, room: marked }, "host", false);
+add("applyMessage", [{ ...crowdWorld, room: recording }, "host", { type: "line-done", line: "c1", base: 0 }, T + 1000], "not the receiver's line: refused");
+add("applyMessage", [{ ...crowdWorld, room: { ...recording, cursor: "c2", claims: {} } }, "host", { type: "line-done", line: "c2", base: 0 }, T + 1000], "the receiver ends an Everyone line");
+add("applyMessage", [{ ...crowdWorld, room: { ...recording, claims: { "role:LUCY": "ann" } } }, "ann", { type: "line-done", line: "c1", base: 0 }, T + 1000], "an Everyone line is not skipped though nobody claimed it");
+add("joinSnapshot", [marked, crowdCast, adultMembers, "ann", T + 1000], "the snapshot names Everyone parts");
+
+// The Sound seat (PLAYS-DESIGN §12.2, bible B22).
+const sounding = { ...adultClaimed, sound_by: "ann", pads: ["doors-door-open", "bells-school"] };
+const noScreen = adultMembers.filter((x) => x.role !== "screen");
+add("scenePads", [["weather-thunder", "own/1", null, "doors-door-open", "weather-thunder"], ["doors-door-open", "bells-school"]], "placed first, then added; pack ids only, each once");
+add("scenePads", [Array.from({ length: 9 }, (_, i) => `p-${i}`), Array.from({ length: 9 }, (_, i) => `a-${i}`)], "twelve a scene at most");
+add("soundRefusal", [adultClaimed, adultMembers, "bob", T + 1000], "any reader takes a free Sound seat");
+add("soundRefusal", [sounding, adultMembers, "bob", T + 1000], "one holder at a time");
+add("soundRefusal", [{ ...sounding, sound_by: "ann" }, adultMembers, "bob", T + 3 * MIN], "a holder gone two minutes has given it up");
+add("soundRefusal", [adultClaimed, adultMembers, "tv", T + 1000], "a screen holds nothing");
+add("soundRefusal", [{ ...adultClaimed, mode: "record" }, adultMembers, "bob", T + 1000], "not in Record");
+add("pressRefusal", [sounding, adultMembers, "ann", "doors-door-open", T + 1000], "the holder presses a pad");
+add("pressRefusal", [sounding, adultMembers, "ann", null, T + 1000], "Stop");
+add("pressRefusal", [sounding, adultMembers, "host", "doors-door-open", T + 1000], "only the holder, the leader included");
+add("pressRefusal", [sounding, noScreen, "ann", "doors-door-open", T + 1000], "no screen, no sound");
+add("pressRefusal", [sounding, adultMembers, "ann", "weather-rain", T + 1000], "a cue the screen was not given");
+add("pressRefusal", [{ ...sounding, mode: "record" }, adultMembers, "ann", "doors-door-open", T + 1000], "never during a take");
+add("soundsAfter", [[{ n: 3, cue: "bells-school", at: T }, { n: 4, cue: null, at: T }], 3], "only what has not been played");
+add("applyMessage", [world(adultClaimed, adultMembers), "bob", { type: "sound", take: true }, T + 1000], "a reader takes Sound");
+add("applyMessage", [world(sounding, adultMembers), "bob", { type: "sound", take: true }, T + 1000], "Sound is taken");
+add("applyMessage", [world(sounding, adultMembers), "ann", { type: "sound", take: false }, T + 1000], "Done frees it");
+add("applyMessage", [world({ ...sounding, pads: [] }, adultMembers), "ann", { type: "pads", cues: ["doors-door-open"] }, T + 1000], "the holder gives the screen the scene's pads");
+add("applyMessage", [world(sounding, adultMembers), "ann", { type: "pads", cues: ["own/1"] }, T + 1000], "an own sound never travels");
+add("applyMessage", [world(sounding, adultMembers), "ann", { type: "pad", cue: "bells-school" }, T + 1000], "a press is numbered for the screen");
+add("applyMessage", [world({ ...sounding, sound_n: 4, heard: [{ n: 4, cue: "bells-school", at: T }] }, adultMembers), "ann", { type: "pad", cue: null }, T + 20_000], "Stop, and an old press is dropped");
+add("applyMessage", [world({ ...sounding, sound_n: 1, heard: [{ n: 1, cue: "bells-school", at: T }] }, adultMembers), "host", { type: "mode", mode: "record" }, T + 1000], "Record silences the screen");
+add("applyMessage", [world(sounding, adultMembers), "ann", { type: "leave" }, T + 1000], "leaving frees Sound");
+add("joinSnapshot", [{ ...sounding, sound_n: 2, heard: [{ n: 1, cue: "bells-school", at: T - 20_000 }, { n: 2, cue: null, at: T }] }, cast, adultMembers, "tv", T + 1000], "a screen reads the holder, the pads, and the recent presses");
 
 const constants = {
   PROTOCOL_VERSION: P.PROTOCOL_VERSION,
@@ -201,6 +256,9 @@ const constants = {
   KINDS: P.KINDS,
   ROLES: P.ROLES,
   MAX_SEATS: P.MAX_SEATS,
+  MAX_PADS: P.MAX_PADS,
+  HEARD_MS: P.HEARD_MS,
+  MAX_HEARD: P.MAX_HEARD,
 };
 
 const sha = createHash("sha256").update(readFileSync(protocolPath)).digest("hex");

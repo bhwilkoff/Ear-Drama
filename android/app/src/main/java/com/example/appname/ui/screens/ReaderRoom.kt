@@ -1,5 +1,12 @@
 package com.example.appname.ui.screens
 
+import kotlinx.serialization.json.put
+import androidx.compose.material3.Switch
+import com.example.appname.plays.Crowd
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import com.example.appname.ui.RecordButton
 import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.background
@@ -48,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,6 +105,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -144,7 +154,7 @@ internal fun roomFact(snap: ReadSnapshot, ended: String?): String {
     if (next != null) return next
     if (reads == null) return ""
     val seat = if (snap.kind == "class") reads.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label } else null
-    val open = if (snap.kind == "class") reads.seat == null else reads.holder == null
+    val open = !reads.everyone && (if (snap.kind == "class") reads.seat == null else reads.holder == null)
     return listOfNotNull(PartID(reads.part).title, seat, if (open) "Open" else null).joinToString(" · ")
 }
 
@@ -177,12 +187,14 @@ internal fun RoomBar(
     var takes by remember { mutableStateOf(false) }
     var people by remember { mutableStateOf(false) }
     var refused by remember { mutableStateOf<String?>(null) }
+    val addedSounds = remember { mutableStateMapOf<Int, List<String>>() }
 
     fun send(m: JsonObject) {
         scope.launch {
             try { seam.session.send(m); refused = null } catch (e: CancellationException) { throw e } catch (e: ReadFailure) { if (e.code != "stale") refused = ReadCore.refusal(e.code) } catch (_: Exception) { }
         }
     }
+    var goingToLine by remember { mutableStateOf(false) }
     fun move(delta: Int) { ReadCore.step(cast, snap.cursor, delta)?.let { send(msg("type" to "cursor", "line" to it, "base" to snap.cursorGen)) } }
     fun again() {
         val starts = com.example.appname.plays.ScriptReading.sectionsOf(script)
@@ -245,6 +257,10 @@ internal fun RoomBar(
                 roomFact(snap, ended), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
+            val sound = ReadCore.soundState(snap)
+            if (ended == null && sound != null && !sound.mine) {
+                TextButton(onClick = { send(msg("type" to "sound", "take" to true)) }) { Text("Sound") }
+            }
             if (ended != null) {
                 Text("${snap.present} here", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
@@ -254,6 +270,21 @@ internal fun RoomBar(
         if (ended != null) {
             TextButton(onClick = seam.onLeave) { Text("Close") }
             return@Column
+        }
+        ReadCore.soundState(snap)?.takeIf { it.mine }?.let { sound ->
+            RoomSoundPads(
+                snap, script, sound.screen, addedSounds,
+                onPress = { cue -> send(buildJsonObject { put("type", JsonPrimitive("pad")); put("cue", cue?.let(::JsonPrimitive) ?: JsonNull) }) },
+                onPads = { pads -> send(buildJsonObject { put("type", JsonPrimitive("pads")); put("cues", JsonArray(pads.map(::JsonPrimitive))) }) },
+                onDone = { send(msg("type" to "sound", "take" to false)) },
+            )
+        }
+        if (snap.mode == "read" && snap.readAt != null) {
+            var now by remember { mutableStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+            ReadCore.tableTime(snap.readAt, now + (state?.clockOffsetMs ?: 0.0), script.minutes)?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         val warn = when {
             refused != null -> refused
@@ -268,7 +299,8 @@ internal fun RoomBar(
         }
         if (snap.mode == "record" && isReader) {
             val holdsAny = cast.indices.any { ReadCore.holds(snap.room, cast, snap.meMember, it) }
-            val records = (holdsAny && !receives) || (receives && rec.oneMic)
+            val everyoneMine = cast.indices.any { ReadCore.isEveryone(snap.room, cast[it].second) && ReadCore.holds(snap.room, cast, snap.meMember, it) }
+            val records = (holdsAny && !receives) || (receives && (rec.oneMic || everyoneMine))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 when {
                     // TalkBack speaks through the speaker the microphone hears, so it is told before the microphone opens.
@@ -287,7 +319,7 @@ internal fun RoomBar(
                     }
                     else -> {
                         val reads = snap.readsNow
-                        val held = reads != null && (if (snap.kind == "class") reads.seat != null else reads.holder != null)
+                        val held = reads != null && (reads.everyone || (if (snap.kind == "class") reads.seat != null else reads.holder != null))
                         val mineNow = snap.nextMine?.inLines == 0
                         if (held && !mineNow && snap.cursor !in snap.done) Text("Quiet while others record", style = MaterialTheme.typography.labelMedium)
                     }
@@ -317,7 +349,8 @@ internal fun RoomBar(
                     Text(if (hide) "Show my lines" else "Hide my lines", Modifier.padding(start = Spacing.S1.dp))
                 }
             }
-            if (snap.kind == "adult" && isReader) TextButton(onClick = { parts = true }) { Text("Parts") }
+            // A class's casting is the teacher's; its leader has the sheet for Everyone alone (§12.3 mode 0).
+            if (isReader && (snap.kind == "adult" || (leads && script.roles.any { Crowd.groupPart(it.name) }))) TextButton(onClick = { parts = true }) { Text("Parts") }
             if (snap.kind == "class" && leads && snap.classId != null && snap.productionId != null) {
                 val nav = LocalReadNav.current
                 TextButton(onClick = { nav.openCasting(snap.classId, snap.productionId) }) { Text("Casting") }
@@ -344,6 +377,7 @@ internal fun RoomBar(
                             text = { Text(if (snap.readOpen) "Stop reading open parts" else "Read open parts") },
                             onClick = { menu = false; send(msg("type" to "read-open", "open" to !snap.readOpen)) },
                         )
+                        DropdownMenuItem(text = { Text("Go to line") }, onClick = { menu = false; goingToLine = true })
                         DropdownMenuItem(text = { Text("Open the screen") }, onClick = { menu = false; seam.onOpenScreen(snap.code) })
                         DropdownMenuItem(text = { Text("Add a screen") }, onClick = { menu = false; adding = true })
                         DropdownMenuItem(text = { Text("End the reading") }, onClick = { menu = false; ending = true })
@@ -361,6 +395,12 @@ internal fun RoomBar(
         )
     }
     if (adding) AddScreenDialog(seam, onDismiss = { adding = false })
+    if (goingToLine) {
+        GoToLineDialog(script.wholeScript.lines.size, onDismiss = { goingToLine = false }) { n ->
+            goingToLine = false
+            send(msg("type" to "cursor", "line" to script.wholeScript.lines[n - 1].id, "base" to snap.cursorGen))
+        }
+    }
     val klass = rememberRoomClassCode(snap, seam.classes)
     if (people && ended == null) {
         HereSheet(snap, klass, refused, onRemove = { send(msg("type" to "remove", "member" to it)) }, onDismiss = { people = false })
@@ -376,16 +416,30 @@ private fun PartsDialog(snap: ReadSnapshot, script: PlayScript, onSend: (JsonObj
         title = { Text("Parts") },
         text = {
             Column(Modifier.fillMaxWidth()) {
-                script.roles.forEach { role ->
+                val leads = snap.you?.leads == true
+                script.roles.filter { snap.kind != "class" || Crowd.groupPart(it.name) }.forEach { role ->
                     val id = PartID.role(role.name).raw
                     val holder = snap.claims[id]
+                    val everyone = ReadCore.isEveryone(snap.room, id)
+                    val marks = leads && snap.mode != "record" && Crowd.groupPart(role.name)
                     ListItem(
                         headlineContent = { Text(role.name) },
                         trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                            if (marks) {
+                                Text("Everyone", style = MaterialTheme.typography.labelMedium)
+                                Switch(
+                                    checked = everyone, onCheckedChange = { onSend(buildJsonObject { put("type", "everyone"); put("part", id); put("on", it) }) },
+                                    modifier = Modifier.semantics { contentDescription = "Everyone reads ${role.name}" },
+                                )
+                            }
                             when {
+                                everyone -> if (!marks) Text("Everyone", style = MaterialTheme.typography.labelMedium)
+                                snap.kind == "class" -> Unit
                                 holder != null && holder == snap.you?.id -> TextButton(onClick = { onSend(msg("type" to "release", "part" to id)) }) { Text("Release") }
                                 holder == null -> TextButton(onClick = { onSend(msg("type" to "claim", "part" to id)) }) { Text("Take") }
                                 else -> Text(snap.members.firstOrNull { it.id == holder }?.name ?: "Taken", style = MaterialTheme.typography.labelMedium)
+                            }
                             }
                         },
                     )
@@ -393,6 +447,26 @@ private fun PartsDialog(snap: ReadSnapshot, script: PlayScript, onSend: (JsonObj
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+/** The number on the page moves the room there (PLAYS-DESIGN §2.7 rule 11a). */
+@Composable
+private fun GoToLineDialog(count: Int, onDismiss: () -> Unit, onGo: (Int) -> Unit) {
+    var typed by remember { mutableStateOf("") }
+    val number = typed.trim().toIntOrNull()?.takeIf { it in 1..count }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Go to line") },
+        text = {
+            OutlinedTextField(
+                value = typed, onValueChange = { typed = it.filter(Char::isDigit).take(5) }, label = { Text("Line number") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { number?.let(onGo) }),
+            )
+        },
+        confirmButton = { TextButton(enabled = number != null, onClick = { number?.let(onGo) }) { Text("Go") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -531,6 +605,7 @@ internal fun TakesContent(
                     }
                     if (noting) {
                         val pid = snap.productionId
+                        NoteChips(note) { note = it }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                             OutlinedTextField(note, { note = it.take(500) }, label = { Text("Note (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
                             Button(enabled = take != null && pid != null, onClick = {

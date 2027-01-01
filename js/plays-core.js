@@ -47,6 +47,27 @@ const PlaysCore = (() => {
     return SOUND;
   }
 
+  /**
+   * What a distance or radio cue asks of the person reading it (PLAYS-DESIGN §2.7, §2.9 rule 6a): null when the
+   * piece is not one, { act: null } for a cue drawn with no act. Display only; the script is never changed.
+   */
+  const MIC_ACTS = new Map();
+  for (const [act, words] of [['Step back.', 'off,off mike,off mic,off stage,within'], ['Come in as you speak.', 'coming in,fading on,approaching'],
+    ['Move off as you speak.', 'going off,fading,fading off'], [null, 'filter,on phone,telephone']]) {
+    for (const w of words.split(',')) MIC_ACTS.set(w, act);
+  }
+  function micAct(piece) {
+    const k = piece && Object.keys(piece)[0];
+    if (k !== 'mic' && k !== 'direction') return null;
+    const words = String(piece[k]).toLowerCase().replace(/[()[\]_.,;:!?]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ');
+    return MIC_ACTS.has(words) ? { act: MIC_ACTS.get(words) } : null;
+  }
+  /** The first act a speech asks for, or null. */
+  const lineAct = (line) => {
+    for (const p of (line && line.kind === 'speech' && line.parts) || []) { const m = micAct(p); if (m && m.act) return m.act; }
+    return null;
+  };
+
   /** A printed piece of a speech: { say } | { direction } | { mic } | { sound }. */
   function pieceKind(piece) {
     const k = Object.keys(piece)[0];
@@ -354,6 +375,53 @@ const PlaysCore = (() => {
    *  counts or reaches the mix (§5 rule 2, §8 rule 3). */
   const usableTake = (p, lineID) => { const t = chosenTake(p, lineID); return t && !t.bleed ? t : null; };
 
+  /* ---- A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a) ---- */
+
+  const GROUP_FIRST = ['all', 'both'];
+  const GROUP_WHOLE = ['everyone', 'everybody', 'omnes', 'crowd', 'mob', 'chorus', 'company', 'together'];
+  const GROUP_LAST = ['attendants', 'boys', 'children', 'citizens', 'courtiers', 'girls', 'guards', 'guests', 'men', 'neighbors',
+    'others', 'peasants', 'people', 'sailors', 'servants', 'soldiers', 'townspeople', 'villagers', 'voices', 'women'];
+  /** Whether a part's name is several people ("ALL", "TWO SOLDIERS"), held to catalog/tests/golden/group_parts.json. */
+  function groupPart(name) {
+    const words = String(name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ');
+    if (words[0] === 'the') words.shift();
+    if (!words.length || !words[0]) return false;
+    if (GROUP_FIRST.includes(words[0])) return true;
+    if (words.length === 1 && GROUP_WHOLE.includes(words[0])) return true;
+    return !words.includes('of') && GROUP_LAST.includes(words[words.length - 1]);
+  }
+  const isGroupPart = (part) => isSpeaking(part) && groupPart(roleName(part));
+
+  /** The first voice and six more. */
+  const MAX_VOICES = 7;
+  /** The voices of a take, each `{ file, bleed }`: a plain take is its own one voice. */
+  const voicesIn = (take) => take.layers || [{ file: take.file, bleed: !!take.bleed }];
+
+  /** The voices summed from their starts, scaled down only where the sum's peak passes the -1 dBFS ceiling. */
+  function sumVoices(voices) {
+    const out = new Float32Array(Math.max(0, ...voices.map(v => v.length)));
+    for (const v of voices) for (let i = 0; i < v.length; i++) out[i] += v[i];
+    let peak = 0;
+    for (const x of out) if (Math.abs(x) > peak) peak = Math.abs(x);
+    const ceiling = Math.pow(10, PEAK_CEILING / 20);
+    if (peak > ceiling) for (let i = 0; i < out.length; i++) out[i] *= ceiling / peak;
+    return out;
+  }
+
+  /** `take` in `oldID`'s place, as its line's chosen take: a line keeps one take however many voices are in it. */
+  function replaceTake(p, oldID, take, script = null) {
+    const next = clone(p);
+    const at = next.takes.findIndex(t => t.id === oldID);
+    if (at < 0) return addTake(p, take, script);
+    next.takes[at] = clone(take);
+    next.chosen[take.lineID] = take.id;
+    next.listenedThrough = false;
+    return settle(next, script);
+  }
+
+  /** The files a deleted take leaves behind: its own and each voice's. */
+  const takeFiles = (take) => [...new Set([take.file, ...(take.layers || []).map(v => v.file)])];
+
   /** A new take becomes the line's chosen one; the older takes stay (§8 rule 5). */
   function addTake(p, take, script = null) {
     const next = clone(p);
@@ -433,6 +501,49 @@ const PlaysCore = (() => {
     return JSON.stringify(value);
   }
 
+  /* ---- Credits (PLAYS-DESIGN §2.14 rule 11, §11.5) ---- */
+
+  /** A class's production, whose file names no seat: a class room's or one of unknown kind, a seat's, the Worker's class record. */
+  const classPlay = (p, link = null, record = null) => !!((p.room && p.roomKind !== 'adult') || (link && link.seat) || (record && record.class_id));
+
+  /** The script's authors for a credit: the line, and whether the record only attributes it. */
+  function authorCredit(script) {
+    return { author: authorLine(script), attributed: !!(script.attributed || (script.authors || []).some(a => a && a.attributed)) };
+  }
+
+  /** A finished play's credits from data alone, and the file's tags. A part with no usable human take is not listed. */
+  function creditsOf(p, script, { classOnly = false } = {}) {
+    const cut = scoped(p, script);
+    const { author, attributed } = authorCredit(cut);
+    const nameOf = (part) => (stateOf(p, part).performer || '').trim();
+    const spoken = [], recorded = new Set(), makers = new Set();
+    for (const line of classOnly ? [] : cut.lines) {
+      const part = linePart(line);
+      const heard = !!usableTake(p, line.id);
+      if (part === SOUND) { if (heard) makers.add(nameOf(SOUND)); continue; }
+      if (!spoken.includes(part)) spoken.push(part);
+      if (heard) recorded.add(part);
+    }
+    const ids = new Set(classOnly ? [] : cut.lines.map(l => l.id));
+    for (const slot of (p.sound && Array.isArray(p.sound.slots) ? p.sound.slots : [])) {
+      if (slot.silent || !ids.has(slot.line)) continue;
+      for (const s of slot.sounds || []) {
+        const t = s.src && s.src.take ? takeById(p, s.src.take) : null;
+        if (t) makers.add(nameOf(t.part));
+      }
+    }
+    const parts = spoken.filter(id => recorded.has(id)).map(id => ({ part: id, name: nameOf(id) }));
+    const sound = [...makers].filter(Boolean);
+    const by = author && attributed ? `Attributed to ${author}` : author;
+    const names = [...new Set([...parts.map(x => x.name), ...sound].filter(Boolean))];
+    const comment = [by && (attributed ? by : `By ${by}`), ...parts.filter(x => x.name).map(x => `${partTitle(x.part)}: ${x.name}`),
+      sound.length ? `Sound: ${sound.join(', ')}` : ''].filter(Boolean).join('; ');
+    return { title: p.title, author, attributed, parts, sound, artist: names.join(', ') || by, comment };
+  }
+
+  /** A published drama's credits in the page's order: as listed (order of first speech), Sound last. */
+  const pageCredits = (credits) => [...(credits || []).filter(c => c.part !== SOUND), ...(credits || []).filter(c => c.part === SOUND)];
+
   /* ---- The relay (PLAYS-DESIGN §2.13, Decision 098) ----
      Parts in any order, the largest open part suggested first (`next`), never forced (C7).
      Any number of parts are held at once; a part is done by `settle` alone, when its last
@@ -491,6 +602,22 @@ const PlaysCore = (() => {
   }
 
   /** Speaking lines with no unflagged human take. */
+  /* Record's Yours (WEB-DESIGN §4.15 item 1): rows come newest first; two, then "All N". */
+  const yoursShown = (rows) => rows.slice(0, 2);
+  const allLabel = (n) => (n > 2 ? `All ${n.toLocaleString('en-US')}` : null);
+  /** A row's line (PLAYS-DESIGN §2.14 rule 2): "Mr. Roberts, 12 of 40 lines" for the speaking part of the newest take,
+      so two of one play stay apart; with no such take, or once whole, the play's line. */
+  function rowLine(p, script) {
+    if (isComplete(p, script)) return 'Recorded';
+    const count = (have, total) => `${have.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} ${total === 1 ? 'line' : 'lines'}`;
+    const cut = scoped(p, script);
+    const newest = cut.lines.filter(l => l.kind === 'speech').map(l => usableTake(p, l.id)).filter(Boolean)
+      .sort((a, b) => b.created - a.created)[0];
+    if (!newest) return `${count(speechLineIDs(cut).length - missingSpeech(p, script).length, speechLineIDs(cut).length)} recorded`;
+    const total = linesFor(cut, newest.part).length;
+    return `${partTitle(newest.part)}, ${count(total - missingLines(p, script, newest.part).length, total)}`;
+  }
+
   const missingSpeech = (p, script) => speechLineIDs(scoped(p, script)).filter(id => !usableTake(p, id));
   /** Lines of any kind whose chosen take the bleed check flagged. */
   const needsRetake = (p, script) => scoped(p, script).lines.map(l => l.id).filter(id => chosenTake(p, id)?.bleed === true);
@@ -686,6 +813,134 @@ const PlaysCore = (() => {
     return kept;
   }
 
+  /* ---- Two parts, two voices (BIBLE C2; PLAYS-DESIGN §2.8 rule 4, §12.4) ---- */
+
+  const SCENE_NUMBER = new RegExp(`(?:SC(?:ENE|ENA|OENA)\\.?\\s+(${SEC_NUM})\\b|(${SEC_ORD})\\s+SCENE\\b)`, 'i');
+  const printedNumber = (n) => (/^([IVXLC]+|\d+)$/i.test(n) ? n.toUpperCase() : n[0].toUpperCase() + n.slice(1).toLowerCase());
+
+  /** The scene a section names, from its own printed numbers: "Act II, Scene 1", "Scene 2", "the Prologue". -1: before the first. */
+  function sceneName(script, unit) {
+    const secs = sectionsOf(script);
+    const s = secs[unit];
+    if (!s) return 'the opening';
+    if (s.level === 'part') {
+      const word = /PROLOGUE|EPILOGUE|INDUCTION/i.exec(s.title)[0].toLowerCase();
+      return `the ${word[0].toUpperCase()}${word.slice(1)}`;
+    }
+    let act = null;
+    for (let k = unit; k >= 0 && secs[k].level !== 'part'; k--) {
+      if (secs[k].level === 'act') { act = secs[k].act; break; }
+    }
+    const m = SCENE_NUMBER.exec(s.title);
+    return [act && `Act ${printedNumber(act)}`, m && `Scene ${printedNumber(m[1] || m[2])}`].filter(Boolean).join(', ') || s.title;
+  }
+
+  const unitCache = new WeakMap();
+  /** Which section each speech line falls in (-1 before the first), and the scenes each speaking part speaks in. */
+  function sceneUse(script) {
+    if (unitCache.has(script)) return unitCache.get(script);
+    const secs = sectionsOf(script);
+    const byLine = new Map(), byPart = new Map(), all = new Set();
+    let u = -1;
+    (script.lines || []).forEach((l, i) => {
+      while (u + 1 < secs.length && secs[u + 1].index <= i) u += 1;
+      if (l.kind !== 'speech') return;
+      byLine.set(l.id, u);
+      all.add(u);
+      const p = linePart(l);
+      if (!isSpeaking(p)) return;
+      if (!byPart.has(p)) byPart.set(p, new Set());
+      byPart.get(p).add(u);
+    });
+    const use = { byLine, byPart, all };
+    unitCache.set(script, use);
+    return use;
+  }
+  const partScenes = (script) => sceneUse(script).byPart;
+
+  /** The scenes both speak in, in reading order. Each of `a`, `b` is a part id, or `{ part, lines }` for the lines held. */
+  function sharedScenes(script, a, b) {
+    const use = sceneUse(script);
+    const unitsOf = (x) => (typeof x === 'string' ? use.byPart.get(x)
+      : x.lines ? new Set(x.lines.map((id) => use.byLine.get(id)).filter((u) => u !== undefined))
+        : use.byPart.get(x.part)) || new Set();
+    const other = unitsOf(b);
+    return [...unitsOf(a)].filter((u) => other.has(u)).sort((x, y) => x - y);
+  }
+
+  /**
+   * The fact beside a second part that shares a scene with one its holder already has. `holds` in cast order:
+   * `{ part, holder, lines? }`. Silent on a one-scene script and for a holder with every speaking part.
+   */
+  function doubledFacts(script, holds) {
+    if (sceneUse(script).all.size < 2) return [];
+    const speaking = castParts(script).map((p) => p.id).filter(isSpeaking);
+    const held = holds.filter((h) => isSpeaking(h.part));
+    const out = [];
+    held.forEach((h, i) => {
+      if (speaking.every((p) => held.some((x) => x.holder === h.holder && x.part === p))) return;
+      for (const o of held.slice(0, i)) {
+        if (o.holder !== h.holder || o.part === h.part) continue;
+        const both = sharedScenes(script, o, h);
+        if (!both.length) continue;
+        const more = both.length > 1 ? `, and ${both.length - 1} more` : '';
+        out.push({ part: h.part, holder: h.holder, line: `Both speak in ${sceneName(script, both[0])}${more}.` });
+        break;
+      }
+    });
+    return out;
+  }
+
+  /* ---- What a listener would miss (BIBLE C14; PLAYS-DESIGN §13 rule 3): counts, never advice ---- */
+
+  const CROWD = 6;
+  const UNNAMED = new Set(['announcer', 'narrator', 'voice']);
+  const TITLE_WORDS = new Set(['mr', 'mrs', 'ms', 'miss', 'dr', 'doctor', 'sir', 'lady', 'lord', 'the', 'a', 'an', 'old', 'young', 'little', 'first', 'second']);
+  const nameWords = (s) => String(s).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  /** A part nobody is expected to call by name: an announcer, a narrator, a voice, or a numbered one. */
+  const unnamed = (name) => UNNAMED.has(nameWords(name).join(' ')) || /\p{Nd}/u.test(name);
+
+  /** The writer's facts, scenes first: a scene with more than six speaking parts, then a part no one names in a scene they share. */
+  function writerFacts(script) {
+    const use = sceneUse(script);
+    const said = new Map(); // unit -> part -> the words it speaks there
+    const secs = sectionsOf(script);
+    let u = -1; // counted by place, as sceneUse does: a line not yet Done has no id
+    for (const [i, l] of (script.lines || []).entries()) {
+      while (u + 1 < secs.length && secs[u + 1].index <= i) u += 1;
+      const p = l.kind === 'speech' ? linePart(l) : null;
+      if (!p || !use.byPart.has(p)) continue;
+      if (!said.has(u)) said.set(u, new Map());
+      const unit = said.get(u);
+      if (!unit.has(p)) unit.set(p, new Set());
+      for (const x of l.parts || []) if (x.say !== undefined) for (const w of nameWords(x.say)) unit.get(p).add(w);
+    }
+    const out = [];
+    const headed = secs.length > 0;
+    for (const u of [...said.keys()].sort((a, b) => a - b)) {
+      const n = said.get(u).size;
+      if (n <= CROWD) continue;
+      const where = headed ? sceneName(script, u) : 'the script';
+      out.push(`${where[0].toUpperCase()}${where.slice(1)} has ${n} speaking parts.`);
+    }
+    for (const [p, units] of use.byPart) {
+      const name = roleName(p);
+      if (unnamed(name)) continue;
+      const all = nameWords(name);
+      const words = all.some(w => !TITLE_WORDS.has(w)) ? all.filter(w => !TITLE_WORDS.has(w)) : all;
+      let shared = false, named = false;
+      for (const u of units) {
+        for (const [other, heard] of said.get(u)) {
+          if (other === p) continue;
+          shared = true;
+          if (words.some(w => heard.has(w))) named = true;
+        }
+      }
+      if (shared && !named) out.push(`No one says ${name}’s name.`);
+    }
+    return out;
+  }
+
   /** The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an epilogue, stands alone. */
   function contentsOf(script) {
     const out = [];
@@ -836,6 +1091,29 @@ const PlaysCore = (() => {
     try { return !!(p && readSound(p.sound)); } catch { return true; }
   }
 
+  /**
+   * A published ear drama with sound as a production the mix reads (§11.5a): the item's line files are the chosen
+   * takes, its performed cues the Sound part's, and the published block the sound. A line taken back off the item
+   * is read as a direction, so the rest still plays in place. `drama` is the Worker's finished record.
+   */
+  function dramaProduction(script, drama) {
+    const take = (id, lineID, part, f) => ({ id, lineID, part, file: f.file, frames: f.frames, sampleRate: f.sample_rate,
+      loudness: f.loudness, peak: f.peak || 0, bleed: false });
+    const byLine = new Map((drama.lines || []).map(f => [f.line_id, f]));
+    const lines = script.lines.map(l => (l.kind === 'speech' && !byLine.has(l.id) ? { ...l, kind: 'direction' } : l));
+    const takes = [], chosen = {};
+    for (const l of lines) {
+      const f = byLine.get(l.id);
+      if (!f) continue;
+      takes.push(take(`l-${l.id}`, l.id, linePart(l), f));
+      chosen[l.id] = `l-${l.id}`;
+    }
+    const slotLine = new Map();
+    for (const s of (drama.sound && drama.sound.slots) || []) for (const x of s.sounds) if (x.src.take) slotLine.set(x.src.take, s.line);
+    for (const f of drama.performed || []) takes.push(take(f.take, slotLine.get(f.take) || '', SOUND, f));
+    return { script: { ...script, lines }, p: { id: `drama-${drama.id}`, parts: {}, takes, chosen, sound: drama.sound } };
+  }
+
   function buildTimeline(script, p, { sampleRate = TAKE_RATE, gap = DEFAULT_GAP, resolveSound = null, withoutMissing = false } = {}) {
     script = scoped(p, script);
     const missing = missingSpeech(p, script);
@@ -887,6 +1165,10 @@ const PlaysCore = (() => {
     let lastVoiceEnd = 0;
     const gapFrames = Math.floor(gap * sampleRate);
     const nominal = () => (placed ? cursor + gapFrames : 0);
+    // Establish (PLAYS-DESIGN §4.2): a bed is heard alone before the next spoken line, which waits.
+    const establishOf = (e) => (e.s.at === 'bed' ? msFrames(clampNum(e.s.establishMs, 0, 4000, 0), sampleRate) : 0);
+    const bedStarts = new Map();
+    let waiting = 0;
     const startOf = (e) => msFrames(clampNum(e.s.startMs, D.startMinMs, 600000, 0), sampleRate);
     const lane = (e) => (e.s.at === 'bed' || e.info.kind === 'music' ? 'music' : 'effects');
     const place = (e, start, frames) => {
@@ -910,11 +1192,16 @@ const PlaysCore = (() => {
         cursor = Math.max(cursor, s + e.info.frames);
         placed = true;
       }
+      const beds = mine.filter(x => establishOf(x) > 0);
+      // Where an establishing bed starts: where its line would have, before any wait.
+      beds.forEach(e => bedStarts.set(e.order, nominal()));
+      waiting = Math.max(waiting, ...beds.map(establishOf));
       const t = chosenTake(p, line.id);
       let anchor;
       if (t) {
         if (t.sampleRate !== sampleRate) throw new MixFailure('sampleRate', t.id);
-        const start = nominal();
+        const start = nominal() + waiting;
+        waiting = 0;
         placements.push({ lineID: line.id, takeID: t.id, file: t.file, start, inFrame: 0, outFrame: t.frames,
                           frames: t.frames, gain: gain(t.loudness, t.peak), bleed: !!t.bleed });
         cursor = start + t.frames;
@@ -940,7 +1227,7 @@ const PlaysCore = (() => {
       if (e.s.at !== 'under' && e.s.at !== 'bed') continue;
       const anchor = anchors.get(e.slot.line);
       if (!anchor) continue;
-      const s = Math.max(0, anchor[0] + startOf(e));
+      const s = Math.max(0, (bedStarts.has(e.order) ? bedStarts.get(e.order) : anchor[0]) + startOf(e));
       let frames;
       if (e.s.at === 'under') {
         frames = e.s.loop ? anchor[1] - s : e.info.frames;
@@ -1156,6 +1443,29 @@ const PlaysCore = (() => {
     return loud(gated.reduce((a, b) => a + b, 0) / gated.length);
   }
 
+  /* ---- A take that is too loud or too quiet (§4.7 rule 8). -40 has not been measured on devices. ---- */
+
+  const CLIP_LEVEL = 0.999;
+  const QUIET_LUFS = -40;
+
+  /** Runs of three or more samples in a row at full scale. */
+  function clippedRuns(samples) {
+    let runs = 0, n = 0;
+    for (let i = 0; i < samples.length; i++) {
+      if (Math.abs(samples[i]) >= CLIP_LEVEL) { if (++n === 3) runs += 1; } else n = 0;
+    }
+    return runs;
+  }
+
+  /** 'loud', 'quiet' or null; a take with no measured loudness is not judged. */
+  function takeFault(loudness, runs) {
+    if (loudness === null || loudness === undefined || !isFinite(loudness)) return null;
+    if (runs >= 2) return 'loud';
+    return loudness < QUIET_LUFS ? 'quiet' : null;
+  }
+
+  const isTakeFault = (reason) => reason === 'loud' || reason === 'quiet';
+
   function samplePeak(samples) {
     let m = 0;
     for (let i = 0; i < samples.length; i++) { const v = Math.abs(samples[i]); if (v > m) m = v; }
@@ -1255,6 +1565,8 @@ const PlaysCore = (() => {
    */
   function micRefusal(reason, denied = 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.', part = '') {
     if (!reason) return null;
+    if (reason === 'loud') return 'Too loud. Move back.';
+    if (reason === 'quiet') return 'Too quiet. Move closer.';
     if (reason === 'busy') return part ? `${partTitle(part)} is still recording.` : 'Another part is still recording.';
     if (reason === 'NotAllowedError' || reason === 'SecurityError') return denied;
     if (reason === 'NotFoundError' || reason === 'OverconstrainedError') return 'No microphone found.';
@@ -1368,18 +1680,18 @@ const PlaysCore = (() => {
   return {
     DIRECTIONS, SOUND, STANDIN, TAKE_RATE, DEFAULT_GAP, TARGET_LUFS, PEAK_CEILING,
     BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
-    role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
+    role, roleName, isSpeaking, GROUP_FIRST, GROUP_WHOLE, GROUP_LAST, groupPart, isGroupPart, MAX_VOICES, voicesIn, sumVoices, replaceTake, takeFiles, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
-    linesFor, speechLineIDs, castParts,
+    linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts, writerFacts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
-    fingerprint, mixFileName, stableStringify,
-    Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
+    fingerprint, mixFileName, stableStringify, classPlay, authorCredit, creditsOf, pageCredits,
+    Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete, yoursShown, allLabel, rowLine,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
-    MixFailure, gain, buildTimeline, renderMix,
-    SOUND_VERSION, SOUND_DEFAULTS, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
-    integratedLoudness, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
+    MixFailure, gain, buildTimeline, renderMix, micAct, lineAct,
+    SOUND_VERSION, SOUND_DEFAULTS, dramaProduction, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
+    integratedLoudness, clippedRuns, takeFault, isTakeFault, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
     wavHeader, pcmBytes, encodeWav, decodeWav,
   };
 })();

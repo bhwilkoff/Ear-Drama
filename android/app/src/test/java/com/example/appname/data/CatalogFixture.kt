@@ -61,14 +61,6 @@ object CatalogFixture {
         Ep("cp|1945-02-04", "commandperformance", "1945-02-04", "1944-45", "Frank Sinatra"),
     )
 
-    /** Contract §3.3b: three broadcasts on one day (CBS, ABC, no network) and one on the next. */
-    val SAME_DAY = listOf(
-        Ep("sus|1943-05-25", "suspense", "1943-05-25", "1942-43", "Sorry, Wrong Number"),
-        Ep("cp|1943-05-25", "commandperformance", "1943-05-25", "1942-43", "Same Night ABC", network = "ABC"),
-        Ep("sus|1943-05-25b", "suspense", "1943-05-25", "1942-43", "Same Night None", network = null),
-        Ep("sus|1943-05-26", "suspense", "1943-05-26", "1942-43", "Next Night"),
-    )
-
     /**
      * Automatic transcripts (§3.4). The second failed the gate: the fixture indexes it as an
      * older catalog did, and Search never finds it.

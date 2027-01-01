@@ -1,0 +1,113 @@
+{
+ "about": "One night on the air (bible B20, contract 3.3b): every client's order is hour, then network, then name; hourless broadcasts follow with no time. Web js/api.test.js, Apple ThatNightTests, Android SameDayTest.",
+ "date": "1948-11-07",
+ "self": "e-allen",
+ "episodes": [
+  {
+   "id": "e-quiz",
+   "series": "quizkids",
+   "name": "Quiz Kids",
+   "network": "NBC",
+   "airTime": "19:00",
+   "title": "Children Answer"
+  },
+  {
+   "id": "e-allen",
+   "series": "allenshow",
+   "name": "Fred Allen",
+   "network": "NBC",
+   "airTime": "20:30",
+   "title": "Allen in the Alley"
+  },
+  {
+   "id": "e-anth",
+   "series": "anthology",
+   "name": "Anthology",
+   "network": null,
+   "airTime": null,
+   "title": "An Untimed Story"
+  },
+  {
+   "id": "e-adv",
+   "series": "advent",
+   "name": "Adventures",
+   "network": "MBS",
+   "airTime": null,
+   "title": "Jungle"
+  },
+  {
+   "id": "e-case",
+   "series": "casebook",
+   "name": "Casebook of Sherlock Holmes",
+   "network": "ABC",
+   "airTime": "19:00",
+   "title": "The Speckled Band"
+  },
+  {
+   "id": "e-myst",
+   "series": "mystery",
+   "name": "Mystery House",
+   "network": "CBS",
+   "airTime": null,
+   "title": "The Door"
+  },
+  {
+   "id": "e-ald",
+   "series": "aldrich",
+   "name": "Aldrich Family",
+   "network": "NBC",
+   "airTime": "19:00",
+   "title": "Henry Has a Date"
+  }
+ ],
+ "order": [
+  "e-case",
+  "e-ald",
+  "e-quiz",
+  "e-allen",
+  "e-myst",
+  "e-adv",
+  "e-anth"
+ ],
+ "hours": [
+  "7:00 PM ET",
+  "7:00 PM ET",
+  "7:00 PM ET",
+  "8:30 PM ET",
+  null,
+  null,
+  null
+ ],
+ "alone": {
+  "id": "e-alone",
+  "series": "quizkids",
+  "date": "1948-11-08"
+ },
+ "windows": [
+  {
+   "count": 5,
+   "self": 4,
+   "from": 0
+  },
+  {
+   "count": 20,
+   "self": 3,
+   "from": 0
+  },
+  {
+   "count": 20,
+   "self": 11,
+   "from": 0
+  },
+  {
+   "count": 20,
+   "self": 12,
+   "from": 1
+  },
+  {
+   "count": 20,
+   "self": 19,
+   "from": 8
+  }
+ ]
+}

@@ -4660,5 +4660,383 @@
     }
    ]
   }
+ },
+ "facts_about": "BIBLE C14, PLAYS-DESIGN 13 rule 3: what the parts page says about a finished script. Lines are a doc's lines; want is every fact, scenes first.",
+ "facts": [
+ {
+  "name": "a scene with seven speaking parts, the next with six",
+  "lines": [
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "SCENE I."
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Good morning.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Good morning.",
+    "label": "Ben:"
+   },
+   {
+    "kind": "speech",
+    "role": "Cal",
+    "text": "Good morning.",
+    "label": "Cal:"
+   },
+   {
+    "kind": "speech",
+    "role": "Dee",
+    "text": "Good morning.",
+    "label": "Dee:"
+   },
+   {
+    "kind": "speech",
+    "role": "Eve",
+    "text": "Good morning.",
+    "label": "Eve:"
+   },
+   {
+    "kind": "speech",
+    "role": "Fay",
+    "text": "Good morning.",
+    "label": "Fay:"
+   },
+   {
+    "kind": "speech",
+    "role": "Gus",
+    "text": "Good morning.",
+    "label": "Gus:"
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Ben, Cal, Dee, Eve, Fay, and Gus.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Yes, Anna.",
+    "label": "Ben:"
+   },
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "SCENE II."
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Good night.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Good night.",
+    "label": "Ben:"
+   },
+   {
+    "kind": "speech",
+    "role": "Cal",
+    "text": "Good night.",
+    "label": "Cal:"
+   },
+   {
+    "kind": "speech",
+    "role": "Dee",
+    "text": "Good night.",
+    "label": "Dee:"
+   },
+   {
+    "kind": "speech",
+    "role": "Eve",
+    "text": "Good night.",
+    "label": "Eve:"
+   },
+   {
+    "kind": "speech",
+    "role": "Fay",
+    "text": "Good night.",
+    "label": "Fay:"
+   }
+  ],
+  "want": [
+   "Scene I has 7 speaking parts."
+  ]
+ },
+ {
+  "name": "no headings: the script is one scene",
+  "lines": [
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Good morning.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Good morning.",
+    "label": "Ben:"
+   },
+   {
+    "kind": "speech",
+    "role": "Cal",
+    "text": "Good morning.",
+    "label": "Cal:"
+   },
+   {
+    "kind": "speech",
+    "role": "Dee",
+    "text": "Good morning.",
+    "label": "Dee:"
+   },
+   {
+    "kind": "speech",
+    "role": "Eve",
+    "text": "Good morning.",
+    "label": "Eve:"
+   },
+   {
+    "kind": "speech",
+    "role": "Fay",
+    "text": "Good morning.",
+    "label": "Fay:"
+   },
+   {
+    "kind": "speech",
+    "role": "Gus",
+    "text": "Good morning.",
+    "label": "Gus:"
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Ben, Cal, Dee, Eve, Fay, and Gus.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Yes, Anna.",
+    "label": "Ben:"
+   }
+  ],
+  "want": [
+   "The script has 7 speaking parts."
+  ]
+ },
+ {
+  "name": "a name no other part speaks in a shared scene",
+  "lines": [
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Ben, is that you?",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "It is.",
+    "label": "Ben:"
+   }
+  ],
+  "want": [
+   "No one says Anna’s name."
+  ]
+ },
+ {
+  "name": "said only in a scene the part is not in",
+  "lines": [
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "SCENE I."
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Ben?",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Here.",
+    "label": "Ben:"
+   },
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "SCENE II."
+   },
+   {
+    "kind": "speech",
+    "role": "Cal",
+    "text": "Where is Anna?",
+    "label": "Cal:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Gone, Cal.",
+    "label": "Ben:"
+   }
+  ],
+  "want": [
+   "No one says Anna’s name."
+  ]
+ },
+ {
+  "name": "said only in a direction, and by the part itself",
+  "lines": [
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "(to Ben) Anna is my name.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "Ben turns to Anna."
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "(Anna!) Yes.",
+    "label": "Ben:"
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Ben.",
+    "label": "Anna:"
+   }
+  ],
+  "want": [
+   "No one says Anna’s name."
+  ]
+ },
+ {
+  "name": "announcers, narrators, voices and numbered parts are skipped",
+  "lines": [
+   {
+    "kind": "speech",
+    "role": "Announcer",
+    "text": "Tonight.",
+    "label": "Announcer:"
+   },
+   {
+    "kind": "speech",
+    "role": "NARRATOR",
+    "text": "It rained.",
+    "label": "NARRATOR:"
+   },
+   {
+    "kind": "speech",
+    "role": "Voice",
+    "text": "Help.",
+    "label": "Voice:"
+   },
+   {
+    "kind": "speech",
+    "role": "MAN 2",
+    "text": "What?",
+    "label": "MAN 2:"
+   },
+   {
+    "kind": "speech",
+    "role": "Second Voice 1",
+    "text": "Nothing.",
+    "label": "Second Voice 1:"
+   }
+  ],
+  "want": []
+ },
+ {
+  "name": "a part alone in its scene",
+  "lines": [
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "SCENE I."
+   },
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "Alone at last.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "direction",
+    "role": null,
+    "text": "SCENE II."
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "So am I.",
+    "label": "Ben:"
+   }
+  ],
+  "want": []
+ },
+ {
+  "name": "a title is not the name, the surname is",
+  "lines": [
+   {
+    "kind": "speech",
+    "role": "Mrs. Smith",
+    "text": "Come in, Old Tom.",
+    "label": "Mrs. Smith:"
+   },
+   {
+    "kind": "speech",
+    "role": "Old Tom",
+    "text": "Thank you, Mrs. Smith.",
+    "label": "Old Tom:"
+   },
+   {
+    "kind": "speech",
+    "role": "Mr. Jones",
+    "text": "Smith? Tom?",
+    "label": "Mr. Jones:"
+   },
+   {
+    "kind": "speech",
+    "role": "Mrs. Smith",
+    "text": "Jones!",
+    "label": "Mrs. Smith:"
+   }
+  ],
+  "want": []
+ },
+ {
+  "name": "a possessive counts as the name",
+  "lines": [
+   {
+    "kind": "speech",
+    "role": "Anna",
+    "text": "That is Ben's hat.",
+    "label": "Anna:"
+   },
+   {
+    "kind": "speech",
+    "role": "Ben",
+    "text": "Anna's too.",
+    "label": "Ben:"
+   }
+  ],
+  "want": []
  }
+]
 }

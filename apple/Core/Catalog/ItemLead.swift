@@ -37,6 +37,21 @@ nonisolated enum ItemLead {
         return art
     }
 
+    /// What a phone's first screen holds besides Home's hero window: bars, the words, the actions, Resume, and the dial.
+    static let heroReserve: CGFloat = 605
+    static let heroMin: CGFloat = 120
+
+    /// The height of a phone's hero window, which is the board's full width (WEB-DESIGN §4.2r, Decision 105). It does
+    /// not depend on the history, so Resume never moves the hero.
+    static func heroHeight(width: CGFloat, screenHeight: CGFloat) -> CGFloat { min(width * 2 / 3, max(heroMin, screenHeight - heroReserve)) }
+
+    /// Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom);
+    /// nil when the picture is not cropped (WEB-DESIGN §6.4g rule 2; the web's `API.headCrop`).
+    static func headCrop(_ art: Artwork) -> CGFloat? {
+        guard let a = art.aspectRatio, let f = art.face, a < 1 else { return nil }
+        return CGFloat(min(1, max(0, (f.y + f.h / 2 - Double(a) / 2) / (1 - Double(a)))))
+    }
+
     /// Past this board width the window stands beside the words (Home's hero, 560); under it, across the top.
     static let besideFrom: CGFloat = 560
     /// The window's column beside the words, and the tallest an upright picture stands.
@@ -58,7 +73,22 @@ nonisolated enum ItemLead {
     /// most 360 tall (440 beside); an upright or square one stands in the window's place, at most 400 tall and 320
     /// wide beside the words. A cap that leaves a strip of board under 15% of its width is lifted (`over`). The picture
     /// is never cropped.
-    static func window(art: Artwork?, width: CGFloat) -> (size: CGSize, plate: Bool) {
+    static func window(art: Artwork?, width: CGFloat, maxHeight: CGFloat = .infinity) -> (size: CGSize, plate: Bool) {
+        let drawn = uncapped(art: art, width: width)
+        // A phone's first screen ends with the page's primary action (iOS-DESIGN §4.3g): the window gives up height,
+        // keeping its shape, so the buttons under the board stand above the tab bar.
+        guard width < besideFrom, drawn.size.height > maxHeight else { return drawn }
+        let k = maxHeight / drawn.size.height
+        return (CGSize(width: drawn.size.width * k, height: maxHeight), drawn.plate)
+    }
+
+    /// What a phone's page holds besides the head's window: bars, the words, the strip, and the actions under the board.
+    static let headReserve: CGFloat = 580
+    static let headMin: CGFloat = 150
+
+    static func headCap(screenHeight: CGFloat) -> CGFloat { max(headMin, screenHeight - headReserve) }
+
+    private static func uncapped(art: Artwork?, width: CGFloat) -> (size: CGSize, plate: Bool) {
         let beside = width >= besideFrom
         guard let art = shown(art), let a = art.aspectRatio else {
             let side = beside ? column : width
@@ -67,6 +97,7 @@ nonisolated enum ItemLead {
         if art.isWide {
             return (over(a, cap: beside ? 440 : 360, width: width), true)
         }
+        if !beside, headCrop(art) != nil { return (CGSize(width: width, height: width), false) }
         if !beside { return (over(a, cap: uprightHeight, width: width), false) }
         let h = min(uprightHeight, min(column, width) / a)
         return (CGSize(width: h * a, height: h), false)

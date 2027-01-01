@@ -27,7 +27,7 @@ field here; it never computes one.
 | `ear-drama.sqlite.zz` | GitHub Release, rolling tag `catalog-latest` (`https://github.com/bhwilkoff/Ear-Drama/releases/download/catalog-latest/ear-drama.sqlite.zz`) | Apple and Android apps | the served projection (§3), raw DEFLATE (`zlib.compressobj(9, DEFLATED, -15)`), built by `catalog/tools/build_projection.py`; MEASURED 2026-10-22 on a rebuild from the 2026-10-21 caches: 26.2 MB compressed, 127 MB on disk, 116,380 episodes (clean-only: 1.0 MB, 5.4 MB, 14,670) |
 | `manifest.json` | the same Release | every native client, tooling | the served projection's: `schemaVersion`, `generatedAt`, `cleanOnly`, row counts, `rightsLines`, `listenShelves` (§5.1), `forwarding` (§3.5), bytes, sha256 of the `.zz`; uploaded after the `.zz` it vouches for |
 | `data/manifest.json` | GitHub Pages | web, smart-TV web, Roku | the web projection's own manifest (counts, field names, shard math, rights lines, `listenShelves` cut to the web's own served rows (§5.1), bytes); not the site's `/manifest.json`, which is the web app manifest |
-| `ear-drama-seed.sqlite` | bundled in each native app | first launch offline | a small slice (clean pools plus the Radio tab's next week); *size to measure* |
+| `ear-drama-seed.sqlite.zz` and `seed-manifest.json` | `catalog-latest` beside the database | store builds, which bundle it as `ear-drama-seed.sqlite` for first launch | the cleared-only projection (`build_projection.py --clean-only`), about 1 MB compressed; `tools/fetch_catalog_seed.py` checks it against its manifest and a build without it stops |
 | `data/index/`, `data/series/{key}.json`, `data/episodes/{shard}.json`, `data/search/` | GitHub Pages, deployed by Actions with the site (never committed) | web, smart-TV web, Roku | §4, built by `catalog/tools/build_web_projection.py`; MEASURED 2026-10-22, gate closed: 14,670 episodes in 656 series, 7.2 MB raw |
 | `tonight.json` | `catalog-latest` beside the database, and `data/tonight.json` on Pages | every client's Radio tab | §8; the web's copy withholds what the web projection does not serve |
 | `kokoro-vN-manifest.json`, `kokoro-vN-model_q8f16.onnx`, `kokoro-vN-voices-en.bin`, `kokoro-vN-tokenizer.json` | rolling Release `kokoro-model`, versioned assets, never overwritten | Apple and Android, when a person downloads the voices (Decision 078) | Kokoro-82M v1.0 (Apache-2.0, onnx-community export at `1939ad2a8e41`), built by `tools/publish_kokoro_model.py`, which checks each file against Hugging Face's own SHA-256. The manifest lists each file's asset name, role, bytes, SHA-256 and license, plus the voice order (28 English voices, a 28 x 510 x 256 float32 table), sample rate and attribution. v1: 100,659,802 bytes (model 86.0 MB q8f16, voices 14.6 MB). A Release asset answers `Range` with 206, so a native download resumes; it is not CORS-readable, so the web reads its own copy |
@@ -76,7 +76,7 @@ many copies survive.
 |---|---|---|
 | `id` | TEXT PK | stable episode id; dated episodes are `{seriesKey}|{YYYY-MM-DD}` |
 | `series_key` | TEXT | → `series.key` |
-| `air_date` | TEXT | `YYYY-MM-DD`, or NULL when no witness dates it |
+| `air_date` | TEXT | `YYYY-MM-DD`, or NULL when no witness dates it or the day named is not on the calendar (1939-02-29) |
 | `date_source` | TEXT | which witness dated it (filename, OTRR log, Goldin, ID3 album tag) |
 | `season` | TEXT | broadcast season, `1949-50`, computed in the pipeline (Decision 058); NULL when undated |
 | `run_id` | TEXT | the dated run it belongs to, with that run's kind (R2) |
@@ -156,6 +156,70 @@ new default copy reads NULL until it is measured. A measurement outside -45 to
 `suspect` and never published. Coverage no longer grows (Decision 067);
 `manifest.json` counts the filled rows as `counts.loudness`.
 
+### 3.1a The night it aired (added 2026-12-25, bible B11; additive, `schemaVersion` stays 1)
+
+**No fact is better than a likely one.** `catalog/tools/broadcast.py` computes these once from
+OTRRpedia's run histories (`program_runs`); no client re-derives them.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `episodes.air_time` | TEXT | `HH:MM`, 24-hour, **Eastern** ([evenings.md](research/evenings.md)); NULL unless the three conditions below hold |
+| `episodes.air_minutes` | INTEGER | the run's scheduled length (1 to 180); NULL whenever `air_time` is |
+| `episodes.sustaining` | INTEGER | 1 (no sponsor, the network paid) or NULL; never 0, and never beside `sponsor` |
+| `episodes.recording_kind` | TEXT | `audition`, `rehearsal`, or NULL |
+| `series.runs` | TEXT | JSON array, oldest first: `{start, end, days, time, network}` plus `sponsor` or `sustaining: true`; `end` may be null; `days` are `M Tu W Th F Sa Su`. NULL when there is none |
+
+**The three conditions** for `air_time`, `air_minutes` and `sustaining`:
+
+1. The episode has a full air date (`YYYY-MM-DD`).
+2. **Exactly one run of the series covers that date, and it is a US run** of a national network
+   (NBC, NBC Red, NBC Blue, Blue, ABC Blue, ABC, CBS, Mutual). Runs of the series' folded members
+   count; identical rows count once; a run with no end covers only its first day. A syndicated,
+   AFRS or station run has no one hour.
+3. The run's weekday agrees with the date's.
+
+Also nothing when the episode's own `network` names a different one (`networks.fold_network` on
+that date), or when its title or `aka` says audition or rehearsal (in any form: it may not have
+aired). A production split off under its own key gets no facts from its parent's runs.
+
+`sustaining` also needs the run's sponsor field to be exactly "Sustained", no dated `sponsors` run
+covering the date, and no title naming one of the series' sponsors.
+
+`recording_kind` is read only from a label in the source's own title: the word (audition,
+rehearsal, dress rehearsal; "show", "program" or a number may follow) alone inside brackets or set
+off by a dash. "The Audition", a bare "Audition", and "Jane Rehearses" may be the story and give
+nothing. Recording `variant` is not read.
+
+**The hour is Eastern, and its AM or PM is checked.** Measured 2026-12-25 against the Washington
+Post grids of [evenings.md](research/evenings.md), printed in Eastern time: of 205 dated episodes with
+both, 157 give the same hour and 21 more are within 15 minutes; none is three hours early (Pacific).
+The source does mistype AM for PM, so a run gets no hour (and no history row) when it starts before
+6 AM, or in the morning while another run of the same series starts at 5 PM or later.
+
+`series.runs` holds the US national-network runs that name a day and a time. A run names its
+`sponsor` only when the field holds one name that a dated `sponsors` run confirms inside the run's
+span; "Sustained" alone gives `sustaining`; a list, "Multi" or a mix gives neither. A series that
+shared its name with another production keeps only the runs covering its own broadcasts. Rows that disagree on the hour are all left out: one network ("NBC" matches NBC Red and Blue), a shared
+weekday, overlapping dates, two times. The source lists some runs twice, once by a Central clock.
+
+**A run's broadcasts** (added 2026-12-25, bible B25; additive, `schemaVersion` stays 1). Each run
+also carries `count`, the series' served episodes that belong to it, and, when `count` is above 0,
+`first`, the id of the earliest of them (by date, then id). An episode belongs to a run when its
+air date is a full `YYYY-MM-DD`, falls from `start` through `end` (a run with no end covers only
+`start`), is one of the run's `days`, and aired: an audition or rehearsal (by the same title rule
+that denies it an hour, above, which covers every `recording_kind`) is not one of its broadcasts.
+The run lists such ids that its dates and days would otherwise hold in `unaired` (absent when none),
+so `count` and the rows a client shows stay equal and no client reads titles. An undated or
+month-only episode belongs to none. This is
+the one rule a client applies to narrow a show's list to a run; it is golden-tested on every
+platform (`catalog/tests/golden/broadcast_facts.json`, `runEpisodes`). A catalog without `count`
+opens nothing: the rows stay text.
+
+The web series page carries `runs` (absent when none); Detail appends `airTime`, `airMinutes`,
+`sustaining`, `recordingKind` after `scriptId`. `manifest.json` counts `air_time`, `sustaining`,
+`recording_kind` and `seriesRuns` (web: `airTime`, `sustaining`, `recordingKind`, `seriesRuns`).
+A client reading an older catalog treats a missing column or field as NULL.
+
 ### 3.2 `recordings`, the copies
 
 `(episode_id, rank, archive_id, url, format, kbps, length_s, variant, partial, label)`;
@@ -197,7 +261,7 @@ none on the web), never as a skip. Segment times are never estimated.
   the logs say aired), `kind_summary`, `star` (§3.3a, or NULL), `sort_name` (below),
   `downloads` (below), `picture`, `picture_kind`, `picture_source` (§3.3a; all
   three NULL together), `year_counts` (below), `about_text`, `about_source`, `about_url` (below),
-  `network`, `network_source` (below), `hero`, `gallery` (§3.3c).
+  `network`, `network_source` (below), `hero`, `gallery` (§3.3c), `runs` (§3.1a).
 - **`series.network`** and **`network_source`** (added 2026-11-19, Decision 081; additive,
   `schemaVersion` stays 1): the one primary network a series aired on, the name the label's rim
   sets in our type (never a logo). Computed once by `catalog/tools/networks.py primary_network`
@@ -478,19 +542,23 @@ images, 2,364 people, 305 series with a star, 24,894 episodes with one.
 
 ### 3.3b Same day: "That night on the radio" is a query, not a table
 
-The other surviving broadcasts on an episode's air date need no stored data. A client runs, over the `episodes`
-table (the web: the year's `search/dates/YYYY.json` rows for the date, filtered the same way):
+The broadcasts of an episode's air date need no stored data. A client reads, over the `episodes`
+table (the web: the year's `search/dates/YYYY.json` rows for the date, which carry `network` and
+`airTime` after `doc`):
 
-    SELECT id FROM episodes WHERE air_date = ? AND id != ?
-    ORDER BY network IS NULL, network, series_key, id LIMIT ?
+    SELECT ... FROM episodes e JOIN series s ON s.key = e.series_key WHERE e.air_date = ?
+    ORDER BY e.air_time IS NULL, e.air_time, e.network IS NULL, e.network, s.name, e.id
 
-Ids only, never the episode itself, capped by the client (12 in the design), by network (unknown last), then
-series, then id; no time of day is known, so none orders it. Only served episodes exist in a projection, so a hidden
-broadcast never appears. It rides `episodes_date`: 15 microseconds a query on the 107,190-episode build. MEASURED
-2026-10-30 as a table instead: 337,810 rows (cap 12) for 49,419 dated episodes that share a day, 11.0 MB as text and
-0.68 MB deflated on a 25.5 MB download, for a result the index returns on demand; so it is not published. Only a
-full `YYYY-MM-DD` date has a day (`air_date` of 10 characters). Guarded in `tests/test_projection.py` (the plan names
-`episodes_date`; the cap, the self-exclusion and the order each have a control).
+**One order for every client** (bible B20): hour (§3.1a, Eastern), then network, then show name, then
+id; a broadcast with no hour follows, and no client invents one for it. The rows include the episode
+the page is about, which is marked in its place. A night of one broadcast is no schedule, and nothing
+is drawn. The first view is 12 rows in order, moved down only as far as this episode needs, then
+**All of that night**. A catalog without `air_time` orders by network and name. Only served episodes
+exist in a projection, so a hidden broadcast never appears. It rides `episodes_date`: 15 microseconds
+a query on the 107,190-episode build. MEASURED 2026-10-30 as a table instead: 337,810 rows (cap 12)
+for 49,419 dated episodes that share a day, 11.0 MB as text and 0.68 MB deflated on a 25.5 MB
+download, for a result the index returns on demand; so it is not published. Only a full `YYYY-MM-DD`
+date has a day (`air_date` of 10 characters). The golden night is `catalog/tests/golden/that_night.json`.
 
 ### 3.3c Hero, gallery, and where each picture came from (Round 3 V2)
 
@@ -796,8 +864,8 @@ the starting shape, Archive Watch's:
   files, 12.8 MB raw (4.7 MB gzip), the largest `co.json` at 387 KB (144 KB
   gzip).
 - `data/search/dates/{yyyy}.json`: a year's dated docs for Search's Aired
-  section, `{fields, rows}` with rows the doc row and its number (`fields.date`:
-  `id`, `title`, `date`, `series`, `doc`), oldest first. MEASURED 2026-10-27,
+  section, `{fields, rows}` with rows the doc row, its number, its network and its hour (`fields.date`:
+  `id`, `title`, `date`, `series`, `doc`, `network`, `airTime`), oldest first. MEASURED 2026-10-27,
   gate open: 53 files, 1.2 MB raw (0.25 MB gzip) before the doc rows were
   added; the publish log prints the current reading.
 - `data/search/people/{p}.json`: people for Search, filed under the term
@@ -823,7 +891,7 @@ episode's face, a person id among its credits). A series row appends `scripts` (
 `script`), then `downloads` (§3.3, or null) and a Detail row appends `script` (§3.1, or null), then `arc`
 (`fields.arc`: `id`, `part`, `parts`, `next`, `nextStory`; null outside an
 arc), then `sponsor`, then `scriptUrl`, `scriptSource` and `scriptId` (§3.1's `script_url`, `script_source` and
-`script_id`, or null).
+`script_id`, or null), then `airTime`, `airMinutes`, `sustaining`, `recordingKind` (§3.1a).
 A series page carries `about` (§3.3) only when the series has one. The web serves an arc only whole: one with a part the clean-only gate
 holds back is not served, and is never another arc's `nextStory` (MEASURED
 2026-10-24: 198 arcs over 2,942 of the web's 15,125 episodes). Web search
@@ -1035,6 +1103,34 @@ build with phonemes, tests, pack, upload, read the Release's size and sha256 bac
 downloads the newest asset, checks size and sha256 against the Release, unpacks it, and runs
 `catalog/tools/check_play_library.py` (shape, cross-file consistency, at least 100 plays). Any failure
 stops the site build; the deploy never ships an empty or partial shelf.
+
+### 4.2 Craft words (bible B7)
+
+`catalog/plays/craft-words.json`, edited by hand, bundled by Apple and Android and served at
+`<site>/data/plays/`. `{format: 1, checked, books, passages, words, quotes, script}`. A book: `key`, `author`, `title`, `year`,
+`publisher`, `evidence` (`registration`, `registered`, `renewal_search` with `volumes`, `date` and
+`found`, which is null, and the `scan`). A passage: `id`, `book`, `page`, `image` (the page on
+archive.org), `text` (the printed words, exactly), `matches` (the search words it answers). File order
+breaks a tie. A book enters only under PLAYS-DESIGN §3's test, and a passage only after its words are
+compared with the page image. Clients show at most one passage.
+
+`words` (bible B8, PLAYS-DESIGN §2.7 rule 11) is in the order the list shows them, by term: `id`,
+`term`, `forms` (lower case, as scripts print them), `book`, `page` (the printed number), `image`,
+`text` (the definition, exactly; a source's production code such as "(p)" is left off), and two
+optional flags. `kinds` limits a word to scripts of those kinds (radio words: `radio`, `own`, since a
+stage set's "bridge" is not the radio cue). `opens` limits a word that is also ordinary English
+(`aside`, `business`) to directions where it starts the direction or follows punctuation, so "puts
+her aside" is not the stage word. `wordsIn(words, script)`: the listed words whose form stands alone
+(no letter, digit, or joining hyphen on either side) in a direction's text, a speech's direction,
+sound, or mic pieces, or its speaker's name (not for `opens` words), with `_` removed and whitespace
+collapsed, ignoring case; never a `say` piece. `wordFor(used, selection)`: the used word whose form
+the selection is, punctuation at its ends ignored. Golden: `catalog/tests/golden/script_words.json`.
+Test: `catalog/tests/test_craft_words.py`.
+
+`quotes` and `script` (bible B15) are read only by the website's `craft/` page. A quote: `id`,
+`section` (`acting`, `sound`, `writing`, `directing`), `book`, `page`, `image`, `text`, admitted as a
+passage is. `script`: a cleared library play's `id`, `title`, `author`, `source`, and the few `lines`
+(`line`, `who`, `text`) the page prints, word for word. Test: `tools/test_craft_page.py`.
 
 ## 5. Query verbs
 

@@ -539,6 +539,13 @@ class OwnScripts(
             )
         }
 
+        /** The parts page's facts (§13): read from the script as it would be made, whether or not it can be yet. */
+        fun facts(doc: OwnDoc): List<String> {
+            val built = OwnScript.seal(OwnScript.toScript(OwnScript.done(doc), OwnMeta("own", "")))
+            val script = runCatching { ProductionStore.json.decodeFromJsonElement(PlayScript.serializer(), element(built)) }.getOrNull() ?: return emptyList()
+            return ScriptReading.writerFacts(script)
+        }
+
         /** Plain data (what [OwnScript.toScript] answers) as JSON. */
         fun element(v: Any?): JsonElement = when (v) {
             null -> JsonNull

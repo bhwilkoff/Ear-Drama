@@ -1,5 +1,8 @@
 package com.example.appname.plays
 
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -7,6 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+
+/** A Worker from before published sound answers these for a performed cue's upload. */
+private val CUE_UNTAKEN = setOf("line_is_another_part", "no_such_line", "director_only")
 
 /**
  * What the screens hold of phase 2: the Worker's record of each shared
@@ -29,6 +35,8 @@ class SharedPlays(
     private val resolver: OwnShare.Resolver? = null,
     private val wire: ScriptWire? = null,
     private val freezer: ScriptFreezer? = null,
+    /** The sound pack's rows by cue id, for the sounds a publish carries (§11.5a). */
+    private val packRows: suspend () -> Map<String, SoundCore.PackCue> = { emptyMap() },
 ) {
     private val _notSent = MutableStateFlow<Map<String, Throwable>>(emptyMap())
 
@@ -185,9 +193,76 @@ class SharedPlays(
         if (!PlaysShare.canPublish(rec, script, me())) throw PlaysException("consent_missing")
         api.agree(pid, consent.version)
         setLink(localId, ShareLink(pid, consent.version))
-        val answer = api.publish(pid)
+        val sound = soundToPublish(localId, pid, script, rec)
+        val answer = if (sound == null) api.publish(pid) else api.publish(pid, sound)
         refresh(localId)
         return answer
+    }
+
+    /**
+     * The production's sound as it publishes (§11.5a): own sounds never leave the device, each performed cue is sent now
+     * as a take of the Sound part, and each pack cue carries its row. Null when nothing is left.
+     */
+    private suspend fun soundToPublish(localId: String, pid: String, script: PlayScript, rec: SharedRecord): JsonObject? {
+        val p = store.production(localId) ?: return null
+        val block = p.sound ?: return null
+        val lines = p.scoped(script).lines.map { it.id }.toSet()
+        val slots = block.slots.filter { !it.silent && it.line in lines }
+        val pack = if (slots.any { s -> s.sounds.any { it.src.cue != null } }) packRows() else emptyMap()
+        val sent = rec.takes.map { it.id }.toMutableSet()
+        for (slot in slots) {
+            for (x in slot.sounds) {
+                val id = x.src.take ?: continue
+                val t = p.take(id) ?: continue
+                if (id in sent || t.bleed) continue
+                val meta = PlaysShare.metaOf(t) + mapOf("lineID" to JsonPrimitive(slot.line), "part" to JsonPrimitive(PartID.SOUND.raw), "cue" to JsonPrimitive(slot.id))
+                try {
+                    api.upload(pid, id, store.readTake(localId, t.file), JsonObject(meta))
+                    sent += id
+                } catch (e: PlaysException) {
+                    // A Worker from before published sound refuses the cue; the play goes out without it.
+                    if (e.code == "take_exists") sent += id else if (e.code !in CUE_UNTAKEN) throw e
+                }
+            }
+        }
+        return PublishedSound.body(block, lines, pack, sent)
+    }
+
+    private val sending = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /**
+     * The director's device sends each line's chosen take and each performed cue while the job waits for them (Decision 082).
+     * `not_ready` waits for the Worker to lay the item out. Throws the first refusal that will not pass.
+     */
+    suspend fun sendFiles(localId: String, script: PlayScript, wait: Long = 60_000, tries: Int = 30) {
+        val pid = linkOf(localId)?.pid ?: return
+        val rec = _records.value[localId] ?: return
+        if (!PlaysShare.isDirector(rec, me()) || rec.archive?.status !in setOf("queued", "uploading") || !sending.add(pid)) return
+        try {
+            val p = store.production(localId) ?: return
+            val todo = p.scoped(script).lines.mapNotNull { l -> p.chosenTake(l.id)?.let { l.id to it } } +
+                p.takes.filter { it.cue != null }.map { "cue:${it.id}" to it }
+            for ((name, take) in todo) {
+                val bytes = store.readTake(localId, take.file)
+                var done = false
+                var left = tries
+                while (!done && left-- > 0) {
+                    try {
+                        api.archiveFile(pid, name, bytes)
+                        done = true
+                    } catch (e: PlaysException) {
+                        when {
+                            e.code in setOf("already_sent", "no_such_file", "not_your_take") -> done = true
+                            e.code == "not_ready" || e.kind == PlaysException.Kind.NotConfigured -> delay(wait)
+                            else -> throw e
+                        }
+                    }
+                }
+                if (!done) throw PlaysException("not_ready")
+            }
+        } finally {
+            sending.remove(pid)
+        }
     }
 
     /** Publish again after a failure: the director's agreement stands, so the Worker is simply asked again. */

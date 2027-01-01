@@ -19,6 +19,9 @@ import kotlin.math.roundToLong
 data class Progress(val episodeId: String, val positionMs: Long, val durationMs: Long, val finished: Boolean)
 
 /** What sync sends: rows changed here since the last upload, or everything (the anonymous merge). */
+/** What Clear this device takes of the listening, as counts. */
+data class ListeningCounts(val history: Int = 0, val queued: Int = 0, val followed: Int = 0)
+
 data class LocalChanges(val history: List<HistoryRow>, val follows: List<FollowRow>, val queue: QueueState?) {
     val isEmpty get() = history.isEmpty() && follows.isEmpty() && queue == null
 }
@@ -76,6 +79,16 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
     suspend fun save(episodeId: String, positionMs: Long, durationMs: Long) = write {
         val finished = durationMs > 0 && positionMs >= durationMs - FINISHED_WITHIN_MS
         putProgress(episodeId, if (finished) 0 else positionMs, durationMs, finished, deleted = false, at = now(), dirty = true)
+    }
+
+    /** What [clearListening] would take, as counts for the question. */
+    suspend fun listeningCounts(): ListeningCounts = read {
+        fun count(sql: String) = connection.prepare(sql).use { if (it.step()) it.getLong(0).toInt() else 0 }
+        ListeningCounts(
+            history = count("SELECT COUNT(*) FROM progress WHERE deleted = 0 AND $EPISODE"),
+            queued = readQueue()?.items?.size ?: 0,
+            followed = count("SELECT COUNT(*) FROM follows WHERE following = 1"),
+        )
     }
 
     /** Sign out with Clear (Decision 099): this device's history, queue and follows; the account keeps its copy. */
@@ -157,6 +170,17 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
 
     suspend fun finished(limit: Int = 100): List<Progress> = read {
         select("WHERE finished = 1 AND deleted = 0 AND $EPISODE ORDER BY updated_at DESC LIMIT $limit")
+    }
+
+    /** History: every episode played, half heard or finished, newest first. */
+    suspend fun history(limit: Int, offset: Int = 0): List<Progress> = read {
+        select("WHERE deleted = 0 AND $EPISODE ORDER BY updated_at DESC, episode_id LIMIT $limit OFFSET $offset")
+    }
+
+    suspend fun historyCount(): Int = read {
+        connection.prepare("SELECT COUNT(*) FROM progress WHERE deleted = 0 AND $EPISODE").use {
+            if (it.step()) it.getLong(0).toInt() else 0
+        }
     }
 
     /** The rows to upload: those changed here since the last upload, or every row when [all] (the merge). */

@@ -139,7 +139,9 @@ fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
         color = OnAir.colors.link,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.tvFocusMark().clickable(role = Role.Button, onClick = onClick).minimumInteractiveComponentSize(),
+        // A TV's focus ring needs air around the letters.
+        modifier = modifier.tvFocusMark().clickable(role = Role.Button, onClick = onClick).minimumInteractiveComponentSize()
+            .then(if (LocalIsTelevision.current) Modifier.padding(horizontal = Spacing.S2.dp) else Modifier),
     )
 }
 

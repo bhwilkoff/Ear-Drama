@@ -1,0 +1,924 @@
+{
+ "about": "PLAYS-DESIGN §2.14 rule 11 (bible B6): creditsOf(production, script). Each case builds its script, takes (a take with `cue` is a sound board performance on that line), chosen takes and performers; `class` is a class's production. Wanted values are written by hand.",
+ "cases": [
+  {
+   "name": "parts in the order they first speak, Sound last, a part no one recorded is absent",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [
+     {
+      "name": "Baker, George Melville",
+      "born": null,
+      "died": null
+     }
+    ],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {
+    "role:DEMEA": "Ada",
+    "role:SYRUS": "Ben",
+    "role:GETA": "Gil",
+    "sound": "Cy",
+    "directions": "Dee"
+   },
+   "takes": [
+    {
+     "id": "T-L1",
+     "line": "L1",
+     "bleed": false
+    },
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    },
+    {
+     "id": "T-L3",
+     "line": "L3",
+     "bleed": false
+    },
+    {
+     "id": "T-L4",
+     "line": "L4",
+     "bleed": false
+    },
+    {
+     "id": "T-L5",
+     "line": "L5",
+     "bleed": false
+    }
+   ],
+   "chosen": {
+    "L1": "T-L1",
+    "L2": "T-L2",
+    "L3": "T-L3",
+    "L4": "T-L4",
+    "L5": "T-L5"
+   },
+   "class": false,
+   "want": {
+    "title": "Adelphi",
+    "parts": [
+     [
+      "directions",
+      "Dee"
+     ],
+     [
+      "role:DEMEA",
+      "Ada"
+     ],
+     [
+      "role:SYRUS",
+      "Ben"
+     ]
+    ],
+    "sound": [
+     "Cy"
+    ],
+    "artist": "Dee, Ada, Ben, Cy",
+    "comment": "By George Melville Baker; Stage directions: Dee; DEMEA: Ada; SYRUS: Ben; Sound: Cy"
+   }
+  },
+  {
+   "name": "a sound board performance alone credits Sound",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [
+     {
+      "name": "Baker, George Melville",
+      "born": null,
+      "died": null
+     }
+    ],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {
+    "role:DEMEA": "Ada",
+    "role:SYRUS": "Ben",
+    "role:GETA": "Gil",
+    "sound": "Cy",
+    "directions": "Dee"
+   },
+   "takes": [
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    },
+    {
+     "id": "S-L3",
+     "line": "L3",
+     "cue": "slot-L3",
+     "bleed": false
+    }
+   ],
+   "chosen": {
+    "L2": "T-L2"
+   },
+   "class": false,
+   "want": {
+    "title": "Adelphi",
+    "parts": [
+     [
+      "role:DEMEA",
+      "Ada"
+     ]
+    ],
+    "sound": [
+     "Cy"
+    ],
+    "artist": "Ada, Cy",
+    "comment": "By George Melville Baker; DEMEA: Ada; Sound: Cy"
+   }
+  },
+  {
+   "name": "an attributed author, no one named",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [
+     {
+      "name": "Baker, George Melville",
+      "born": null,
+      "died": null,
+      "attributed": true
+     }
+    ],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {},
+   "takes": [
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    }
+   ],
+   "chosen": {
+    "L2": "T-L2"
+   },
+   "class": false,
+   "want": {
+    "title": "Adelphi",
+    "parts": [
+     [
+      "role:DEMEA",
+      ""
+     ]
+    ],
+    "sound": [],
+    "artist": "Attributed to George Melville Baker",
+    "comment": "Attributed to George Melville Baker"
+   }
+  },
+  {
+   "name": "a class's file carries the title and author only",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [
+     {
+      "name": "Baker, George Melville",
+      "born": null,
+      "died": null
+     }
+    ],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {
+    "role:DEMEA": "Ada",
+    "role:SYRUS": "Ben",
+    "role:GETA": "Gil",
+    "sound": "Cy",
+    "directions": "Dee"
+   },
+   "takes": [
+    {
+     "id": "T-L1",
+     "line": "L1",
+     "bleed": false
+    },
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    },
+    {
+     "id": "T-L3",
+     "line": "L3",
+     "bleed": false
+    },
+    {
+     "id": "T-L4",
+     "line": "L4",
+     "bleed": false
+    },
+    {
+     "id": "S-L3",
+     "line": "L3",
+     "cue": "slot-L3",
+     "bleed": false
+    }
+   ],
+   "chosen": {
+    "L1": "T-L1",
+    "L2": "T-L2",
+    "L3": "T-L3",
+    "L4": "T-L4"
+   },
+   "class": true,
+   "want": {
+    "title": "Adelphi",
+    "parts": [],
+    "sound": [],
+    "artist": "George Melville Baker",
+    "comment": "By George Melville Baker"
+   }
+  },
+  {
+   "name": "a take the bleed check flagged is not credited",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [
+     {
+      "name": "Baker, George Melville",
+      "born": null,
+      "died": null
+     }
+    ],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {
+    "role:DEMEA": "Ada",
+    "role:SYRUS": "Ben",
+    "role:GETA": "Gil",
+    "sound": "Cy",
+    "directions": "Dee"
+   },
+   "takes": [
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    },
+    {
+     "id": "T-L4",
+     "line": "L4",
+     "bleed": true
+    }
+   ],
+   "chosen": {
+    "L2": "T-L2",
+    "L4": "T-L4"
+   },
+   "class": false,
+   "want": {
+    "title": "Adelphi",
+    "parts": [
+     [
+      "role:DEMEA",
+      "Ada"
+     ]
+    ],
+    "sound": [],
+    "artist": "Ada",
+    "comment": "By George Melville Baker; DEMEA: Ada"
+   }
+  },
+  {
+   "name": "no author, one person in two parts is one artist",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {
+    "role:DEMEA": "Ada",
+    "role:SYRUS": "Ada"
+   },
+   "takes": [
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    },
+    {
+     "id": "T-L4",
+     "line": "L4",
+     "bleed": false
+    }
+   ],
+   "chosen": {
+    "L2": "T-L2",
+    "L4": "T-L4"
+   },
+   "class": false,
+   "want": {
+    "title": "Adelphi",
+    "parts": [
+     [
+      "role:DEMEA",
+      "Ada"
+     ],
+     [
+      "role:SYRUS",
+      "Ada"
+     ]
+    ],
+    "sound": [],
+    "artist": "Ada",
+    "comment": "DEMEA: Ada; SYRUS: Ada"
+   }
+  },
+  {
+   "name": "no author and no name leaves artist and comment empty",
+   "script": {
+    "id": "golden-credits",
+    "revision": "r1",
+    "kind": "stage",
+    "title": "Adelphi",
+    "authors": [],
+    "source": {
+     "name": "Fixture",
+     "url": "https://example.org"
+    },
+    "rights": {
+     "bucket": "script_source_cleared",
+     "evidence": []
+    },
+    "roles": [
+     {
+      "name": "DEMEA",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "SYRUS",
+      "lines": 1,
+      "words": 1
+     },
+     {
+      "name": "GETA",
+      "lines": 1,
+      "words": 1
+     }
+    ],
+    "sections": [],
+    "lines": [
+     {
+      "id": "L1",
+      "kind": "direction",
+      "source": "A room."
+     },
+     {
+      "id": "L2",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L3",
+      "kind": "sound",
+      "source": "SOUND: A DOOR"
+     },
+     {
+      "id": "L4",
+      "kind": "speech",
+      "role": "SYRUS",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L5",
+      "kind": "speech",
+      "role": "DEMEA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     },
+     {
+      "id": "L6",
+      "kind": "speech",
+      "role": "GETA",
+      "parts": [
+       {
+        "say": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "performers": {},
+   "takes": [
+    {
+     "id": "T-L2",
+     "line": "L2",
+     "bleed": false
+    }
+   ],
+   "chosen": {
+    "L2": "T-L2"
+   },
+   "class": false,
+   "want": {
+    "title": "Adelphi",
+    "parts": [
+     [
+      "role:DEMEA",
+      ""
+     ]
+    ],
+    "sound": [],
+    "artist": "",
+    "comment": ""
+   }
+  }
+ ]
+}

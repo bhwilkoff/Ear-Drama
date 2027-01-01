@@ -1,7 +1,5 @@
 # The tools themselves are stuck
 
-*Written by Claude, awaiting Ben's review.*
-
 Sometimes the problem is not your app at all: an account will not sign
 in, a build fails before anything runs, the device will not install it,
 or you started in a tool that cannot do what the work needs. The quiet

@@ -159,9 +159,21 @@ html.tv .btn { font-size: var(--tv-body); }
 
 /* The grammar of a show and the controls around it: nothing is drawn under the 24 px floor
    (tools/tv_audit_sizes.mjs). A name steps down through the same three sizes its data-step does. */
-html.tv .g-name, html.tv .g-head-name, html.tv .home-live-name { font-size: var(--tv-title); }
-html.tv .g-name[data-step="1"], html.tv .g-head-name[data-step="1"], html.tv .home-live-name[data-step="1"] { font-size: var(--tv-body-lg); }
-html.tv .g-name[data-step="2"], html.tv .g-head-name[data-step="2"], html.tv .home-live-name[data-step="2"] { font-size: var(--tv-body); }
+html.tv .g-name { font-size: var(--tv-title); }
+html.tv .g-name[data-step="1"] { font-size: var(--tv-body-lg); }
+html.tv .g-name[data-step="2"] { font-size: var(--tv-body); }
+/* What a page or the lead card is about is the largest thing on it (§4.3): it was the size of the lines under it. */
+html.tv .g-head-name { font-size: var(--tv-hero); }
+html.tv .g-head-name[data-step="1"], html.tv .home-live-name { font-size: var(--tv-title-lg); }
+html.tv .g-head-name[data-step="2"], html.tv .home-live-name[data-step] { font-size: var(--tv-title); }
+html.tv .picks .g-head-name { font-size: var(--tv-title-lg); }
+html.tv .pl-scard-title,
+html.tv .g-count { font-size: var(--tv-body-lg); }
+/* A card holds its longest word, and a date its plate, at these sizes. */
+html.tv .g-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 24px; }
+html.tv .g-link > .g-date { width: 88px; height: 72px; }
+html.tv .g-browse.has-field { grid-template-columns: 600px minmax(0, 1fr); }
+html.tv .g-field { grid-template-columns: 150px repeat(var(--n), minmax(0, 1fr)); }
 html.tv .g-date-small,
 html.tv .g-now,
 html.tv .segmented button,
@@ -195,6 +207,30 @@ html.tv .rail {
 html.tv .g-link {
   padding: 16px 12px;
 }
+
+/* That night on a TV is one shelf of cards, the hour first (WEB-DESIGN §6.4f). */
+html.tv .night-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 400px;
+  justify-content: start;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 16px;
+  margin-left: -16px; margin-right: -16px;
+  scrollbar-width: none;
+}
+html.tv .night-list .ep-row {
+  flex-wrap: wrap;
+  align-content: space-between; /* the length and Play stand on one line along the shelf */
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+html.tv .night-list .g-link { flex: 1 1 100%; flex-direction: column; align-items: flex-start; }
+html.tv .night-list .g-date { width: auto; height: auto; min-width: 112px; padding: 8px 12px; }
+html.tv .night-list .g-len { display: inline-flex; align-items: center; min-height: 56px; margin: 0 auto 0 12px; }
 
 html.tv .btn,
 html.tv .icon-btn { min-height: 56px; }
@@ -236,6 +272,8 @@ html.tv dialog.tv-exit {
   background: var(--tv-bg);
   color: var(--tv-text);
   border: 0;
+  /* styles.css zeroes every margin; `auto` gives a modal dialog back its centering. */
+  margin: auto;
   padding: 48px 64px;
   text-align: center;
 }
@@ -259,3 +297,15 @@ html.tv .listen-now .script-line { max-width: none; margin-top: 12px; }
 html.tv .listen-now .line-text, html.tv .listen-now .line-role { font-size: var(--tv-body-lg); }
 html.tv .listen-now .line-role { color: var(--hue, var(--tv-text-muted)); font-weight: var(--type-body-strong-weight); }
 html.tv .listen-now .panel-near .line-text { color: var(--tv-text-muted); }
+
+/* Captions (WEB-DESIGN §4.5a): two lines under the picture, ten-foot size; the options row shares its width. */
+html.tv .np-options > * { flex: 1 1 0; }
+html.tv .np-cc { align-self: stretch; margin: var(--space-3) 0 0; text-align: center; font-size: 34px; line-height: 1.35; }
+html.tv .np-cc p { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html.tv .np-cc-next { opacity: 0.6; }
+html.tv .np-captions[aria-pressed="true"] { background: var(--color-surface-alt); }
+html.tv .tl-line { padding: var(--space-3) var(--space-4); }
+/* With captions on the picture gives up its height, so the two lines and the controls share one screen. */
+html.tv .np-inner.has-cc .np-window { width: 16vh; }
+/* And the lines hold at the top of the panel when the remote walks down to the options. */
+html.tv .np-cc:not([hidden]) { position: sticky; top: 0; z-index: 2; background: var(--color-background); padding: var(--space-2) 0; }

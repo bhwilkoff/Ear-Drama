@@ -48,7 +48,9 @@ nonisolated enum FinishedDramas {
         }
         guard let meta = try? JSONDecoder().decode(Meta.self, from: metadata) else { return [] }
         return (meta.files ?? []).map(\.name)
-            .filter { $0.range(of: #"^\d{4}-.+\.(wav|flac)$"#, options: .regularExpression) != nil }
+            // A performed cue's file (`0042-sound-1a2b.wav`) is no line's voice.
+            .filter { $0.range(of: #"^\d{4}-.+\.(wav|flac)$"#, options: .regularExpression) != nil
+                && $0.range(of: #"^\d{4}-sound-[a-z0-9]{1,8}\."#, options: .regularExpression) == nil }
             .sorted()
             .compactMap { name in
                 var c = URLComponents(string: "https://archive.org/download/\(identifier)/")

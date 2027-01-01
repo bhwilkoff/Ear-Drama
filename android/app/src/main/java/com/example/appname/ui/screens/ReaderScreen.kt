@@ -1,5 +1,15 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import com.example.appname.plays.CraftWords
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -102,6 +112,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.geometry.Size
@@ -213,6 +226,7 @@ import com.example.appname.ui.EmptyAction
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.ScriptPrintMenu
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.rememberHaptics
@@ -358,6 +372,8 @@ private class Blk(
     val inserts: List<MarkInsert> = emptyList(),
     /** A heading set before its line: it draws none of the line's words (B29). */
     val lead: Boolean = false,
+    /** Where [text] leaves room for the microphone glyph before a distance or radio cue (PLAYS-DESIGN §2.7). */
+    val mics: List<Int> = emptyList(),
 ) {
     /** The line's words that block range [bs, be) covers, or null when it covers none (a name, a printed bracket, a glyph). */
     fun lineRange(bs: Int, be: Int): IntRange? {
@@ -641,6 +657,8 @@ private fun buildBlocks(
                         val said = ArrayList<IntRange>()
                         val offsets = ArrayList<Int>()
                         val mapper = mapperFor(line)
+                        val cued = ScriptReading.micPieces(line)
+                        val mics = ArrayList<Int>()
                         var tail: IntRange? = null
                         var hasTail = false
                         val text = buildAnnotatedString {
@@ -666,6 +684,10 @@ private fun buildBlocks(
                                         val whole = rw.runs.filter { it.piece == run.piece && !it.said }.joinToString("") { it.text }
                                         val opens = (n == 0 || rw.runs[n - 1].piece != run.piece) && !ASIDE_OPEN.containsMatchIn(whole)
                                         val closes = (n == rw.runs.size - 1 || rw.runs[n + 1].piece != run.piece) && !ASIDE_CLOSE.containsMatchIn(whole)
+                                        if (run.piece in cued && (n == 0 || rw.runs[n - 1].piece != run.piece)) {
+                                            mics += length
+                                            append("\u2007\u2007")
+                                        }
                                         if (opens) append('(')
                                         mapper.run(this, run.text, run.at) { piece -> direction(piece, italic = run.kind != ScriptReading.RunKind.Plain) }
                                         if (closes) append(')')
@@ -677,7 +699,7 @@ private fun buildBlocks(
                             Blk(
                                 i, text, said, style(), gap, Kind.Text, role = sp.role, hue = hue, xOffEm = base, speech = speechCount,
                                 speechStart = first, name = if (first && beside) nameStyled else null, rowOffsets = if (layout.verse) offsets else emptyList(),
-                                map = mapper.segs, inserts = mapper.inserts,
+                                map = mapper.segs, inserts = mapper.inserts, mics = mics,
                             ),
                         )
                         if (hasTail) lastTail = out.size - 1 to tail
@@ -729,6 +751,11 @@ private class ReaderFlow(
     val gutter: Boolean,
     /** Each script line's id, by index: what a block's owner names, for marks. */
     val ids: List<String>,
+    /** What rides outside the text column: the rule's inset and, with numbers, their margin. */
+    val inset: Int,
+    val firstNumber: Int,
+    /** Each line's first block that carries its own words, for its margin number. */
+    val numberAt: Set<Int>,
 )
 
 private data class FlowSpec(
@@ -745,7 +772,12 @@ private data class FlowSpec(
     val studioRole: String? = null,
     /** Where the page leaves room for a mark's glyph: a different set is a different layout. */
     val points: List<PointKey> = emptyList(),
+    /** The margin's room for line numbers (inside [insetPx]) and the first line's number; 0 draws none. */
+    val numberPx: Int = 0,
+    val firstNumber: Int = 0,
 )
+
+private const val NUMBER_EM = 2.6f
 
 private fun textWidth(flow: ReaderFlow, b: Blk): Int = (flow.contentPx - (b.xOffEm * flow.bodyPx).toInt()).coerceAtLeast(1)
 
@@ -766,7 +798,9 @@ private suspend fun computeFlow(
     blocks.forEachIndexed { b, blk -> if (firstBlock[blk.owner] < 0) firstBlock[blk.owner] = b }
     var last = 0
     for (i in firstBlock.indices) if (firstBlock[i] < 0) firstBlock[i] = last else last = firstBlock[i]
-    val flow0 = ReaderFlow(blocks, null, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids)
+    val numberAt = if (spec.numberPx == 0) emptySet() else blocks.indices.filter { blocks[it].kind != Kind.Heading && blocks[it].kind != Kind.Front }
+        .groupBy { blocks[it].owner }.values.map { it.first() }.toSet()
+    val flow0 = ReaderFlow(blocks, null, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids, spec.insetPx, spec.firstNumber, numberAt)
     if (!spec.prefs.pages) return@withContext flow0
     val measured = blocks.map { b ->
         ensureActive()
@@ -779,7 +813,7 @@ private suspend fun computeFlow(
         )
     }
     val paged = ReaderPagination.paginate(measured, script.lines.size, spec.pageHeightPx.toFloat())
-    ReaderFlow(blocks, paged, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids)
+    ReaderFlow(blocks, paged, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids, spec.insetPx, spec.firstNumber, numberAt)
 }
 
 // MARK: Drawing one block, whole or a page's slice of it
@@ -809,6 +843,7 @@ private class Ink(
     val dark: Boolean,
     val note: androidx.compose.ui.graphics.painter.Painter,
     val wave: androidx.compose.ui.graphics.painter.Painter,
+    val mic: androidx.compose.ui.graphics.painter.Painter,
 )
 
 /** How the studio outlines the current line (§2.9 rule 2): ink, dashed record red while its cue plays, solid while the microphone is open. */
@@ -1160,6 +1195,12 @@ private fun DrawScope.drawHandles(geos: List<SegGeo>, sel: Sel, color: Color, r:
     }
 }
 
+/** A line's number in the margin, on the baseline of its first row: muted, and no part of the words, marks, or search. */
+private fun DrawScope.drawNumber(ink: Ink, number: Int, first: androidx.compose.ui.text.TextLayoutResult, top: Float) {
+    val label = ink.measurer.measure(number.toString(), TextStyle(fontSize = (CAPTION_EM * ink.bodyPx).toSp(), color = ink.muted))
+    drawText(label, topLeft = Offset(0f, top + first.getLineBaseline(0) - label.firstBaseline))
+}
+
 private fun DrawScope.drawSlice(
     m: Measured,
     blk: Blk,
@@ -1247,6 +1288,14 @@ private fun DrawScope.drawSlice(
             }
         }
         drawText(layout, topLeft = Offset(x0, shift))
+        for (at in blk.mics) {
+            if (at + 1 >= layout.layoutInput.text.length) continue
+            val box = layout.getBoundingBox(at)
+            val g = ink.bodyPx * 0.75f
+            translate(x0 + box.left, shift + (box.top + box.bottom) / 2 - g / 2) {
+                with(ink.mic) { draw(Size(g, g), colorFilter = ColorFilter.tint(ink.muted)) }
+            }
+        }
         if (wordRange != null) {
             for (bx in boxesOf(layout, wordRange, from)) {
                 drawRect(
@@ -1309,7 +1358,9 @@ private fun DrawScope.drawSlice(
             for (l in first..lastLine) {
                 if (l < from) continue
                 val left = if (l == first) layout.getBoundingBox(cue.first).left else layout.getLineLeft(l)
-                val right = if (l == lastLine) layout.getBoundingBox(cue.last).right else layout.getLineRight(l)
+                // Never under the space that ends a wrapped line.
+                val end = minOf(cue.last, layout.getLineEnd(l, visibleEnd = true) - 1)
+                val right = layout.getBoundingBox(end.coerceAtLeast(cue.first)).right
                 drawRect(
                     blk.cueHue ?: tone,
                     Offset(x0 + left, shift + layout.getLineBaseline(l) + ink.bodyPx * 0.14f),
@@ -1430,11 +1481,25 @@ private fun PageView(
                 drawText(it, topLeft = Offset(x, (headPx - it.size.height) / 2))
             }
             translate(top = headPx) {
+                // The studio's current line: its tint and its outline are one box (PLAYS-DESIGN §2.9 rule 2).
+                val current = studio?.current?.let { at -> segs.filter { flow.blocks[it.block].let { b -> b.owner == at && studio.mineBlk(b) } } }.orEmpty()
+                val boxMargin = 6.dp.toPx()
+                val boxAt = Offset(2.dp.toPx(), (current.firstOrNull()?.top ?: 0f) - ink.pad - boxMargin)
+                val boxSize = Size(size.width - 4.dp.toPx(), (current.lastOrNull()?.bottom ?: 0f) + ink.pad + boxMargin - boxAt.y)
+                val boxTinted = current.map { flow.blocks[it.block] }.firstOrNull { mine.has(it) && it.kind != Kind.Heading }
+                if (boxTinted != null) {
+                    val tone = boxTinted.hue ?: ink.accent
+                    val box = Path().apply { addRoundRect(RoundRect(Rect(boxAt, boxSize), CornerRadius(8.dp.toPx()))) }
+                    clipPath(box) {
+                        drawRect(tone.copy(alpha = 0.09f), boxAt, boxSize)
+                        drawRect(tone, boxAt, Size(boxAt.x + ink.ruleWidth, boxSize.height))
+                    }
+                }
                 segs.forEachIndexed { s, seg ->
                     val b = flow.blocks[seg.block]
                     drawSlice(
                         layouts[s], b, seg.from, seg.top, seg.bottom, ink,
-                        tint = mine.has(b) && b.kind != Kind.Heading,
+                        tint = mine.has(b) && b.kind != Kind.Heading && seg !in current,
                         hidden = hideable(b, mine, hiding, peeked), flash = b.owner == flash,
                         underline = mine.role != null && b.cueRole == mine.role,
                         lit = mine.lit == b.owner && b.kind != Kind.Heading,
@@ -1443,23 +1508,18 @@ private fun PageView(
                         last = seg.to >= layouts[s].text.lineCount,
                         marks = MarkLayer(if (ui.model.show) ui.model.byLine[flow.ids[b.owner]].orEmpty() else emptyList(), selRange(sel, seg.block, b.text.length), selTint),
                     )
+                    if (seg.from == 0 && seg.block in flow.numberAt) drawNumber(ink, flow.firstNumber + b.owner, layouts[s].text, seg.top)
                 }
-                if (studio?.current != null) {
-                    val current = segs.filter { flow.blocks[it.block].let { b -> b.owner == studio.current && studio.mineBlk(b) } }
-                    if (current.isNotEmpty()) {
-                        val margin = 6.dp.toPx()
-                        val top = current.first().top - ink.pad - margin
-                        val bottom = current.last().bottom + ink.pad + margin
-                        val stroke = when (studio.outline) {
-                            StudioOutline.Ink -> Stroke(1.5.dp.toPx())
-                            StudioOutline.Armed -> Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
-                            StudioOutline.Recording -> Stroke(2.5.dp.toPx())
-                        }
-                        drawRoundRect(
-                            if (studio.outline == StudioOutline.Ink) studio.ink else studio.record,
-                            Offset(2.dp.toPx(), top), Size(size.width - 4.dp.toPx(), bottom - top), CornerRadius(8.dp.toPx()), style = stroke,
-                        )
+                if (studio != null && current.isNotEmpty()) {
+                    val stroke = when (studio.outline) {
+                        StudioOutline.Ink -> Stroke(1.5.dp.toPx())
+                        StudioOutline.Armed -> Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+                        StudioOutline.Recording -> Stroke(2.5.dp.toPx())
                     }
+                    drawRoundRect(
+                        if (studio.outline == StudioOutline.Ink) studio.ink else studio.record,
+                        boxAt, boxSize, CornerRadius(8.dp.toPx()), style = stroke,
+                    )
                 }
             }
             if (sel != null) drawHandles(geos, sel, handleColor, handleR, 2.dp.toPx())
@@ -1543,15 +1603,16 @@ private fun PageView(
 private fun rememberInk(pal: Palette, flow: ReaderFlow): Ink {
     val density = LocalDensity.current
     val glyph = rememberVectorPainter(Icons.AutoMirrored.Filled.VolumeUp)
+    val mic = rememberVectorPainter(Icons.Filled.Mic)
     val warn = rememberVectorPainter(Icons.Filled.Warning)
     val measurer = rememberTextMeasurer()
     val note = rememberVectorPainter(Icons.AutoMirrored.Filled.StickyNote2)
     val wave = rememberVectorPainter(Icons.Filled.GraphicEq)
     val dark = OnAir.colors.dark
-    return remember(pal, flow, glyph, warn, measurer, note, wave, dark) {
+    return remember(pal, flow, glyph, mic, warn, measurer, note, wave, dark) {
         Ink(
-            pal.accent, pal.block, pal.muted, with(density) { 3.dp.toPx() }, flow.bodyPx * LINE_GAP_EM / 3, with(density) { RuleInset.toPx() },
-            flow.bodyPx, glyph, warn, measurer, with(density) { 44.dp.toPx() }, pal.text, dark, note, wave,
+            pal.accent, pal.block, pal.muted, with(density) { 3.dp.toPx() }, flow.bodyPx * LINE_GAP_EM / 3, flow.inset.toFloat(),
+            flow.bodyPx, glyph, warn, measurer, with(density) { 44.dp.toPx() }, pal.text, dark, note, wave, mic,
         )
     }
 }
@@ -1605,6 +1666,7 @@ private fun ScrollBlock(
             heard = heard?.takeIf { it.line == blk.owner },
             marks = MarkLayer(if (ui.model.show) ui.model.byLine[flow.ids[blk.owner]].orEmpty() else emptyList(), selRange(sel, index, blk.text.length), selTint),
         )
+        if (index in flow.numberAt) drawNumber(ink, flow.firstNumber + blk.owner, m.text, 0f)
         if (sel != null) drawHandles(geos, sel, handleColor, handleR, 2.dp.toPx())
     }
     open?.let { (mk, r) ->
@@ -1697,6 +1759,10 @@ internal fun ReaderBody(
     }
     LaunchedEffect(marksModel) { marksModel.load() }
     var composing by remember { mutableStateOf<Composing?>(null) }
+    // Words (PLAYS-DESIGN §2.7 rule 11): the craft words this script uses, and the one whose meaning is showing.
+    val craft = remember { runCatching { CraftWords.decode(context.assets.open(CraftWords.ASSET).use { it.readBytes().decodeToString() }) }.getOrNull() }
+    val usedWords = remember(script, craft) { craft?.wordsIn(script.kind, script.lines).orEmpty() }
+    var meaning by remember { mutableStateOf<CraftWords.Word?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     var pickingVoice by remember { mutableStateOf<PartID?>(null) }
     var pageLabel by remember { mutableStateOf("") }
@@ -1982,15 +2048,22 @@ internal fun ReaderBody(
         onBack()
     }
 
+    fun selectedText(sel: Sel): String = sel.pieces.joinToString(" ") { pc ->
+        script.lines.firstOrNull { it.id == pc.line }?.let { ScriptReading.lineText(it) }?.substring(pc.start, pc.end).orEmpty()
+    }
+    val selectedWord = ui.sel?.takeIf { !ui.dragging }?.let { CraftWords.wordFor(usedWords, selectedText(it)) }
+
     SelectionToolbar(
         active = ui.sel != null && !ui.dragging && sheet.isEmpty() && composing == null,
         rect = ui.rect,
+        meaning = selectedWord != null,
         onAction = { a ->
-            if (a == "copy") {
+            if (a == "meaning") {
+                meaning = selectedWord
+                ui.sel = null
+            } else if (a == "copy") {
                 ui.sel?.let { sel ->
-                    val text = sel.pieces.joinToString(" ") { pc ->
-                        script.lines.firstOrNull { it.id == pc.line }?.let { ScriptReading.lineText(it) }?.substring(pc.start, pc.end).orEmpty()
-                    }
+                    val text = selectedText(sel)
                     scope.launch { clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText(null, text.replace("_", "")))) }
                 }
                 ui.sel = null
@@ -2215,9 +2288,13 @@ internal fun ReaderBody(
             val headPx = with(density) { PageHead.toPx() }
             val footPx = if (studio != null) with(density) { StudioFoot.toPx() } else 0f
             val colPx = (((constraints.maxWidth - 2 * marginPx - (per - 1) * gapPx) / per).coerceAtMost(36 * bodyPx)).toInt().coerceAtLeast(1)
+            // A reading shows the numbers always, so the leader can say one (§2.7 rule 11a).
+            val numbered = shownPrefs.numbers || room != null
+            val numberPx = if (numbered) (bodyPx * NUMBER_EM).toInt() else 0
+            val firstNumber = script.wholeScript.lines.indexOfFirst { it.id == script.lines.firstOrNull()?.id }.coerceAtLeast(0) + 1
             val spec = FlowSpec(
                 script.id, colPx, (constraints.maxHeight - headPx - vertical - footPx).toInt().coerceAtLeast(1), density.density, density.fontScale,
-                shownPrefs, dark, per, with(density) { RuleInset.toPx() }.toInt(), studio?.part?.roleName, marksModel.points,
+                shownPrefs, dark, per, with(density) { RuleInset.toPx() }.toInt() + numberPx, studio?.part?.roleName, marksModel.points, numberPx, firstNumber,
             )
             val ready = marksModel.ready
             val flow by produceState<ReaderFlow?>(null, spec, pal, ready) { if (ready) value = computeFlow(script, spec, pal, resolver, density) }
@@ -2279,13 +2356,23 @@ internal fun ReaderBody(
                 navigationIcon = { IconButton(onClick = { stopAlong(); onBack() }) { Icon(Icons.Filled.Close, contentDescription = "Close") } },
                 actions = {
                     val voices = castHandle != null && room == null
+                    // Beside the pane there is no bar under the script, so Hide my lines is up here (PLAYS-DESIGN §2.9 rule 7a).
+                    if (studio != null && paneMode && !tabletop && part != null) {
+                        IconToggleButton(checked = hiding, onCheckedChange = { hiding = it; peeked = null; haptics(Haptic.Selection) }) {
+                            Icon(if (hiding) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Hide my lines")
+                        }
+                    }
                     if (wide) {
                         if (voices) IconButton(onClick = { sheet = "voices" }) { Icon(Icons.Filled.RecordVoiceOver, contentDescription = "Voices") }
                         IconButton(onClick = { sheet = "marks" }) { Icon(Icons.Filled.Bookmark, contentDescription = "Marks") }
                     }
                     IconButton(onClick = { sheet = "contents" }) { Icon(Icons.AutoMirrored.Filled.Toc, contentDescription = "Contents") }
                     if (wide) IconButton(onClick = { sheet = "search" }) { Icon(Icons.Filled.Search, contentDescription = "Search") }
-                    IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                    // Print is reached through Text; its menu opens under that button, not in the screen's corner.
+                    Box {
+                        IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                        ScriptPrintMenu(script, studioTarget?.part, expanded = sheet == "print", onDismiss = { sheet = "" })
+                    }
                     if (!wide) {
                         Box {
                             IconButton(onClick = { barMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
@@ -2353,13 +2440,22 @@ internal fun ReaderBody(
                         AnimatedPane {
                             Column(Modifier.fillMaxSize()) {
                                 Box(Modifier.weight(1f)) { stage() }
-                                Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.navigationBarsPadding()) { if (alongActive) transport() else bar() } }
+                                if (!tabletop && !alongActive) {
+                                    // The page count alone, on the page's own ground: the pane heads with the part (rule 7a).
+                                    Text(
+                                        pageLabel,
+                                        Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = Spacing.S1.dp),
+                                        style = MaterialTheme.typography.bodySmall, color = mutedInk, textAlign = TextAlign.Center,
+                                    )
+                                } else {
+                                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.navigationBarsPadding()) { if (alongActive) transport() else bar() } }
+                                }
                             }
                         }
                     },
                     supportingPane = {
                         AnimatedPane(Modifier.preferredWidth(StudioPaneWidth)) {
-                            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxSize()) { panel(true) }
+                            StudioColumn(divided = !tabletop) { panel(true) }
                         }
                     },
                 )
@@ -2374,6 +2470,16 @@ internal fun ReaderBody(
             studio, castHandle, muted, onPickVoice = pickVoice, onFollow = { follow(it) },
         )
     }
+    meaning?.let { word ->
+        craft?.let {
+            AlertDialog(
+                onDismissRequest = { meaning = null },
+                confirmButton = { TextButton(onClick = { meaning = null }) { Text("Done") } },
+                title = { Text(word.term) },
+                text = { WordMeaning(word, it, Modifier.verticalScroll(rememberScrollState())) },
+            )
+        }
+    }
     when (sheet) {
         "voices" -> castHandle?.let { h -> VoicesSheet(h, script, onPick = { pickingVoice = it }, onDismiss = { sheet = "" }) }
         "marks" -> NotebookSheet(
@@ -2385,12 +2491,14 @@ internal fun ReaderBody(
             onDelete = { m -> ui.onDelete(m) },
             onDismiss = { sheet = "" },
         )
-        "contents" -> ContentsSheet(script, posIndex, onGo = { sheet = ""; goTo(it, outline = false) }, onDismiss = { sheet = "" })
+        "contents" -> ContentsSheet(script, posIndex, craft, usedWords, onGo = { sheet = ""; goTo(it, outline = false) }, onDismiss = { sheet = "" })
         "search" -> SearchSheet(script, onGo = { sheet = ""; goTo(it, outline = true) }, onDismiss = { sheet = "" })
         "text" -> TextSheet(
             prefs, onPrefs = { prefs = it; store.savePrefs(it) },
             volumeKeys = volumeKeys, onVolumeKeys = { volumeKeys = it; store.volumeKeys = it },
             pagesOnly = studio != null,
+            inRoom = room != null,
+            onPrint = { sheet = "print" },
             onDismiss = { sheet = "" },
         )
     }
@@ -2642,7 +2750,9 @@ private fun ScrollStage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ContentsSheet(script: PlayScript, posIndex: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun ContentsSheet(
+    script: PlayScript, posIndex: Int, craft: CraftWords?, words: List<CraftWords.Word>, onGo: (Int) -> Unit, onDismiss: () -> Unit,
+) {
     val toc = remember(script) { ScriptReading.contentsOf(script) }
     val place = remember(script, posIndex) { ScriptReading.placeOf(script, posIndex) }
     val here = place.scene?.index ?: place.act?.index
@@ -2651,16 +2761,21 @@ private fun ContentsSheet(script: PlayScript, posIndex: Int, onGo: (Int) -> Unit
             "Contents", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp).semantics { heading() },
         )
-        if (toc.isEmpty()) {
+        val none: @Composable () -> Unit = {
             Text(
                 "This script prints no acts or scenes.", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(Spacing.S4.dp),
             )
+        }
+        if (toc.isEmpty() && words.isEmpty()) {
+            none()
             return@ModalBottomSheet
         }
         val rows = remember(toc) { toc.flatMap { t -> listOf(t.section to false) + t.scenes.map { it to true } } }
         val start = rows.indexOfFirst { it.first.index == here }.coerceAtLeast(0)
+        var open by rememberSaveable { mutableStateOf("") }
         LazyColumn(state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))) {
+            if (toc.isEmpty()) item(key = "none") { none() }
             items(rows.size, key = { rows[it].first.index.toString() + ":" + it }) { r ->
                 val (section, scene) = rows[r]
                 val current = section.index == here
@@ -2679,7 +2794,47 @@ private fun ContentsSheet(script: PlayScript, posIndex: Int, onGo: (Int) -> Unit
                     if (current) Icon(Icons.Filled.Check, contentDescription = null)
                 }
             }
+            // Words (PLAYS-DESIGN §2.7 rule 11): only what this script uses; no section when it uses none.
+            if (craft != null && words.isNotEmpty()) {
+                item(key = "words") {
+                    Text(
+                        "Words", style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = Spacing.S4.dp).padding(top = Spacing.S4.dp, bottom = Spacing.S1.dp).semantics { heading() },
+                    )
+                }
+                items(words.size, key = { "word:" + words[it].id }) { w ->
+                    val word = words[w]
+                    val expanded = open == word.id
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .clickable(role = Role.Button) { open = if (expanded) "" else word.id }
+                                .padding(horizontal = Spacing.S4.dp)
+                                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(word.term, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
+                        }
+                        if (expanded) WordMeaning(word, craft, Modifier.padding(horizontal = Spacing.S4.dp))
+                    }
+                }
+            }
         }
+    }
+}
+
+/** A word's meaning, quoted, with the book and the page it is printed on. */
+@Composable
+private fun WordMeaning(word: CraftWords.Word, craft: CraftWords, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+        Text(word.text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            craft.citation(word),
+            Modifier.clickable(role = Role.Button) { uri.openUri(word.image) }.heightIn(min = 48.dp),
+            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = OnAir.colors.link,
+        )
     }
 }
 
@@ -2753,6 +2908,9 @@ private fun TextSheet(
     volumeKeys: Boolean,
     onVolumeKeys: (Boolean) -> Unit,
     pagesOnly: Boolean,
+    /** In a reading the numbers show for everyone. */
+    inRoom: Boolean,
+    onPrint: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -2789,6 +2947,11 @@ private fun TextSheet(
                 Text("Volume keys turn pages", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = volumeKeys, onCheckedChange = onVolumeKeys)
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Line numbers", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = prefs.numbers || inRoom, enabled = !inRoom, onCheckedChange = { onPrefs(prefs.copy(numbers = it)) })
+            }
+            TextButton(onClick = onPrint) { Text("Print") }
             Spacer(Modifier.height(Spacing.S4.dp))
         }
     }

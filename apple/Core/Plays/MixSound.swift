@@ -50,9 +50,11 @@ nonisolated struct SoundCue: Codable, Equatable, Sendable {
     var fadeOutMs: Double
     var loop: Bool
     var duckDb: Double?
+    /// A bed heard alone this long before its line (PLAYS-DESIGN §4.2); nil is Off and is never written.
+    var establishMs: Double?
 
     init(id: String, src: SoundSource, at: String, until: String? = nil, startMs: Double = 0, gainDb: Double = 0,
-         fadeInMs: Double = 0, fadeOutMs: Double = 0, loop: Bool = false, duckDb: Double? = nil) {
+         fadeInMs: Double = 0, fadeOutMs: Double = 0, loop: Bool = false, duckDb: Double? = nil, establishMs: Double? = nil) {
         self.id = id
         self.src = src
         self.at = at
@@ -63,9 +65,10 @@ nonisolated struct SoundCue: Codable, Equatable, Sendable {
         self.fadeOutMs = fadeOutMs
         self.loop = loop
         self.duckDb = duckDb
+        self.establishMs = establishMs
     }
 
-    private enum Keys: String, CodingKey { case id, src, at, until, startMs, gainDb, fadeInMs, fadeOutMs, loop, duckDb }
+    private enum Keys: String, CodingKey { case id, src, at, until, startMs, gainDb, fadeInMs, fadeOutMs, loop, duckDb, establishMs }
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -79,6 +82,7 @@ nonisolated struct SoundCue: Codable, Equatable, Sendable {
         fadeOutMs = (try? c.decodeIfPresent(Double.self, forKey: .fadeOutMs)) ?? 0
         loop = (try? c.decodeIfPresent(Bool.self, forKey: .loop)) ?? false
         duckDb = try? c.decodeIfPresent(Double.self, forKey: .duckDb)
+        establishMs = try? c.decodeIfPresent(Double.self, forKey: .establishMs)
     }
 }
 

@@ -26,7 +26,7 @@ enum ReadScreenText {
 
     /// "Read open parts" (a leader message): a speech line nobody holds is the device voice's to read.
     static func isOpen(_ snap: ReadSnapshot) -> Bool {
-        guard let r = snap.readsNow else { return false }
+        guard let r = snap.readsNow, r.everyone != true else { return false }
         return snap.kind == "class" ? r.seat == nil : r.holder == nil
     }
 }
@@ -39,7 +39,7 @@ enum RoomText {
         if let n = ReadCore.nextLine(next) { return n }
         if snap.mode == "record", let who = ReadCore.readerName(snap, snap.readsNow) { return "\(who) is reading" }
         guard let r = snap.readsNow else { return "" }
-        let held = snap.kind == "class" ? r.seat != nil : r.holder != nil
+        let held = r.everyone == true || (snap.kind == "class" ? r.seat != nil : r.holder != nil)
         let name = ReadCore.readerName(snap, r)
         return [PartID(rawValue: r.part).title, name, held ? nil : "Open"].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
@@ -174,6 +174,7 @@ struct ReadScreenBody: View {
     @State private var klass: String?
     #if os(iOS) || os(macOS) || os(tvOS)
     @State private var voice = ScreenSpeaker()
+    @State private var pads = ScreenPads()
     #endif
 
     private var scriptKey: String {
@@ -187,8 +188,11 @@ struct ReadScreenBody: View {
             .task(id: session.snapshot?.classID) { klass = await RoomShare.classCode(session.snapshot) }
             #if os(iOS) || os(macOS) || os(tvOS)
             .keepsScreenAwake(session.snapshot != nil)
-            .onChange(of: session.snapshot) { _, snap in voice.follow(snap, script: script) }
-            .onDisappear { voice.stop(); session.leave() }
+            .onChange(of: session.snapshot, initial: true) { _, snap in
+                voice.follow(snap, script: script)
+                if snap != nil { pads.follow(snap) }
+            }
+            .onDisappear { voice.stop(); pads.stop(); session.leave() }
             #else
             .onDisappear { session.leave() }
             #endif

@@ -1,4 +1,3 @@
-#if os(iOS) || os(macOS)
 import AVFoundation
 import Foundation
 
@@ -167,4 +166,3 @@ nonisolated enum MixRenderer {
         return audio.samples
     }
 }
-#endif

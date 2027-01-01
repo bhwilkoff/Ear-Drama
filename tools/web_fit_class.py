@@ -10,8 +10,9 @@ is under 13, and a pickup that hands this device one take, once, as the real rel
 again). The catalog reads are live; the play is picked from the bundled castable scripts, never named.
 
 What it presses and asserts, per width and theme:
-  Record     signed out, Classes is drawn above the plays and Make a class opens the sign-in sheet with
-             "Classes need an account."; signed in, the class door is still above the plays.
+  Record     signed out, no Classes heading is drawn and Make a class in the head opens the sign-in sheet
+             with "Classes need an account."; signed in, a taught class is above Today's Scene and the
+             head's Make a class makes one in a dialog.
   the page   the order is the share card, Now, the plays, Review, Seats, Class; Mode offers Record; each play
              is a card with Cast and Open; the play with every line in leads with Listen through.
   a take     the take that arrives is listed with Play; after a RELOAD it still plays, from this browser's
@@ -78,7 +79,7 @@ STUB = r"""(() => {
     you: { id: me.id, role: me.role, seat: null, name: null, leads: me.id === room.leader, owner: me.id === room.owner, receives: me.id === room.leader, parts: [] },
     next_mine: null, reads_now: { part: room.cast[0].part, seat: null, holder: null, members: [] },
     members: room.members.map((m) => ({ id: m.id, role: m.role, seat: null, name: null, live: true })), receiver: room.leader, present: room.members.length,
-    claims: {}, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label })), assignments: [], done: [], server_time: Date.now() });
+    claims: {}, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label })), assignments: [], done: [], read_at: Date.now() - 760000, server_time: Date.now() });
   const session = { user_id: 'teacher', provider: 'google', access_token: 'A', access_expires_at: Date.now() + 3600e3, refresh_token: 'R', refresh_expires_at: Date.now() + 30 * 864e5 };
   /** P1 as the Worker shows it: the take that passed through is listed once it has. */
   const p1 = () => {
@@ -114,6 +115,9 @@ STUB = r"""(() => {
     }
     if (p === '/v1/plays/consent') return json({ version: 'v1', text: '', uploads: true, publishes: false });
     if (p === '/v1/plays/classes' && method === 'GET') return json({ teaching: [F.klass, F.young].map((c) => ({ id: c.id, name: c.name, code: c.code, under13: c.under13, school_consent: false, ends_on: c.ends_on, deletes_on: null })), member_of: [] });
+    if (p === '/v1/plays/classes' && method === 'POST') return json({ id: 'C9', name: body.name, code: 'NEWC2345', under13: false }, 201);
+    if (p === '/v1/plays/classes/C9') return json({ ...F.klass, id: 'C9', name: 'Room 9', seats: [] });
+    if (p === '/v1/plays/classes/C9/progress') return json({ class_id: 'C9', productions: [] });
     if (p === '/v1/plays/classes/C1') return json(F.klass);
     if (p === '/v1/plays/classes/C2') return json(F.young);
     if (p === '/v1/plays/classes/C1/progress') return json({ class_id: 'C1', productions: F.progress });
@@ -126,6 +130,7 @@ STUB = r"""(() => {
     if (p === '/v1/plays/productions' && method === 'GET') return json({ productions: [] });
     if (p === '/v1/plays/productions/P1' && method === 'GET') return json(p1());
     if (p === '/v1/plays/productions/P2' && method === 'GET') return json(F.p2);
+    if (p === '/v1/plays/productions/P1/takes/T1/review') { window.__review = body; return json({}); }
     if (p === '/v1/plays/productions/P1/takes/inbox') {
       if (get('fit.delivered', false)) return later(20000, () => new Response(null, { status: 204 }));
       set('fit.delivered', true);
@@ -299,26 +304,32 @@ def main():
                 return ev(f"(() => {{ const b = [...{within}.querySelectorAll('button, a.btn')].find(x => x.textContent.trim() === {json.dumps(text)} && !x.disabled && x.getClientRects().length); if (!b) return false; b.click(); return true; }})()")
 
             has = lambda text, within="document.getElementById('class-body')": f"[...{within}.querySelectorAll('button, a.btn')].some(b => b.textContent.trim() === {json.dumps(text)} && b.getClientRects().length)"
-            above = "(() => { const c = document.getElementById('classes-h'), g = document.querySelector('#view-record .pl-facets'); return !!c && !!g && !!(c.compareDocumentPosition(g) & 4) && c.getBoundingClientRect().top < g.getBoundingClientRect().top; })()"
+            above = "(() => { const c = document.getElementById('classes-h'), g = document.querySelector('#view-record .pl-scene'); return !!c && !!g && !!(c.compareDocumentPosition(g) & 4) && c.getBoundingClientRect().top < g.getBoundingClientRect().top; })()"
+            tap = "(() => { const b = document.getElementById('record-class'); if (!b || !b.getClientRects().length) return false; b.click(); return true; })()"
 
-            # ---- Record, signed out: the class door is there, above the plays (W05) ----
+            # ---- Record, signed out: Make a class is in the head, no empty Classes heading (W05) ----
             go('?view=record&mute=1')
             if not wait("document.querySelector('#view-record .pl-facets')", "Record's plays"): return
-            if wait("document.getElementById('classes-h')", 'Classes on Record, signed out', 8):
-                if not ev(above): bad('signed out, Classes is not above the plays')
-                shot('record-signed-out')
-                press('Make a class', "document.getElementById('view-record')")
-                if wait("[...document.querySelectorAll('dialog[open]')].some(d => d.textContent.includes('Classes need an account.'))", 'the sign-in sheet with its reason', 8):
-                    shot('record-sign-in')
-                ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+            settle()
+            if ev("!!document.getElementById('classes-h')"): bad('signed out, a Classes heading stands over nothing')
+            shot('record-signed-out')
+            if not ev(tap): bad('signed out, Record has no Make a class')
+            elif wait("[...document.querySelectorAll('dialog[open]')].some(d => d.textContent.includes('Classes need an account.'))", 'the sign-in sheet with its reason', 8):
+                shot('record-sign-in')
+            ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
 
             # ---- Record, signed in ----
             ev("API.account.signIn('google', 'id-token', 'nonce').then(() => true)", True)
-            wait("document.querySelector('#view-record .class-form')", 'the class door after signing in, with no reload', 10)
+            wait("document.getElementById('classes-h')", 'the taught classes after signing in, with no reload', 10)
             go('?view=record&mute=1')
-            if not wait("document.querySelector('#view-record .class-form') && document.querySelector('#view-record .pl-facets')", 'the class door, signed in'): return
-            if not ev(above): bad('signed in, Classes is not above the plays')
+            if not wait("document.getElementById('classes-h') && document.querySelector('#view-record .pl-scene')", 'the taught classes, signed in'): return
+            if not ev(above): bad("signed in, Classes is not above Today's Scene")
             shot('record')
+            ev(tap)
+            if wait("document.querySelector('dialog.mk-class[open] .class-form input')", 'the Make a class dialog', 8):
+                shot('record-make-class')
+                ev("(() => { const f = document.querySelector('dialog.mk-class .class-form'); f.querySelector('input[type=text]').value = 'Room 9'; f.requestSubmit(); })()")
+                wait("location.search.startsWith('?class=C9') && !document.querySelector('dialog[open]')", 'the new class, opened', 8)
 
             # ---- The class page: the order of the period, the cards, a take arriving ----
             go('?class=C1&mute=1')
@@ -362,6 +373,15 @@ def main():
             if not asked: bad('the pickup was not held after the reload')
             shot('class-reloaded')
 
+            # ---- One-tap notes (PLAYS-DESIGN §12.4): a tapped word, then typing, are sent as one note ----
+            T1 = "document.querySelector('#class-body [data-take=\"T1\"]').closest('.cl-review-row')"
+            chips = ev(f"[...{T1}.querySelectorAll('.note-chips button')].map((b) => b.textContent)")
+            if chips != ['Slower', 'Faster', 'Louder', 'Softer', 'Closer', 'Farther', 'Once more']: bad(f'the note chips read {chips}')
+            ev(f"(() => {{ const li = {T1}; li.querySelector('.note-chips button').click(); const n = li.querySelector('textarea'); n.value += ' on the last line'; [...li.querySelectorAll('.cl-review-acts button')].find((b) => b.textContent === 'Again').click(); }})()")
+            if wait('window.__review', 'the review being sent', 8):
+                sent = json.loads(ev('JSON.stringify(window.__review)'))
+                if sent != {'state': 'again', 'note': 'Slower on the last line'}: bad(f'the note sent was {sent}')
+
             # ---- Listen through, from the card ----
             if press('Listen through', "(document.querySelector('#class-body .cl-play[data-production=\"P2\"]') || document.createElement('i'))"):
                 if wait("document.querySelector('#class-body .cl-play[data-production=\"P2\"] .cl-listen .listen')", 'the listen-through on the card', 8):
@@ -387,6 +407,11 @@ def main():
             press('Start a reading', "document.getElementById('class-body')")
             if not wait("(() => { const i = document.querySelector('.rr-bar .rr-mode input[value=\"rehearse\"]'); return !!i && i.checked && i.getClientRects().length; })()", "the room bar's Mode, showing the mode chosen"): return
             if ev("!!document.querySelector('.rr-menu-body .rd-choice')"): bad('Mode is still inside the Reading disclosure')
+            if ev("!!document.querySelector('.rr-took:not([hidden])')"): bad('a rehearsal shows a table read time')
+            ev("document.querySelector('.rr-bar .rr-mode input[value=\"read\"]').click()")
+            wait("/^12:4\\d of about \\d+ min$/.test((document.querySelector('.rr-took:not([hidden])') || {}).textContent || '')", "the table read's time against the play's", 8)
+            shot('room-time')
+            ev("document.querySelector('.rr-bar .rr-mode input[value=\"rehearse\"]').click()")
             ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
             shot('room')
             go('?class=C1&mute=1')
@@ -563,9 +588,10 @@ def main():
             ev("document.querySelectorAll('#export-row').forEach(r => { let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }); true")
             settle()
             shot('library-foot')
+            ev("document.querySelectorAll('#export-row details').forEach(d => { d.open = true; }); true")
             # Export my data and History (CSV) work, say Preparing while they do, and the CSV needs no sounds (G04).
             ev("window.__saved = []; DataExport.save = (n, t, x) => window.__saved.push([n, t, x.length]); true")
-            for label, kind in (('Export my data', 'application/json'), ('History (CSV)', 'text/csv')):
+            for label, kind in (('Everything', 'application/json'), ('History (CSV)', 'text/csv')):
                 press(label, "document.getElementById('export-row')")
                 if not wait("window.__saved.some(x => x[1] === " + json.dumps(kind) + ")", f'{label} writing its file', 10): break
                 if ev("!!document.querySelector('#export-row [aria-busy]') || !!document.querySelector('#export-row .refusal:not([hidden])')"): bad(f'{label}: the button is still busy or a failure is shown')

@@ -76,6 +76,8 @@ private struct PageActionLabelStyle: LabelStyle {
 
 private struct ActionButtonStyle: ButtonStyle {
     let primary: Bool
+    let height: CGFloat
+    let fills: Axis.Set
     @Environment(\.actionsFolded) private var folded
     @Environment(\.actionBoard) private var board
     @Environment(\.isEnabled) private var enabled
@@ -100,7 +102,8 @@ private struct ActionButtonStyle: ButtonStyle {
             .lineLimit(1)
             .foregroundStyle(ink)
             .padding(.horizontal, folded && !primary ? 0 : Spacing.s4)
-            .frame(minWidth: 44, maxWidth: primary && folded ? .infinity : nil, minHeight: 44)
+            .frame(minWidth: 44, maxWidth: fills.contains(.horizontal) || (primary && folded) ? .infinity : nil,
+                   minHeight: height, maxHeight: fills.contains(.vertical) ? .infinity : nil)
             .background(fill, in: shape)
             .overlay { if !primary { shape.strokeBorder(board.map { Color.onBoard($0).opacity(0.5) } ?? Color.brandBorder, lineWidth: 1) } }
             .contentShape(shape)
@@ -111,12 +114,13 @@ private struct ActionButtonStyle: ButtonStyle {
 
 extension View {
     /// The look of a page button: filled for the one primary, a bordered 44 pt control otherwise.
-    /// The Apple TV keeps the system button, whose focus is the only emphasis.
-    @ViewBuilder func pageAction(primary: Bool = false) -> some View {
+    /// The Apple TV keeps the system button, whose focus is the only emphasis. A button beside a field takes the
+    /// field's height; `fills` stretches it across its column or up to its row.
+    @ViewBuilder func pageAction(primary: Bool = false, height: CGFloat = 44, fills: Axis.Set = []) -> some View {
         #if os(tvOS)
         self
         #else
-        buttonStyle(ActionButtonStyle(primary: primary))
+        buttonStyle(ActionButtonStyle(primary: primary, height: height, fills: fills))
         #endif
     }
 }
@@ -250,6 +254,19 @@ private struct OnAirFace: View {
     }
 }
 
+private struct PageScrollKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    /// Set on a page that is a scroll view on every Apple platform (Home, iOS-DESIGN §4.1): its margin. Sections then
+    /// stack, rows bleed by the margin, and rails start on it, so the page has one left edge.
+    var pageScrollMargin: CGFloat? {
+        get { self[PageScrollKey.self] }
+        set { self[PageScrollKey.self] = newValue }
+    }
+}
+
 #if !os(tvOS)
 // MARK: - The wide page
 
@@ -270,6 +287,8 @@ private extension EnvironmentValues {
 struct WidePage<Content: View>: View {
     /// The measure a page of reading keeps, centered; nil spans the window.
     var measure: CGFloat? = nil
+    /// The margin of a page that is a scroll view on the phone too (Home); nil is a wide page's.
+    var scrollMargin: CGFloat? = nil
     @ViewBuilder let content: () -> Content
     @State private var width: CGFloat = 0
 
@@ -283,8 +302,9 @@ struct WidePage<Content: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.s6) { content() }
-                .padding(.horizontal, Spacing.s6)
+                .padding(.horizontal, scrollMargin ?? Spacing.s6)
                 .padding(.vertical, Spacing.s4)
+                .environment(\.pageScrollMargin, scrollMargin)
                 .environment(\.wideColumns, columns)
                 .frame(maxWidth: measure ?? .infinity)
                 .frame(maxWidth: .infinity)
@@ -320,11 +340,20 @@ struct PageRows<Rows: View>: View {
         self.rows = rows
     }
 
+    @Environment(\.pageScrollMargin) private var scroll
+    @Environment(\.pageOneEdge) private var oneEdge
+
     var body: some View {
         #if os(macOS)
         WideSection(title: title, rows: rows)
         #else
-        Section(title, content: rows)
+        if scroll != nil {
+            WideSection(title: title, rows: rows)
+        } else if oneEdge {
+            Section { rows() } header: { PageSectionTitle(title: title).headingOnPageEdge() }
+        } else {
+            Section(title, content: rows)
+        }
         #endif
     }
 }
@@ -378,15 +407,21 @@ struct PageSection<Content: View, Header: View>: View {
     @ViewBuilder let content: () -> Content
     @ViewBuilder let header: () -> Header
 
-    var body: some View {
-        #if os(macOS)
+    @Environment(\.pageScrollMargin) private var scroll
+
+    private var stacked: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             header()
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        #if os(macOS)
+        stacked
         #else
-        Section(content: content, header: header)
+        if scroll != nil { stacked } else { Section(content: content, header: header) }
         #endif
     }
 }
@@ -468,27 +503,101 @@ extension View {
             }
     }
 
-    /// A row in a `PageBody`: a `wideRow` on the Mac; a List draws its own elsewhere.
-    @ViewBuilder func pageRow() -> some View {
+    /// A row in a `PageBody`: a `wideRow` on the Mac and on a scrolling page; a List draws its own elsewhere.
+    func pageRow() -> some View { modifier(PageRowStyle()) }
+
+    /// A shelf that scrolls to the edge of a page, past its margin.
+    func pageBleed() -> some View { modifier(PageBleed()) }
+}
+
+private struct PageRowStyle: ViewModifier {
+    @Environment(\.pageScrollMargin) private var scroll
+
+    func body(content: Content) -> some View {
         #if os(macOS)
-        wideRow()
+        content.wideRow()
         #else
-        self
+        if scroll != nil { content.wideRow() } else { content }
         #endif
     }
+}
 
-    /// A shelf that scrolls to the edge of a `PageBody`, past the page's margin, on the Mac.
-    @ViewBuilder func pageBleed() -> some View {
+private struct PageBleed: ViewModifier {
+    @Environment(\.pageScrollMargin) private var scroll
+
+    func body(content: Content) -> some View {
         #if os(macOS)
-        padding(.horizontal, -Spacing.s6)
+        content.padding(.horizontal, -(scroll ?? Spacing.s6))
         #else
-        self
+        content.padding(.horizontal, -(scroll ?? 0))
         #endif
     }
 }
 #endif
 
 // MARK: - Page edges at regular width (iOS-DESIGN §3.6)
+
+private struct PageOneEdgeKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var pageOneEdge: Bool {
+        get { self[PageOneEdgeKey.self] }
+        set { self[PageOneEdgeKey.self] = newValue }
+    }
+}
+
+private struct PageEdgeInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// How far a row of a `pageClearSection` stands in from the list's edge; 0 in a card section.
+    var pageEdgeInset: CGFloat {
+        get { self[PageEdgeInsetKey.self] }
+        set { self[PageEdgeInsetKey.self] = newValue }
+    }
+}
+
+#if os(iOS)
+/// The bar's margin at this width, where a clear section's rows stand (0 before iOS 26, whose section is the margin).
+func pageBarInset(_ size: UserInterfaceSizeClass?) -> CGFloat {
+    if #available(iOS 26.0, *) { size == .regular ? PageRowInsets.wordsMargin : Spacing.s4 } else { 0 }
+}
+#endif
+
+private struct PageClearSection: ViewModifier {
+    #if os(iOS)
+    @Environment(\.pageOneEdge) private var oneEdge
+    @Environment(\.horizontalSizeClass) private var size
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if oneEdge, #available(iOS 26.0, *) {
+            content.listSectionMargins(.horizontal, 0).environment(\.pageEdgeInset, pageBarInset(size))
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+private struct HeadingEdge: ViewModifier {
+    @Environment(\.pageOneEdge) private var oneEdge
+    @Environment(\.pageEdgeInset) private var inset
+
+    func body(content: Content) -> some View {
+        if oneEdge {
+            content.listRowInsets(EdgeInsets(top: Spacing.s2, leading: inset, bottom: Spacing.s2, trailing: inset))
+        } else {
+            content
+        }
+    }
+}
 
 /// Which edge a clear row of a page's List stands on (iOS-DESIGN §3.6b).
 enum RowLine: Sendable {
@@ -511,11 +620,15 @@ struct PageRowInsets: ViewModifier {
     var bottom: CGFloat = Spacing.s2
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
+    @Environment(\.pageOneEdge) private var oneEdge
+    @Environment(\.pageEdgeInset) private var inset
     #endif
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        if size == .regular {
+        if oneEdge {
+            content.listRowInsets(EdgeInsets(top: top, leading: inset, bottom: bottom, trailing: inset))
+        } else if size == .regular {
             switch line {
             case .box:
                 content.listRowInsets(EdgeInsets(top: top, leading: 0, bottom: bottom, trailing: 0))
@@ -545,13 +658,15 @@ struct PageMargins: ViewModifier {
     /// A List spans the horizontal safe area and its content margins count from its own edges, so the strip's inset
     /// is added to the page margin, read from the List itself (it changes as the strip collapses on a scroll).
     @State private var safe = EdgeInsets()
+    @Environment(\.pageOneEdge) private var oneEdge
     #endif
 
     func body(content: Content) -> some View {
         #if os(iOS)
         // nil is the system's own margin; one chain, so a fold or a turn changes a margin and rebuilds nothing. A short
         // window (a phone on its side) gives up the grouped List's 35 pt above its first section (§4.2).
-        let regular = size == .regular
+        // A page on one edge keeps the system's margins, which are the title's and the search field's (§3.6a).
+        let regular = size == .regular && !oneEdge
         content
             .contentMargins(.leading, regular ? Spacing.s6 + safe.leading : nil, for: .scrollContent)
             .contentMargins(.trailing, regular ? Spacing.s6 + safe.trailing : nil, for: .scrollContent)
@@ -570,12 +685,13 @@ struct WidthPadding: ViewModifier {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
     #endif
+    @Environment(\.pageScrollMargin) private var scroll
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.padding(.horizontal, size == .regular ? regular : compact)
+        content.padding(.horizontal, scroll ?? (size == .regular ? regular : compact))
         #else
-        content.padding(.horizontal, compact)
+        content.padding(.horizontal, scroll ?? compact)
         #endif
     }
 }
@@ -606,7 +722,24 @@ extension View {
     /// item starts on the words line, under the section's heading, and the strip scrolls out to the card's edges
     /// (iOS-DESIGN §3.6b). The List's row margin is UIKit's layout margin, 16 pt on a phone and 20 pt at regular
     /// width; on the box edge itself the grouped section's rounded corner clipped the first chip.
-    func railPadding() -> some View { modifier(WidthPadding(compact: Spacing.s4, regular: PageRowInsets.wordsMargin)) }
+    func railPadding() -> some View {
+        #if os(macOS)
+        // The page's own margin, which `pageBleed` takes back: any less starts a card left of its heading.
+        modifier(WidthPadding(compact: Spacing.s6, regular: Spacing.s6))
+        #else
+        modifier(WidthPadding(compact: Spacing.s4, regular: PageRowInsets.wordsMargin))
+        #endif
+    }
+
+    /// A section heading of a page on one edge starts where its boxes do (§3.6b).
+    func headingOnPageEdge() -> some View { modifier(HeadingEdge()) }
+
+    /// Every box, word and heading of this page stands on one pair of edges, the title's (iOS-DESIGN §3.6b).
+    func pageOneEdge() -> some View { environment(\.pageOneEdge, true) }
+
+    /// A section of clear rows on a page on one edge. iOS 26 rounds a section's corners over whatever stands in
+    /// them, so the section runs the width of the list and its rows keep the page's margin themselves.
+    func pageClearSection() -> some View { modifier(PageClearSection()) }
 
     /// The padding of a bar pinned above a page List (Browse's scope and chips): 16 pt on a phone, the page margin at
     /// regular width, so it lines up with the List under it (iOS-DESIGN §3.6a).

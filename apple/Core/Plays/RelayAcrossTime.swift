@@ -206,6 +206,15 @@ nonisolated protocol SeatKeyVault: Sendable {
     func forget(classID: String)
 }
 
+#if SHOTS
+/// The capture build reads no keychain (tools/shots.json): seat keys are kept in memory.
+nonisolated struct KeychainSeatVault: SeatKeyVault {
+    private static let memory = MemorySeatVault()
+    func key(forClass classID: String) -> String? { Self.memory.key(forClass: classID) }
+    func set(_ key: String, forClass classID: String) { Self.memory.set(key, forClass: classID) }
+    func forget(classID: String) { Self.memory.forget(classID: classID) }
+}
+#else
 nonisolated struct KeychainSeatVault: SeatKeyVault {
     var service = "app.eardrama.seat"
     private func query(_ classID: String) -> [String: Any] {
@@ -233,6 +242,7 @@ nonisolated struct KeychainSeatVault: SeatKeyVault {
     }
     func forget(classID: String) { SecItemDelete(query(classID) as CFDictionary) }
 }
+#endif
 
 nonisolated final class MemorySeatVault: SeatKeyVault, @unchecked Sendable {
     private let lock = NSLock()

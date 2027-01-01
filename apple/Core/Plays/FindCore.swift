@@ -218,12 +218,26 @@ nonisolated enum FindCore {
         var voices = 0
     }
 
+    /// The first year this shelf can name: 1931's plays enter the public domain on January 1, 2027.
+    static let firstShelfYear = 1931
+
+    /// The publication year the New to the public domain rail names on `today` (a year and a month), or nil
+    /// (PLAYS-DESIGN §3).
+    static func newlyFreeYear(_ today: DateComponents) -> Int? {
+        guard let now = today.year, let month = today.month, month <= 3, now - 96 >= firstShelfYear else { return nil }
+        return now - 96
+    }
+
+    private static func published(_ rows: [PlayRow], in year: Int) -> [PlayRow] {
+        rows.filter { $0.year == year }.sorted(by: byName)
+    }
+
     /// The rails: the editor's collections, then Scenes for two voices, then the data rails `railIDs` names. A play
     /// appears once on the screen: a rail drops a play a rail above it holds (Decision 081 rule 5), and a rail left with
     /// nothing is absent. `per` is how many a rail shows. The TV, which has no scenes and no grid, passes `scenes: false`
     /// and every data collection but the authors' (`tvIDs`).
     static func rails(_ rows: [PlayRow], _ collections: PlayCollections?, per: Int = 12, scenes withScenes: Bool = true,
-                      ids: [String] = railIDs) -> [Rail] {
+                      ids: [String] = railIDs, today: DateComponents? = nil) -> [Rail] {
         let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var seen = Set<String>(), out: [Rail] = []
         func take(_ ids: [String]) -> [PlayRow] {
@@ -235,6 +249,14 @@ nonisolated enum FindCore {
             return got
         }
         let C = collections ?? PlayCollections()
+        if let year = today.flatMap(newlyFreeYear) {
+            let fresh = published(rows, in: year)
+            if !fresh.isEmpty {
+                let plays = Array(fresh.prefix(per))
+                seen.formUnion(plays.map(\.id))
+                out.append(Rail(kind: .data, id: "published-\(year)", title: "Published in \(year)", count: fresh.count, plays: plays))
+            }
+        }
         for c in C.editor {
             let plays = take(c.plays)
             if !plays.isEmpty {
@@ -266,6 +288,10 @@ nonisolated enum FindCore {
 
     /// One collection by id, editor's or data's, its plays in the collection's own order.
     static func collection(_ rows: [PlayRow], _ collections: PlayCollections?, id: String) -> (collection: PlayCollections.Collection, plays: [PlayRow])? {
+        if id.hasPrefix("published-"), let year = Int(id.dropFirst("published-".count)), year >= firstShelfYear {
+            let plays = published(rows, in: year)
+            return plays.isEmpty ? nil : (PlayCollections.Collection(id: id, title: "Published in \(year)"), plays)
+        }
         let C = collections ?? PlayCollections()
         guard let c = (C.editor + C.data).first(where: { $0.id == id }) else { return nil }
         let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

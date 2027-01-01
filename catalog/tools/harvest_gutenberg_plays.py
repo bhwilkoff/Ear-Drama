@@ -230,7 +230,11 @@ def castable_ids(plays):
 
 
 def front_matter_year(path):
-    t = open(path, encoding="utf-8", errors="replace").read()
+    return copyright_year(open(path, encoding="utf-8", errors="replace").read())
+
+
+def copyright_year(t):
+    """(year, the line) of the first copyright notice in a text's front matter, or (None, None)."""
     a = re.search(r"\*\*\* ?START OF TH(?:E|IS) PROJECT GUTENBERG[^\n]*\n", t)
     head = t[a.end() if a else 0:][:6000]
     m = COPYRIGHT_LINE.search(head)

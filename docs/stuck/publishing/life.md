@@ -1,13 +1,11 @@
 # Life got in the way this week
 
-*Written by Claude, awaiting Ben's review.*
-
 Some weeks there is no time, or there is time and no energy, and the
 app sits where you left it. That is not a failure of the method or of
-you, and it is the one kind of stuck that is not about the app at all
-([research note 05](../../research/curriculum/05-inquiry-and-evidence.md#the-ladder-between-sessions)
-names it as its own kind, "life," for that reason), and my own commit
-history has quiet months in it too.
+you. It is the one kind of stuck that is not about the app at all, which
+is why [research note 05](../../research/curriculum/05-inquiry-and-evidence.md#the-ladder-between-sessions)
+gives it a name of its own: "life." My own commit history has a quiet
+month in it too.
 
 **Ask yourself first.** What is the smallest thing I could do this week
 that would still feel like moving, even if it is only ten minutes?
@@ -27,8 +25,7 @@ did in a week.
 **From my apps.** Archive Watch made 17 commits in May and 2,216 in
 September (Archive-Watch commit history, read in
 [research note 01](../../research/curriculum/01-mining-bens-process.md#10-living-with-it-and-letting-the-agent-keep-going)).
-May was not a wasted month, and it is part of why September could
-happen.
+It is the same app, and the quiet month did not end it.
 
 **In any tool.** The same in all three.
 

@@ -62,7 +62,7 @@ web app follows today.
   `?production={id}`, `?production={id}&part={part id}`, `?room={CODE}`
   (§4.12), which opens the Listen Together sheet over the Home view, `?read-room={CODE}` (and
   `&screen=1`) for reading together (§4.17, §4.18; the path twin `/read/{CODE}`; `?read-room=` with
-  no code, the twin of `/read`, is the Join field; a `#class={CLASS CODE}` fragment on it or on
+  no code, the twin of `/read`, is the Join page (§4.15 item 0); a `#class={CLASS CODE}` fragment on it or on
   `?read-room=parts` is held for the tab and cleared from the address), and
   `?class={id}` (`&cast={production id}`) for the class page (§4.19). Every
   older name still opens, rewritten in place (`history.replaceState`) so the
@@ -105,6 +105,11 @@ web app follows today.
 
 ## §4 Surfaces
 
+- **Controls, everywhere on the web** (design audit, 2026-12-24). A hover style is drawn only under
+  `@media (hover: hover)`, so a tap leaves none behind; a ghost button on a colored card (On the air, Today's
+  scene) tints the card's own ink, and its words keep 4.5:1. Every button, tab, chip and row link shows a
+  pressed state, one tint of its own ink. There is one disclosure mark, the chevron (Filters, Library's rows,
+  Recording, Cast and credits, Automatic transcript). Gate: `tools/web_fit_design.py`.
 - **§4.1 Navigation: four sections, Record among them** (Decisions 075 and 092,
   owner 2026-11-14: *"It is entirely unclear what the app is or how to use
   it easily ... Right now, it just shows as a database of old content"* and
@@ -120,7 +125,8 @@ web app follows today.
   both keep their URLs (§3.1) and light the Home tab. The phone's four
   reach the car's four (Continue, Stations, Browse, Downloads), which keep their own names (R17). Depth is at most two from a section: section, series,
   episode; Record, play, cast sheet; Home, Stations; a season or a Library
-  section is a segmented scope, never a push.
+  section is a segmented scope, never a push. A show, episode, or person page lights the tab it was opened
+  from, and Search for a direct link (design audit, 2026-12-24).
   - *Replaced* (2026-11-28, Decision 092; owner: *"Can we combine the search and browse
     functionalities? ... I don't know that we need two different surfaces/pages at all."*):
     "Five destinations, **Home, Browse, Record, Search, Library** ... Home is what is on now
@@ -133,6 +139,8 @@ web app follows today.
   - *Replaced* (2026-10-23): "Six destinations, Listen, Series, Radio,
     Plays, Search, Library (05-design-research §8, plus Plays on
     2026-10-23, as the Apple apps carry a Plays tab, Decision 059)."
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. A phone's hero window is the board's width, `min(width*2/3, max(120, screen height - 605))` tall. In the Android app, on a screen under 480 tall (a phone sideways) the window stands beside the words and is at most 208 tall.
+  *Replaced* (2026-12-26): a Continue list under the dial and a By length row of their own.
 - **§4.2 Home** (Decision 075; research R2 Concept B) answers what this is
   by playing it, then names the three jobs, then offers rows each filled by
   one published data rule. No sentence explains the app; no blurb; every
@@ -292,6 +300,11 @@ web app follows today.
      the hero's era is drawn (the dial tick), never written. No blurbs, no "Because you listened".
   `tools/web_fit_home.py` gains two checks: the hero is the largest window on the first screen,
   and no rail opens on the show of the rail above.
+  **First screen on a phone (device pass, 2026-12-25; binding on every phone, over "full column" below and in the
+  platform docs).** Both of the hero's actions stand above the tab bar without scrolling, Resume showing. The hero's
+  window is a square no larger than the screen's height less what the screen holds besides it (web 560 px, Android
+  600 dp, iOS 660 pt), never under 120, centered on the board; a picture in it is cropped toward its face (§6.4), and
+  the label disc shrinks whole. Beside the words (tablet, desktop, TV) nothing changes.
   **As built (Round 3 V5, 2026-11-19).** The hero's window spans the column on a phone (the board's
   top, square, tier L from 320 px) and is 320 px beside the words from 600 px; its label is the
   series' with the evening's year (a station's: the broadcast's year) as its one tick. The event
@@ -320,11 +333,13 @@ web app follows today.
   plays moved to Record (§4.15, Decision 075); a play is still found by
   Search. Its filters are visible controls in one row under the field and the scope bar (Shows | Voices | Ear dramas), as Archive Watch's
   chips (its iOS-DESIGN §4.2a): Genre, Decade, Network, "Has a script",
-  and Sort. A series is in every decade it was on the air, first date through last (no last date: the first's
+  and Sort. The field stays on all three scopes; on Ear dramas it narrows the
+  loaded ear dramas by title and author, "No matches for ..." answers a miss, and with none finished yet
+  the one way on is Record a play. A series is in every decade it was on the air, first date through last (no last date: the first's
   decade alone), as Apple and Android count it; the decade by genre field counts the same way (`API.decadesOf`).
   *Replaced* (2026-11-28): the web counted a series only in the decade of its first date, so 284 runs that
-  crossed a decade (Gunsmoke, 1949 to 1961) were missing from later decades here and present in the apps. Sort is Popular (the default), A to Z, Most episodes, and
-  Oldest first. Popular is the published `downloads` (contract §3.3):
+  crossed a decade (Gunsmoke, 1949 to 1961) were missing from later decades here and present in the apps. Sort is Most downloaded (the default), A to Z, Most episodes, and
+  Oldest first. Most downloaded is the published `downloads` (contract §3.3):
   counted series first, most downloaded first, then every row without a
   count by `sortName`; its heading "Most downloaded first" is true now that
   every row is a series; a catalog published before the field has no
@@ -347,13 +362,16 @@ web app follows today.
   one played, else **Play** the first dated recording; its accessible name
   carries the episode and date. Follow and Share follow it.
 - **§4.5 Episode detail** shows the series, the title, the date, one
-  caption line of facts, Play, queue, Share, the cast and credits, the
+  caption line of facts (a full date on the episode page carries its weekday), Play, queue, Share, the cast and credits, the
   recordings, and the rights line. **Record this** (outline, beside Play;
   Decision 075, was "Start an ear drama") joins the actions when the
   Detail row's `script` names a script in this browser's castable file,
   never on a TV. With no such script and a `transcript`, **Cast this episode** (the screen is titled **Cast by ear**,
   one name with Apple's; December 2026 audit I027) opens `?cast={episode id}` (§4.22),
-  once that page is sure to open. Every part draws only from
+  once that page is sure to open. The door's words are **Cast by ear**, with the voices mark, so it cannot be
+  read as sending to a TV. A missing episode, show, or person has the heading "Not found" and a Search link; a
+  missing ear drama offers Record a play, and a broken invitation Enter a code. A single recording is drawn
+  without a choice. Every part draws only from
   data, and a part with no data is absent, never a placeholder:
   - No title: the episode's number names it ("No. 90"), else "Untitled";
     an id never reaches the screen.
@@ -377,6 +395,25 @@ web app follows today.
     2026-10-22 in headless Chrome from `http://127.0.0.1`: the fetch
     followed archive.org's 302 to the storage node, which answered 200,
     `access-control-allow-origin: *`, `text/plain; charset=utf-8`.
+- **§4.5a The words follow the voice** (B19; C8, speech leads; R3e: *"Timing comes from the source, never from a
+  guess"*, and Apple Music *"stops following when the person scrolls"*). The rules every platform keeps; each platform's
+  doc says only where they are drawn. Golden: `catalog/tests/golden/transcript_follow.json`.
+  1. **Times** are archive.org's `.vtt` beside the shown `.txt` (`API.transcriptCues`). Its cues are the lines. A line is
+     lit, never a word. A missing time is never guessed: with no times, or when they cannot be read, the transcript is
+     the plain text above, and no note says why. It stays "Automatic transcript" and behind its gate.
+  2. **Lit** is the last line whose start has come: a gap keeps it, a seek back moves it, before the first there is none.
+  3. **Only the copy the words were read from** (the same archive.org item and file name) is followed. On another copy
+     the text stays still and a line does nothing. Another episode, or nothing playing: nothing is lit.
+  4. **The lit line is kept in view** inside the transcript, which scrolls; the page does not. It is tinted
+     (`surface-alt`) with a `primary` bar, never color alone. The person's own scroll or swipe stops the following, and
+     **Back to the line** returns.
+  5. **A line pressed plays from its start**: a seek when this copy is on the player, else the episode's default copy.
+     The lines are one tab stop (Up, Down, Home, End, Enter). Selecting text does not play. Nothing is announced.
+  6. **On a TV** the reader is paragraphs of four lines, each a focus stop, lit and followed by paragraph; Up or Down is
+     the person's scroll. Now Playing's options row carries **Captions**, off by default and remembered: the line said
+     and the one after it, under the picture, only on the copy the words were read from. No times: no Captions. With
+     captions on the picture gives up height, and on the web TV the two lines hold at the panel's top as the remote walks
+     down.
 - **§4.6 Search** (Decision 092; December 2026 audit P12) **pages every section it counts**: People and Plays show
   8 and 30 rows and then **Show more**, and the Voices scope searches the whole people index with words in the
   field (the published most-heard list only while it is empty). It is one page: the field, then the scope bar (Shows | Voices | Ear dramas;
@@ -447,7 +484,7 @@ web app follows today.
     opening `&list=marks`, one row per script with marks, each opening the reader. **Classes**
     (signed in): one line per class; a class the person teaches opens its class page (§4.19), one
     they belong to opens Your parts. Make a class lives at Record's class door
-    (§4.15 item 4), not here; a class is joined by its code at Record's Join field (§4.15 item 0).
+    (§4.15 item 4), not here; a class is joined by its code under Record's Join with a code (§4.15 item 0).
   - **Empty**: a section with nothing is **absent**, no header and no caption. A side with nothing at
     all is one sentence and one button: Listening "Episodes you start, queue or follow wait here."
     with Search (2026-12-20, Decision 101: was Browse, a place Decision 092 removed); Making "Plays you record, parts you take and classes you join wait here." with
@@ -459,9 +496,10 @@ web app follows today.
     standing.
   - **The foot** (both sides): an `h2` "Account and preferences", then one group of rows, in this
     order: **Account** (§4.11), **Voices** (a `<details>` whose summary is "Voices" and its state,
-    "Kokoro · 1.0×" or "Device · 1.0×"; opening it mounts the full Voices controls in place, §4.11a),
-    **Listen together** (§4.12), **Export my data** (with History as CSV), and **About Ear Drama** (a
-    `<details>` holding the site pages: Acknowledgments, Privacy, For schools, Security, Take-down requests,
+    "Better voices · 1.0×" or "Device · 1.0×"; opening it mounts the full Voices controls in place, §4.11a),
+    **Listen together** (§4.12), **Export my data** (opens to Everything and History (CSV)), **Clear this device**
+    (its own row, a trash mark, the error color), and **About Ear Drama** (a
+    `<details>` holding the site pages: Credits, Privacy, For schools, Security, Take-down requests,
     Delete an account). Library therefore draws no site footer of its own (§4.8).
   - **Wide** (from 1024 px): two columns, the side on the left and the foot on the right.
   - `tools/web_fit_library.py` shoots a new person and a heavy person, both sides, light and dark, at
@@ -478,8 +516,9 @@ web app follows today.
   each genre station `stations.json` publishes, one row each: the station's
   name (the genre's name from data), what is on now (series, then title), and
   "Listen live" ("Listening live" while on; pressing it pauses). Outside the
-  evening Tonight's row says "Starts at" or "Ended at"; a withheld slot says
-  "Not in the catalog" and offers no Listen live. A genre station joins its
+  evening Tonight's row says "Starts at" or "Ended at"; before the evening the row
+  itself leads down to tonight's schedule. A genre station whose slot on now is withheld says when it is next on
+  ("Next at 1:30 PM" and the show), or "Off the air", and offers no Listen live. A genre station joins its
   slot on now where the clock stands and plays each later slot at its own
   time, under the evening's live rules (R14), for at most twelve hours from
   tuning in; its episodes are fetched only on tune-in. With no stations file,
@@ -588,7 +627,7 @@ web app follows today.
     (`localService`; never an online voice) best first: names carrying
     Premium, then Enhanced, Natural or Neural, then the person's own
     language, the default, the name (`VoiceCast.systemVoices`). Each row is a radio (the
-    voice's name, its language code beside it as a caption) and a Hear
+    voice's name, its accent in words beside it as a caption, "US English"; novelty voices are left out) and a Hear
     button that reads **this part's first line** in that voice, live and
     unrecorded (`StandInVoice.speakAs`). Choosing is kept at once; there is
     no Save. A voice the browser names only by its
@@ -800,7 +839,7 @@ web app follows today.
     door** (§4.15 item 4, signed in) lists each class with its code (two groups
     of four, tabular) and Make a class (name, "Under 13"). A class the person
     teaches is a link to its class page (§4.19, T3). A student joins by the
-    class code at Record's Join field (§4.15 item 0), with no account.
+    class code under Record's Join with a code (§4.15 item 0), with no account.
 - **§4.10d The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
   (owner 2026-12-18, "Yes" to each recommended option; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15,
   §4.3, §2 rule 3b and §12.12 item 8 are binding on what happens, this section on how the web draws it). Where a
@@ -872,7 +911,9 @@ web app follows today.
      asks **Keep on this device** or **Clear this device** (`.account-sheet` with `#signout-h`; Clear also runs the
      erase below); Library's foot carries **Clear this device**, which asks once, naming the counts ("1 ear drama,
      3 takes, 2 scripts"), and then removes every ear drama, reading, own script (and its draft), own sound, mark,
-     note, seat and voice choice. **My work on this device** (H7; `js/device-work.js`): Library > Making shows one
+     note, seat and voice choice, and what was listened to: the history and saved places, Up next, and the
+     followed shows, which the question counts too ("12 episodes of history, 1 ear drama, 1 take"). Signed in,
+     only this device's copy goes, as at sign-out (design audit, 2026-12-24). **My work on this device** (H7; `js/device-work.js`): Library > Making shows one
      line **On this device** (the counts; absent when nothing is kept) that opens `?view=library&side=make&list=device`:
      each ear drama, reading, script and sound kept in this browser with who made it (the performers its parts
      name, else the reading name, else "You"), its takes and its size, a **Delete** per row (asks first) and
@@ -902,7 +943,8 @@ web app follows today.
   4. **A first studio session** starts in Step: `Store.recorderMode()` returns `step` until a mode was chosen.
   5. **The microphone check** (`js/mic-check.js`): under the meter, while the way-on buttons wait for sound
      and no silence refusal stands, the caption "Say a few words." (`.mc-wait`).
-  6. **Start recording** (`.st-gate > .st-go`) is the full width of the dock and one tap target high
+  6. **The first control** (`.st-gate > .st-go`) reads **Check microphone** (primary, not red) until the check has
+     run in this page load, then **Start recording** (red). It is the full width of the dock and one tap target high
      (it was a 160 px tall block, flex-basis read as height in the column).
   7. **Invite**: the first Invite stores the link (`madeInvites`), draws the sheet again so the link field,
      Share link and "Works for N days." stand, and only then calls `shareTarget`; a `copied` answer writes
@@ -944,24 +986,44 @@ web app follows today.
   section in the nav, as Detail does.
 - **§4.15 Record** (`?view=record`, Decision 075; research R2 §3 Concept
   B, "Record tab"). The section for making an ear drama. Not on a TV.
-  The heading carries **Add a script** (`?view=record&add=1`, §4.21), a ghost
-  button with the plus icon, at its right, as Home's Surprise is; a text file
-  dropped on the page opens the same. Top to bottom:
-  0. **Join** (December 2026 audit W01, W06; PLAYS-DESIGN §12.1 rule 2): one field in the
-     heading, "Code or link", with **Join** (`ReadUI.joinForm`, the rule in `js/join-core.js`,
-     tested by `js/join.test.js`). Beside Add a script from 720 px; its own row under the
-     heading below that. It takes a reading's code (six characters: the room is asked for
-     first, so "No reading with that code." is said here, then `?read-room={CODE}`), a class's
-     code (eight: the PIN field or the class's names at Your parts, §4.20, with no account), or a pasted
-     eardrama.org link (a reading's or a class's is opened in place; any other page of the
-     site is gone to; another site is refused). Case, spaces and dashes are forgiven.
-     Refusals, one sentence under the field, the field kept: "That is not a code or an Ear
-     Drama link.", "No reading with that code.", "This reading has ended.", "No class has
-     that code.", "You are offline." Signed out works. Absent on a TV. Never on Home
-     (Decision 089). Gate: `tools/web_fit_join.py`.
-  1. **Yours**: this browser's productions and the shared ones it has not
-     opened (the rows Library's Making side groups by play, §4.7), newest first, each
-     row its title and "N of M lines recorded", "Recorded" or "Shared" (§4.10d item 7).
+  The heading carries, at its right, **Join with a code**, **Make a class** and **Add a
+  script** (`?view=record&add=1`, §4.21), ghost buttons at least 44 by 44, all
+  in words at every width, the last with the plus icon (2026-12-26: a lone "+" did not say "Add a
+  script"). A text file dropped on the page opens Add a script.
+  **Order (2026-12-27, docs/SCREENS.md):** under 720 px Join with a code and Make a class stand beside
+  the title, one above the other when both do not fit, never on a line above Today's Scene (both are
+  rare); **Add a script** and Your scripts stand under Today's Scene, not in the heading. At 720 px and
+  over all three are in the heading. Top to bottom:
+  0. **Join with a code** (Decision 106; PLAYS-DESIGN §12.1 rule 2): a button in the heading, a link to
+     `?read-room=` (accessible name "Join with a code for a reading or a class"), so the button and the
+     address a share card names lead to one place. That page is headed "Join" and says, before it
+     asks: **A reading** "Read a play aloud with others. The code is six letters and numbers, from
+     whoever started it." **A class** "Open the parts you were given. The code is eight letters and
+     numbers, from your teacher." Then one field with the visible label **Code**, no placeholder,
+     focused on opening, and a primary **Join** beside it, disabled while the field is blank or a
+     request runs (a spinner in the button). `ReadUI.joinForm`, the rule in `js/join-core.js`,
+     tested by `js/join.test.js`. It takes a reading's code (six characters: the room is asked for
+     first, so "No reading with that code." is said here, then `?read-room={CODE}`), a class's code
+     (eight: the PIN field or the class's names at Your parts, §4.20, with no account), or a pasted
+     eardrama.org link (a reading's or a class's is opened in place; any other page of the site is
+     gone to; another site is refused). Case, spaces and dashes are forgiven. Refusals, one sentence
+     under the field, the text and focus kept, cleared on the next edit: "That is not a code. Check
+     it and try again.", "No reading with that code.", "This reading has ended.", "No class has
+     that code.", "You are offline." A "Your parts" link shows only when this browser holds a seat.
+     Signed out works. Absent on a TV. Never on Home (Decision 089). Gate: `tools/web_fit_join.py`.
+     *Replaced* 2026-12-26: a "Code or link" field in Record's heading.
+  1. **Yours**: first **Your parts** ("From your class", a row to `?read-room=parts`, no student's
+     name) when this browser holds a class seat; then this browser's productions and the shared ones it has not
+     opened (the rows Library's Making side groups by play, §4.7), newest first.
+     **Two rows, then All N** (2026-12-26, design review S10 and Part 2; the shared rule for
+     every app, iOS-DESIGN §4.14, ANDROID-DESIGN §4.9a): Record shows the two newest; with three
+     or more, one row "All N" (N every row, Your parts not counted) opens the whole list at
+     `?view=record&yours=all`, headed "Yours", with no buttons in its head; a row ends in a mark that
+     it opens. Your parts stays first and is extra.
+     **A row says how far it got** (PLAYS-DESIGN §2.14 rule 2): its title, then "Mr. Roberts,
+     12 of 40 lines" for the speaking part of the newest take, "Recorded" when the play is
+     whole, or "Shared", then the day. Deleting is never a button on every row (the apps: the
+     row's menu or swipe); the web deletes from the production's own page.
      A production with no take is never a row (Decision 079, PLAYS-DESIGN
      §2.3 rule 3a): it is deleted when the studio closes without a take and
      whenever the store loads, so "After Taps · 0 of 594" never appears,
@@ -1000,7 +1062,7 @@ web app follows today.
        Over an hour, and Kind (Radio play, Stage play).
      - **The ways in**, with no facet chosen: each a rail whose heading is the rule that fills it, its count small
        beside it, and **All** (the whole collection as the grid, `&collection=`, or every scene, `&scenes=2`). In
-       order: the **editor's collections** (`collections.json` `editor`, the credit `by` under the heading, `note`
+       order: from January to March, **Published in {year}** (PLAYS-DESIGN §3, New to the public domain); then the **editor's collections** (`collections.json` `editor`, the credit `by` under the heading, `note`
        only in the editor's words; absent while the file is empty), **Scenes for two voices**, then the data
        collections `ten-minutes`, `two-voices`, `star-part`, `one-act` under the catalog's own titles. A play appears
        once on the screen: a rail drops a play a rail above it holds, and a rail left with none is absent. A **scene
@@ -1024,22 +1086,18 @@ web app follows today.
      the label carries the play now, and the opening stays Today's scene's.
   4. **Classes** (Decision 087 moved it here from Library), drawn **above
      Today's scene and the plays**, straight after Yours and Your scripts
-     (December 2026 audit W05: under the grid, which grows as it is scrolled,
-     it was never reached): the class door, an `h2` "Classes" (`#classes-h`),
-     each class with its code, then Make a class (name, "Under 13"), as §4.10a
-     describes. **Signed out it is still drawn**: the heading and **Make a
-     class**, which opens the sign-in sheet with its reason, "Classes need an
-     account."; signing in redraws the door in place. The
-     account-based **Join a class** is retired on the web (December 2026 audit
-     W06): it added an account to a roster the class page never shows and gave
-     no seat, so a student who used it never saw the parts their teacher cast.
-     A student joins with the class code at item 0's field. A class joined that
-     way before still lists here and in Library.
+     (December 2026 audit W05): an `h2` "Classes" (`#classes-h`) and each class
+     the person teaches with its code, absent with none and signed out. **Make
+     a class** is in the heading: it opens a `<dialog>` (name, "Under 13"),
+     or, signed out, the sign-in sheet with its reason, "Classes need an
+     account.". The account-based **Join a class** is retired on the web
+     (December 2026 audit W06): a student joins with the class code under
+     Join with a code (item 0).
   5. **Made here**: finished ear dramas, as Home's row (§4.2 item 10), one
      rail **above the plays** (W05), after Today's scene; the plays' grid is
      the last thing on the page because it has no end.
-     The order is therefore: Join, Yours, Your scripts, Classes, Today's
-     scene, Made here, Plays. Gate: `tools/web_fit_class.py`.
+     The order is therefore: Yours, Your scripts, Classes, Today's scene,
+     Made here, Plays. Gate: `tools/web_fit_class.py`.
 
   **States** (B31 §3.6): the plays load once; loading is the spinner in the Plays
   box; a failed read is "This did not load." with Try again; offline,
@@ -1140,6 +1198,9 @@ web app follows today.
        of", "noise of" or "music") is a row of its own (`.rd-sfx`): the
        speaker glyph (inline SVG, R-ICON-1) and the cue in caption capitals
        on a surface-alt block.
+     - A distance or radio cue (PLAYS-DESIGN §2.7, "(off)", "(within)", "(filter)") keeps its
+       parenthesis and gets the microphone glyph, muted, before it (`.rd-mic-mark`, inline SVG). The
+       studio's act (§2.9 rule 6a) is one `.st-act` in `.st-status`, ink, body strong.
      - The front (`.rd-front`) opens the flow: the title (page title), the
        authors, "Parts" and every speaking part in its hue, largest first.
      - Act and scene headings (`PlaysCore.sectionsOf`): an act (or a
@@ -1178,7 +1239,11 @@ web app follows today.
      printed heading, the one holding the reading position marked
      (`aria-current`); a tap goes there. A script that prints no headings
      says "This script prints no acts or scenes." (a fact a person cannot
-     see without paging through it).
+     see without paging through it). Below, when the script uses any, a
+     **Words** section (PLAYS-DESIGN §2.7 rule 11): one `<details>` per word,
+     the meaning in a `<blockquote>` and the citation linking to the page image.
+     Selecting one of those words adds **Meaning** to the mark bar, which opens
+     the same in a small `<dialog>`.
   9. **Search** (a `<dialog>`): one search field; as the person types
      (from two letters), the lines whose words hold it, ignoring case,
      accents, curly quotes and line breaks (`PlaysCore.searchScript`),
@@ -1280,7 +1345,9 @@ web app follows today.
        red; Stop while listening; Cancel, ink, while a Step or Line by line
        cue plays; "Record from here" in Run through, Pause or Stop during a
        run; each an `aria-label` and the same `title`),
-       Next, Hide my lines, and the page count. I'm playing, Next line and
+       Next, Hide my lines, and the page count. Beside the panel the bar is 84 px,
+       so the control's ring and its word stand clear of its edges (2026-12-28).
+       I'm playing, Next line and
        Hear the cast step aside (the studio's part is the part; cues play
        from the studio). Step's review replaces the transport with Again,
        With cue, Keep; a run's review with Discard the run and Keep N takes.
@@ -1395,10 +1462,11 @@ web app follows today.
        `<details>`: level −12 to +6 dB, fade in and out 0, 0.2, 0.5, 1, 2 s,
        Under's length Whole or Loop to the end of the line, Under voices the
        lane's or the cue's own, Off included), a Bed's **Until** (a tap on a
-       line of the page; the sheet steps aside while it waits), and **Hear it
+       line of the page; the sheet steps aside while it waits) and **Establish** (Off, 2 s, 3 s, 4 s; a select,
+       PLAYS-DESIGN §4.2), and **Hear it
        in place**); **Search** (`<input type="search">`, opened holding the
-       first word of the cue that is a tag in the pack, else empty; titles and
-       tags); one row of single-select category chips, the pack's own then
+       first word of the cue that is a tag in the pack, else the first word a
+       Make it yourself passage answers, else empty; titles and tags); one row of single-select category chips, the pack's own then
        **Mine**; the results (56 px rows: audition, title, "0:06 · OpenGameArt
        · CC0", **Add** / **In cue**; a tap on the title opens its record:
        source, license, evidence, date checked). A category not downloaded
@@ -1411,13 +1479,35 @@ web app follows today.
        "The sounds are not downloaded yet." with Try again. A manifest row
        without a license in {CC0-1.0, PDM-1.0, US-pre-1926}, an evidence URL
        and a checked date, or from a refused host, is never listed.
+     - **What a new sound starts as** (2026-12-25, craft bible C9). *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.*
+       Ambience, and music marked as a loop, start as a Bed. Music marked
+       play-once takes the cue's own placement (§3.3), with no loop and no
+       fades, and is still ducked by the music lane. Picking Bed by hand works
+       as before, loop included; sounds already placed do not change.
+     - **Make it yourself** (2026-12-25, craft bible C6, B7). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+       It comes from `catalog/plays/craft-words.json` (CATALOG-CONTRACT §4.2):
+       under the results, or in the empty state above Record it. With words
+       typed, they decide; with none, the chosen category's title. No match,
+       nothing. The citation (with the page) is a link that opens the page it
+       is printed on. No heading, no box, no other words.
+     - **Hide sound names** (2026-12-25, craft bible C11, B14). *A switch that turns the library into a listening game: play a sound, say what it is, then show its name.*
+       Off each time the board opens; never stored or scored. On: the search
+       field, the category chips and their names, **In this cue**, the quoted
+       passage and the Mine tools step aside; every sound of the pack and then
+       of Mine is listed in the pack's order as "Sound 1", "Sound 2" with only
+       its length, and its accessible names say the number ("Play Sound 2").
+       **Show name** stands where Add stood and reveals that one row (its
+       title, source line, and Add); the others stay hidden. A category not
+       downloaded heads its rows with its size and **Download**.
      - **Mine** (own sounds, B32 §3.4): this device only, never synced,
        uploaded, shared or published; the production stores the id. **Record a
        sound** (up to 30 s, the microphone check without its headphones question: nothing plays) and **Bring a
        file** (`<input type="file" accept="audio/*">`, up to 10 minutes and
        50 MB, stored as a 16-bit 48 kHz WAV). Export my data carries them
        (docs/EXPORT.md `ownSounds[]`). A slot whose own sound is not here
-       reads "On another device" and plays nothing.
+       reads "On another device" and plays nothing. A pack sound whose pack is
+       not here is named by its id in words ("Rain steady"), never by the id
+       (every platform, 2026-12-25).
      - **Listening**: Listen through and Listen from here play the cues at
        their anchors live, ducked while a voice entry sounds; a complete play
        renders through `PlaysCore.renderMix` with the duck. A sound the device
@@ -1494,6 +1584,7 @@ web app follows today.
      - **With the studio**: the page's marks are drawn under the studio's
        take state and outlines; a tap on a mark opens the mark, any other
        tap on my line makes it current (`Studio.tap` runs after the marks').
+- **§4.16b Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The reader's Text sheet has **Line numbers** (a checkbox) and **Print**; a play's page and an own script's page have **Print**. Print opens one dialog: **Part** (Whole script, or one part, the chosen part first) and **Print**. ⌘P or Ctrl P in the reader opens it too. The printed pages are their own element, shown only to `@media print`.
 
 
 - **§4.17 Reading together: the read room** (Decision 082; PLAYS-DESIGN §12 is binding on the
@@ -1508,10 +1599,9 @@ web app follows today.
      and `?read-room={CODE}` open the **join page** (`view-readroom`, lighting Record).
      `?read-room={CODE}&screen=1` (the path's `?screen`) opens the shared screen (§4.18). The
      code is normalized as the protocol says; a bad one is the refusal "That is not a reading
-     code." over the Join field. Joining takes a tap (Join), never the link alone, except a
+     code." over the two descriptions. Joining takes a tap (Join), never the link alone, except a
      class reading's link on a device with no seat (below). **`/read` with no code**
-     (`?read-room=`), the address a share card names, is the page "Read together" with the
-     Join field of §4.15 item 0 and Your parts. A class reading's link carries
+     (`?read-room=`), the address a share card names, is the page "Join" of §4.15 item 0. A class reading's link carries
      `#class={CLASS CODE}`; `ReadUI.takeClassLink` holds it for the tab (`sessionStorage`
      `ed.classCode`, with the room it came with) and clears it from the address.
   2. **The join page** (one column, 560 px max): the code large in tabular figures split 3 + 3,
@@ -1866,9 +1956,18 @@ web app follows today.
 
 - **§4.8 Site pages live in a quiet footer**, at the end of every view's
   scroll except Home's (Decision 075), Library's, whose About Ear Drama row holds the same pages (Decision 087), and the working screens
-  (the reader and studio, a read room, a class, a play, an own script, an invitation; December 2026 audit WK-20), and on each site page: Acknowledgments, Privacy, Take-down requests,
+  (the reader and studio, a read room, a class, a play, an own script, an invitation; December 2026 audit WK-20), and on each site page: Credits, Privacy, Take-down requests,
   Delete an account (§4.11).
   They are never featured in the main UI (AGENTS.md "side doors").
+
+- **§4.8a The craft page** (`/craft/`, bible B15) is the one site page that teaches. Every sentence
+  longer than a heading is quoted, word for word, from `catalog/plays/craft-words.json`, with the
+  author, the book, the year, and a link to the page image; the script lines it prints are a cleared
+  library play's, a sound cue in capitals as the reader sets it
+  (PLAYS-DESIGN §2.7). A date row is a date, a name, a source someone opened, and **Hear it** only where the
+  catalog serves that broadcast. The page prints (a button prints the script alone, with a blank
+  numbered form). It is linked from `/schools` and the site pages' footers, never from the apps
+  (owner 2026-09-26, side doors stay quiet). *Check: `tools/test_craft_page.py`.*
 
 - **§4.11a Voices are a section of Library** (Decision 086, amended 2026-11-22;
   owner, 2026-11-22: *"I was talking about the fact that the "library" page shows the "settings" of the app, even without calling it a settings page. I don't think we need a settings page, but we should continue to iterate upon the library page to make it serve all of the given purposes we need."*). There is no Settings
@@ -1888,7 +1987,8 @@ web app follows today.
   dialog and navigate to it. (*Replaced* 2026-11-23: Voices drawn in full as
   the last section of Library, about 80% of the page in a browser with fifty
   system voices.) The controls, in this order:
-  1. **Kokoro voices** (PLAYS-DESIGN §2.8 rules 10 and 11): **Download (… MB)**,
+  1. **Better voices** (PLAYS-DESIGN §2.8 rules 10 and 11; the engine's name is on Credits only; the
+     first-use sheet, headed Better voices, draws no row label): **Download (… MB)**,
      the size summed from the manifest before anything else loads, an ink
      primary button; never started for the person. While downloading: a
      `<progress>` bar, "116 MB of 340 MB", and Cancel (the parts already
@@ -1896,7 +1996,7 @@ web app follows today.
      while the self-test runs. Once here: **Delete (… MB)** and the attribution
      under it. A failed download: "The download failed." and Try again. Where the
      browser has no WebGPU adapter, or the self-test refused it, one refusal
-     line, "This browser can't run Kokoro voices." (with Try again and Delete
+     line, "This browser can't run Better voices." (with Try again and Delete
      after a refusal); offline, the button is disabled with "Offline".
   2. **Speed**: the − value + stepper of the picker (§4.10), the speed every
      part on its Default reads at.
@@ -2341,7 +2441,10 @@ web app follows today.
   (never centered in a filled band) when that cap binds, captioned under
   it. Now Playing's bound is a square, full width and no taller than
   44 % of the screen (`min(100%, 44dvh)`) so Play stays on a phone's
-  first screen: a portrait is drawn whole at its own aspect inside it and
+  first screen. The options row (Speed, Sleep, Levels, Together) is on that
+  first screen too (audit F3, 2026-12-26): the picture's window narrows,
+  never under 120 px, until the row is whole (`artFit`; not in radio mode),
+  and under 740 px tall the gaps tighten. A portrait is drawn whole at its own aspect inside it and
   its box shrinks to it, centered on the page; a card fills the square;
   a credit the portrait owes is captioned under it (the art is larger
   than a page's head there). Nothing is drawn behind a picture: no wash,
@@ -2500,9 +2603,35 @@ web app follows today.
   430 px, light and dark, by `tools/web_fit_actions.py` (a control with the
   row allowed to wrap fails it: the share button drops a line).
 - **§6.4e Browse's A to Z jump and the D3-fix rules** (owner, 2026-10-30: *"We are building for each specific platform. It has to look good and use native design and apis on the given platform."*; *"Yes, add a letter jump"*). While Browse sorts A to Z a `nav` of letter links (`API.azLetters`: only a letter that has shows, "#" first for numbers and symbols) sits over the grid; a link pages in the tiles up to its letter and scrolls there. The decade headers are short ('20s). Every platform: an undated, unnumbered episode leads its row with the series' window, never an empty date block; the run strip draws one bar per year from `series.year_counts` (web: `years`), its height the count over the show's busiest year, and falls back to the first-to-last span where the catalog has none; the head board's strip is taller than the tile's; the series page's genre is a link that opens Browse at its root filtered to that genre; an episode with a `script` offers Start an ear drama (not on a TV). The head strip is 32 px, 40 from 600 px.
+- **§6.4d2 A broadcast was a night** (bible B12, craft C16; BIBLE history §1.4, 2026-12-25). The
+  event line reads, in this order: the date (else "Undated"), the hour, the network, the sponsor or
+  "Sustaining", the length, then the season and number. An absent fact leaves no gap. The hour is
+  always written with **ET** ("8:00 PM ET": the catalog's hour is Eastern, contract §3.1a, never
+  converted to the reader's zone) and never stands without a full date. **Audition** and
+  **Rehearsal** join each copy's labels, beside "Armed Forces Radio rebroadcast". **Broadcast
+  history** follows About on a series page: one disclosure, closed until opened, a row per run
+  ("1943 to 1947 · CBS · Thursdays, 8:00 PM ET · Roma Wines"; "Sustaining" where the network paid),
+  absent when the series has none. The years stand in a column of their own and the rest hangs beside
+  them, so a long run reads as a timetable (Apple TV sets each row on one line). Now Playing's line is the episode's own: show, date, hour,
+  network, sponsor or Sustaining. A catalog without the columns draws none of it. Golden:
+  `catalog/tests/golden/broadcast_facts.json` on web, Apple and Android.
+- **§6.4d3 A run opens its episodes** (bible B25, craft C16, 2026-12-25). In Broadcast history a run
+  with broadcasts (`count` above 0, contract §3.1a) is one button the width of the row: the years, the
+  words, and under the words the count ("12 episodes") as a caption. No chevron: nothing is pushed. A
+  run with no count (none survive, or a catalog published before counts) stays plain text, as does one
+  whose list would come out empty. Pressing it narrows the show's own list to that run's broadcasts,
+  oldest first: the season control and season groups give way to one heading that is the row's words,
+  the count, and **All episodes**, which brings the whole list back. The pressed row is set in the
+  strong weight and says it is pressed. Focus moves to the heading (on a TV, to the first episode) and
+  the page scrolls there; All episodes returns focus to the row. The narrowed list is still the show's
+  list (the same rows, Play, and queue), and it survives opening an episode and coming back (`&run=N`,
+  the row's place in the history, replaces the address as a season does). Nothing new is fetched, so
+  there is no loading or error state. Undated episodes are in no run, and neither are auditions or
+  rehearsals (the run's `unaired` ids, contract §3.1a): it opens what was broadcast.
 - **§6.4f Stations, Surprise, Search's people and a person's page in direction D (D3-8; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform. There is no reason to degrade one platform in order to make sure everything is uniform across all platforms."*). All from data, no copy written. **Stations**: each station is a grammar row, led by its show's window (the series' picture, else its star, else the title block of the station's name) with an event line of the series and the episode on now; Listen live stands where Play does. Tonight's slots are grammar rows on the one clock: the window, the series, an event line of the local time, the Eastern time where it differs, and the episode, the length at the right; the slot on the air takes an ink pill, "Now", in place of its length (red is Decision 064's recording and is not used for live; the ink is the token `primary`). A gap keeps its row, states why, and offers no Play. tvOS draws each station as a show tile on its genre's board, its slots as rows. **Surprise**: each pick is a head board under its section heading (an episode on its series' picture and run strip; an evening on its first slot's series, named by its date; a play on the drama board with the cast fingerprint) with one Play (the play's Start an ear drama) below, never beside. tvOS draws the play as a tile that takes no focus: the TV records nothing. **Search**: sections unchanged; a person is a grammar row with the portrait in a round window, else the monogram; a transcript hit keeps its matched line. **A person's page** is a head board (portrait or monogram, name, life years, episodes, shows, and a strip of the person's own years), a rail of show tiles carrying the person's own years and episode count in each (more than one show only), the Oldest first or Newest first control, then their episodes by series as date-block rows whose sub line is the roles. The person's years and strip come from their credited episodes only (`PersonShows` on Apple and Android, `stripOf` here; golden cases on all three). Checked by `tools/web_fit_pages.py`. The monogram checks run on two portrait-less fixture people served through the gate's stub (Mae Wells; Anne Quade, whose Q has a tail), never on whoever the live voices list ranks first: a monogram is centered on its cap height (cap top to baseline), so a tail below the baseline never counts, and the gate also fails a monogram drawn more than 2 % off its place (seen to fail with a 4 px CSS shift).
 
-- **§6.4f Now Playing's people, its verbs, and Voices** (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*). Under the controls Now Playing draws **On the air** (the §6.4d faces, `airSection`, each opening the person) and **That night on the radio** (`API.sameDay`, contract §3.3b: the year's `search/dates` rows for the date, at most 12, by series then id since those rows carry no network; each a grammar row of show and network, Play, and a link to the episode; the date is the section's, so the rows do not repeat it). Each is hidden when it has nothing: no credits, an undated episode, no other broadcast. Add to queue and Share are one row that never wraps apart (`.np-verbs`), the Detail page's verbs. **Voices** is Browse's second scope (Shows, Voices, Ear dramas): the published `index/voices.json` as 84 px round faces over the name and the episodes, each opening the person's page, with the picture credits after; Home carries the first 12 as a rail with All. A catalog without the list draws neither. Fit checked at 320 to 430 px by `tools/web_fit_nowplaying.py` (a control with the row allowed to wrap fails it).
+- **§6.4f Now Playing's people, its verbs, and Voices** (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*). Under the controls Now Playing draws **On the air** (the §6.4d faces, `airSection`, each opening the person) and **That night on the radio** (§6.4f2). Each is hidden when it has nothing: no credits, an undated episode, a night of one. Add to queue and Share are one row that never wraps apart (`.np-verbs`), the Detail page's verbs. **Voices** is Browse's second scope (Shows, Voices, Ear dramas): the published `index/voices.json` as 84 px round faces over the name and the episodes, each opening the person's page, with the picture credits after; Home carries the first 12 as a rail with All. A catalog without the list draws neither. Fit checked at 320 to 430 px by `tools/web_fit_nowplaying.py` (a control with the row allowed to wrap fails it).
+- **§6.4f2 The night, in order** (bible B20, craft C16; BIBLE history §3.1, 2026-12-25). **That night on the radio** is the evening as a schedule, under Now Playing's controls and on the episode page after Cast and credits. Every broadcast of the air date, this episode among them, in the one order of contract §3.3b: hour, network, show name; a broadcast with no hour follows. A row is the hour where a list's date block stands ("8:30" over "PM ET"), else the show's window and no time; then the show's name, the episode's title and network, the length, and Play. This episode is filled and barred in ink in its place (one row's state, not row decoration), says "This episode" to a screen reader, and has no link to itself and no Play. 12 rows, then **All of that night** draws the rest in place, and focus moves to the first row it added. An undated episode or a night of one draws nothing. A row whose length and Play could not be read still shows and still opens. On a TV it is one shelf of cards, the hour first. A shared link's description reads the weekday and date, the hour in ET, the network, and the sponsor or "Sustaining" (contract §3.1a; nothing absent is filled in).
 
 - **§6.4g Item pages wear Home's hero** (Decision 081, Round 3 V7; owner, 2026-11-19: *"We need to
   continue making the app more visually appealing, both from the home screen perspective ... and the
@@ -2529,6 +2658,10 @@ web app follows today.
      same picture as Home's hero). Its credit, when its license asks, is the line under the board. A
      picture with no published size or a short side under 160 px is not shown; one that fails to load
      gives way to the label.
+     **A portrait on a phone fills the card** (device pass, 2026-12-25: Suspense's picture left a strip of board at its
+     right). Under 600 px, an upright picture (width under height) with a published face is a square at the board's
+     width, cropped toward the face (the largest square, moved onto it; no zoom). Without a face it stays whole as above, and when it is narrower than the board it is centered,
+     never left with a strip on one side (seen on a Pixel 8a, 2026-12-25).
   3. **Which picture.** A series: `series.hero` when it is wide (contract §3.3a, R3b §5.5), else
      `series.picture`, else the label (`API.seriesLead`). A person: the portrait, else the groove-ring
      label. A play: `play.titlePage`, else `play.authorArt`, else its opening as a page (up to four
@@ -2555,6 +2688,7 @@ web app follows today.
   blank (a picture or a drawn label); no item page's h1 carries an upload's catalog number or
   identifier; the recordings disclosure is closed on load; the pictures row is absent with fewer than two.
 - **§6.5 Icons are inline SVG** (R-ICON-1); emoji are never chrome.
+- **§6.6 One text field.** **A text field is the app's own field** (owner, December 2026; DESIGN-REVIEW-1.3.30 S1; the same rule in iOS-DESIGN §6.6, macOS-DESIGN §6.4, ANDROID-DESIGN §6.5 and WEB-DESIGN §6.6): surface fill, a 1 pt controlBorder edge, the control radius (8), 48 tall (44 on the web and 32 on the Mac), body text, the prompt in textMuted. A button beside it is the same height and 8 away. Focus changes the edge to the link color at 2. A field that takes a line of text spans its column; it is not a button, so iOS-DESIGN §3.6d's 375 limit does not apply. The system's own look stays only where the system draws the container: `.searchable`, an alert, and a `Form` row. On the web it is `.field-input`; its fill moves to the surface color with the web package (DESIGN-REVIEW-1.3.30, package 5).
 
 ## §7 States, PWA, and offline
 

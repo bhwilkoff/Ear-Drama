@@ -270,6 +270,18 @@ class OwnScriptTest {
 
     @Test fun `golden own_script_ops every stack`() = runOps()
 
+    // MEASURES (feature): the parts page's two facts on the shared cases (PLAYS-DESIGN §13)
+    // IF RED (2): hold the merge; a writer would be told something untrue about their own script
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ScriptReading.kt: `parts.size <= CROWD` -> `parts.size <= CROWD + 1`
+    @Test fun `golden writer facts every stack`() {
+        val cases = opsG["facts"]!!.jsonArray.map { it.jsonObject }
+        assertTrue(cases.size >= 8)
+        for (c in cases) {
+            val doc = OwnScript.newDoc(c["lines"]!!.jsonArray.map { lineIn(it.jsonObject) })
+            assertEquals(c["name"].str, c["want"]!!.jsonArray.map { it.str }, OwnScripts.facts(doc))
+        }
+    }
+
     @Test fun `golden ear_cast_lines every stack`() = runEar()
 
     // ---- Nothing is lost, nothing is written ----

@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import display_text as DT
+import broadcast as BR
 import text_defects as TD
 
 ran = failed = 0
@@ -388,6 +389,28 @@ check("control: another show's name before slots stays", DT.episode_text("Gunsmo
 check("a condition note goes", DT.episode_text("Martians Never Die (poor quality audio)", "Tales of Tomorrow"), "Martians Never Die")
 check("a date-approximate note goes", DT.episode_text("Gusher James (date approximate)", "Night Beat"), "Gusher James")
 check("a rip note goes", DT.episode_text("Hair of the Dog (WebRip)", "Afternoon Drama"), "Hair of the Dog")
+# File slots still shown on 2026-12-25 (bible follow-up): each keeps only the source's words and dates.
+for name, raw, show, want in (
+        ("a doubted short date and a slot number go", "Escape 49-03-13 #73 (Question Date) A Shipment of Mute Fate", "Escape",
+         "A Shipment of Mute Fate"),
+        ("a month and day never filled in go", "48mmdd Stassen vs Taft", "Bert Andrews", "Stassen vs Taft"),
+        ("the same behind a slot number", "Bert Andrews #004 48mmdd (approx date) Stassen vs Taft", "Bert Andrews", "Stassen vs Taft"),
+        ("an undoubted short date is kept, spelled, after the title", "Fibber McGee and Molly 42-11-17 $20000 in the Sofa",
+         "Fibber McGee and Molly", "$20000 in the Sofa (November 17, 1942)"),
+        ("a coast note follows the title", "Escape 48-01-07 (East Coast Ver) Second Class Passenger", "Escape",
+         "Second Class Passenger (East Coast Ver) (January 7, 1948)"),
+        ("a number before an unknown date", "GI Jive 1194 46xxxx 1st Song - Boy Meets Horn", "GI Jive", "1st Song - Boy Meets Horn"),
+        ("the series' name in another order", "Sammy Kaye - Swing and Sway 430523 1st Song - If You Please",
+         "Swing and Sway with Sammy Kaye", "1st Song - If You Please"),
+        ("initials in front of the slots", "TFS 87-xx-xx (01) Diary Of A Madman", "Tales from the Shadows", "Diary Of A Madman"),
+        ("an unknown number slot", "You Bet Your Life 5xxxxx xx Secret Word Glass", "You Bet Your Life", "Secret Word Glass")):
+    check(name, DT.decide_episode(raw, show, None, None)[0], want)
+check("a repeat's mark beside the date goes",
+      DT.decide_episode("Escape 50-07-07 A Shipment of Mute Fate (R)", "Escape", None, None)[0], "A Shipment of Mute Fate (July 7, 1950)")
+check("control: a series name that holds numbers leaves a short date alone",
+      DT.episode_text("Avalon Time 39-07-08 Picnic", "Avalon Time 39 07 08"), "Avalon Time 39-07-08 Picnic")
+check("the record's own date is not said twice",
+      DT.decide_episode("Fibber McGee and Molly 42-11-17 The Sofa", "Fibber McGee and Molly", "1942-11-17", None)[0], "The Sofa")
 check("a muffled note goes, then the slots compose", DT.decide_episode("Perry Mason #2225 (MUFFLED)", "Perry Mason", None, None)[:2],
       ("Perry Mason, episode 2225", "composed"))
 check("control: a partial note is a warning and stays", DT.episode_text("Yankees at Braves World Series Game 6 (Partial)", "Yankees"),
@@ -459,6 +482,23 @@ LUX = "Lux Radio Theater 'Mr. Deeds Goes to Town' - Feb 1, 1936"
 check("show name, quoted title and the air date: the title alone", DT.decide_episode(LUX, "Lux Radio Theater", "1936-02-01", None)[0], "Mr. Deeds Goes to Town")
 check("control: a date that is not the air date stays", DT.quoted_echo(LUX, "Lux Radio Theater", "1937-02-01"), LUX)
 check("control: another show's name stays", DT.quoted_echo(LUX, "Suspense", "1936-02-01"), LUX)
+
+# MEASURES (copy): an uploader's note about a log, a date doubt or a reel is not part of the title a listener reads
+# IF RED (2): fix before the next publish
+BIG = "Bobby is sent away when his mother is jailed) (REHEARSAL) (RGI's log claims last show of season"
+shown = lambda t: DT.decide_episode(t, "Big Town", "1939-06-30", None)[0]
+check("a log note, its rehearsal label and the stray bracket go", shown(BIG), "Bobby is sent away when his mother is jailed")
+check("the rehearsal fact is still read from the source's title", BR.recording_kind(BIG), "rehearsal")
+check("who prepared a log goes", shown("The Highwayman (This Log was originally prepared by Ann Lee)"), "The Highwayman")
+check("a log named after a dash goes", shown("Welcome Home - (from Goldin's log)"), "Welcome Home")
+check("a list's repeat-title bookkeeping goes, square brackets too", DT.strip_log_notes("Alibi Ike [repeat title of 44-02-19 #08]"), "Alibi Ike")
+check("a date doubt goes", DT.strip_log_notes("A Study in Wax (Question Date)"), "A Study in Wax")
+check("an upload's update mark goes mid-title", DT.strip_log_notes("#027 (Update New) A Bit of Logic"), "#027 A Bit of Logic")
+check("a reel code and the copy number go", DT.strip_log_notes("Hired Wife (JD Reel 1540) 2"), "Hired Wife")
+check("a reel code keeps the bracket before it", DT.strip_log_notes("Gun Maker (FD) BB REEL 0185b TRACK 4)"), "Gun Maker (FD)")
+for kept in ("The Lodger (audition)", "Dead Man (REHEARSAL)", "Sally Plans a Date (damaged disc late start)",
+             "Frankenstein (Repeat of 1931-08-03)", "Log of the Black Parrot", "The Confession (aka Goldin Rule)"):
+    check(f"control: {kept} stays", DT.strip_log_notes(kept), kept)
 
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

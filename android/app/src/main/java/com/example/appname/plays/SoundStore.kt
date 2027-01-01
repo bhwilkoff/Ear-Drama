@@ -166,21 +166,23 @@ class SoundPack(private val root: File, private val fetch: SoundFetch?, private 
      * once more, then the error (§7).
      */
     suspend fun download(pack: SoundCore.Pack, category: String) {
+        for (cue in pack.cues.filter { it.category == category }) fetchCue(pack, cue)
+    }
+
+    /** One cue's file, checked and kept (a read room's screen fetches only a scene's pads). */
+    suspend fun fetchCue(pack: SoundCore.Pack, cue: SoundCore.PackCue) {
+        if (has(pack, cue)) return
         val base = manifestUrl?.substringBeforeLast('/', "") ?: throw IOException("The sounds could not be reached.")
         val get = fetch ?: throw IOException("The sounds could not be reached.")
-        for (cue in pack.cues.filter { it.category == category }) {
-            if (has(pack, cue)) continue
-            var ok = false
-            repeat(2) {
-                if (ok) return@repeat
-                val bytes = get.get("$base/${cue.file}") ?: throw IOException("The sounds could not be reached.")
-                val target = file(pack, cue)
-                target.parentFile?.mkdirs()
-                target.writeBytes(bytes)
-                if (sha(target) == cue.sha256) ok = true else target.delete()
-            }
-            if (!ok) throw IOException("A sound did not arrive whole.")
+        repeat(2) {
+            val bytes = get.get("$base/${cue.file}") ?: throw IOException("The sounds could not be reached.")
+            val target = file(pack, cue)
+            target.parentFile?.mkdirs()
+            target.writeBytes(bytes)
+            if (sha(target) == cue.sha256) return
+            target.delete()
         }
+        throw IOException("A sound did not arrive whole.")
     }
 
     companion object {
@@ -227,11 +229,11 @@ class SoundResolver(private val own: OwnSounds, private val pack: SoundCore.Pack
 
     fun samples(x: MixTimeline.SoundPlacement): FloatArray? = hold(x.src)?.samples
 
-    /** The name a person gave a sound, or a pack title, for a sound this device lacks (the mix names a cue by its id otherwise). */
+    /** The name a person gave a sound, or a pack title, for a sound this device lacks. */
     fun nameOf(production: Production, soundID: String): String {
         val x = production.sound?.slots.orEmpty().flatMap { it.sounds }.firstOrNull { it.id == soundID } ?: return soundID
         val k = key(x.src) ?: return soundID
         hold(x.src)
-        return titles[k] ?: x.src.cue.orEmpty()
+        return titles[k] ?: SoundCore.nameFromId(x.src.cue)
     }
 }

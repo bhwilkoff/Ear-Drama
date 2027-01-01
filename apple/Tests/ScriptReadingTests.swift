@@ -74,6 +74,41 @@ struct ScriptReadingTests {
         }
     }
 
+    // EXPECTS: docs/PLAYS-DESIGN.md "A distance or radio cue"
+    // MEASURES (design): a distance or radio cue is marked as one on the page, only those, with the act the studio says
+    // IF RED (2): hold the merge; a stray word would read as a performance cue, or the studio would ask for the wrong act
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `return MicAct(act: act)` -> `return MicAct(act: nil)`
+    @Test func distanceAndRadioCuesMatchTheGoldenCasesEveryStackRuns() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/mic_acts.json"))
+        struct Golden: Decodable {
+            struct Act: Decodable { let act: String? }
+            struct Case: Decodable { let piece: [String: String]; let expect: Act? }
+            let cases: [Case]
+        }
+        let golden = try JSONDecoder().decode(Golden.self, from: data)
+        #expect(golden.cases.count > 30)
+        for c in golden.cases {
+            let (key, text) = c.piece.first!
+            let piece: LinePart = key == "mic" ? .mic(text) : key == "say" ? .say(text) : key == "sound" ? .sound(text) : .direction(text)
+            #expect(ScriptReading.micAct(piece) == c.expect.map { ScriptReading.MicAct(act: $0.act) }, "\(c.piece)")
+        }
+        let line = ScriptLine(id: "L0001", kind: .speech, role: "A",
+                              parts: [.direction("laughing"), .mic("FILTER"), .direction("off"), .mic("fading")])
+        #expect(ScriptReading.lineAct(line) == "Step back.", "the first act in the line")
+        #expect(ScriptReading.lineAct(block("L0002", "off")) == nil, "a stage direction of its own is not one")
+        // The page keeps room for the glyph before a cue and no other direction, and the script's words are not changed.
+        let s = script(lines: [ScriptLine(id: "L0001", kind: .speech, role: "A", parts: [.mic("OFF"), .say("Only me.")]),
+                               ScriptLine(id: "L0002", kind: .speech, role: "A", parts: [.direction("laughing"), .say("Well.")])])
+        let layout = try ReaderLayout.build(s, structure: ScriptStructure(s),
+                                            style: ReaderStyle(base: 17, scale: 1, leading: 1.4), pageSize: CGSize(width: 320, height: 600))
+        var marked: [Int] = []
+        layout.string.enumerateAttribute(.edMic, in: NSRange(location: 0, length: layout.string.length)) { v, r, _ in
+            if v != nil { marked.append(layout.string.attribute(.edLine, at: r.location, effectiveRange: nil) as? Int ?? -1) }
+        }
+        #expect(marked == [0])
+        #expect(layout.string.string.contains("(OFF)"))
+    }
+
     @Test func anActHeadingThatRepeatsTheActIsItsSceneAndAnEpilogueStandsAlone() {
         let s = script(lines: [
             speech("L0001", say: "Before anything."),
@@ -225,6 +260,15 @@ struct ScriptReadingTests {
         #expect(ReaderMath.lineAtPage(starts: [], ends: [], page: 0) == -1)
     }
 
+    /// A swipe on an iPhone held sideways reported these two widths in turn, and each one sent a long speech back to its
+    /// first page. A real change of size still lays the pages out again.
+    @Test func aSwipesRoundingIsNoNewSize() {
+        let area = CGSize(width: 750, height: 239.33333333333334)
+        #expect(!ReaderMath.resized(area, CGSize(width: 750.0000000000001, height: 239.33333333333334)), "rounding")
+        #expect(ReaderMath.resized(area, CGSize(width: 750, height: 240)), "a taller page")
+        #expect(ReaderMath.resized(.zero, area), "the first size")
+    }
+
     @Test func turnsSpreadsSwipesTapsAndKeys() {
         let per: [Int] = [ReaderMath.perSpread(834), ReaderMath.perSpread(859), ReaderMath.perSpread(860), ReaderMath.perSpread(951), ReaderMath.perSpread(1440)]
         #expect(per == [1, 1, 2, 2, 2], "two pages from 860 pt: the open Duo (867 to 951) spreads, an 11-inch iPad in portrait does not")
@@ -280,6 +324,19 @@ struct ScriptReadingTests {
         #expect(mixed.map(\.said) == [true, false, false, true], "a name inside an aside turns roman; the said words stay said")
         #expect(ScriptReading.spaceBetween("born.", "laughing") && !ScriptReading.spaceBetween("laughing", ". Same")
                 && !ScriptReading.spaceBetween("(", "x") && !ScriptReading.spaceBetween("a", ", b"))
+    }
+
+    // MARK: The studio pane
+
+    // MEASURES (design): on the open Duo the studio takes a column and the script stays the wider side
+    // IF RED (2): hold the merge; the recording pane would crowd the script again
+    // EXPECTS: docs/PLAYS-DESIGN.md "The pane is 360 wide (340 to 380), never a share of the"
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `static let paneWidth: CGFloat = 360` -> `static let paneWidth: CGFloat = 434`
+    @Test func thePaneIsAColumnAndTheScriptKeepsTheRest() throws {
+        #expect(ReaderMath.requestedPane(foldActive: true) == nil, "folded: the two sides meet at the fold")
+        let pane = try #require(ReaderMath.requestedPane(foldActive: false))
+        #expect(pane == 360 && ReaderMath.paneRange.contains(pane))
+        #expect(867 - pane >= 500, "on the open Duo beside the strip the script is the wider side")
     }
 
     // MARK: Pagination
@@ -451,5 +508,32 @@ struct ReaderSpreadTests {
         #expect(ReaderMath.studioPlace(width: 1024, compactHeight: false, hasStudio: true) == .pane)
         #expect(ReaderMath.studioPlace(width: 844, compactHeight: true, hasStudio: false) == .none)
         #expect(ReaderMath.sideDockWidth < 844 / 2, "the page keeps more than half the width")
+    }
+}
+
+/// The fact beside a second part that shares a scene (BIBLE C2): catalog/tests/golden/shared_scenes.json, every stack.
+struct SharedScenesTests {
+    // MEASURES (feature): a person holding two parts is told the scene both speak in, and nothing where they never meet or the play is one scene
+    // IF RED (2): fix before merging; the cast sheet would name a wrong scene or warn where no scene is shared
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `guard sceneUse(script).all.count > 1 else { return [] }` -> `guard sceneUse(script).all.count > 0 else { return [] }`
+    @Test func theGoldenOfEveryStack() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/shared_scenes.json"))
+        let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let raw = try #require(golden["scripts"] as? [String: Any])
+        var scripts: [String: PlayScript] = [:]
+        for (name, value) in raw {
+            scripts[name] = try JSONDecoder().decode(PlayScript.self, from: JSONSerialization.data(withJSONObject: value))
+        }
+        let cases = golden["cases"] as? [[String: Any]] ?? []
+        #expect(cases.count >= 10, "the golden file is found")
+        for c in cases {
+            let holds = (c["holds"] as? [[String: Any]] ?? []).map {
+                ScriptReading.Holding(part: PartID(rawValue: $0["part"] as? String ?? ""), holder: $0["holder"] as? String ?? "",
+                                      lines: $0["lines"] as? [String])
+            }
+            let script = try #require(scripts[c["script"] as? String ?? ""])
+            let got = Dictionary(ScriptReading.doubledFacts(script, holds).map { ($0.part.rawValue, $0.line) }, uniquingKeysWith: { a, _ in a })
+            #expect(got == (c["facts"] as? [String: String] ?? [:]), "\(c["name"] ?? "")")
+        }
     }
 }

@@ -1,4 +1,3 @@
-#if os(iOS) || os(macOS)
 import AVFoundation
 import Foundation
 
@@ -65,6 +64,8 @@ nonisolated enum TakeAudio {
     }
 }
 
+#if os(iOS) || os(macOS)
+
 /// Productions on the device (§6): `Application Support/Plays/<production>/`
 /// holds `script.json` (the script as cast), `production.json`, `takes/`,
 /// `roomtone/`, and `mix.m4a`. Nothing is uploaded and no account is needed
@@ -98,6 +99,12 @@ final class ProductionStore {
     func roomToneFolder(_ id: String) -> URL { folder(id).appending(path: "roomtone", directoryHint: .isDirectory) }
     func mixURL(_ id: String) -> URL { folder(id).appending(path: "mix.m4a") }
     func takeURL(_ production: Production, _ take: Take) -> URL { takesFolder(production.id).appending(path: take.file) }
+
+    func removeTakeFiles(_ id: String, _ files: Set<String>) {
+        for file in files {
+            try? FileManager.default.removeItem(at: takesFolder(id).appending(path: file))
+        }
+    }
 
     func production(_ id: String) -> Production? { productions.first { $0.id == id } }
 
@@ -291,9 +298,7 @@ final class ProductionStore {
     func discardUnusedTakes(_ id: String, lines: Set<String>? = nil) throws -> Int {
         guard var production = production(id) else { return 0 }
         let gone = production.discardUnused(lines: lines)
-        for take in gone {
-            try? FileManager.default.removeItem(at: takeURL(production, take))
-        }
+        for take in gone { removeTakeFiles(id, take.files) }
         try save(production)
         return gone.count
     }
@@ -304,9 +309,7 @@ final class ProductionStore {
         guard var production = production(id) else { return false }
         let gone = production.deleteTake(takeID)
         guard !gone.isEmpty else { return false }
-        for take in gone {
-            try? FileManager.default.removeItem(at: takeURL(production, take))
-        }
+        for take in gone { removeTakeFiles(id, take.files) }
         try save(production)
         return true
     }
@@ -314,9 +317,7 @@ final class ProductionStore {
     /// Discard the run (Run through's review): its takes and their files go, each line back to its prior take.
     func discardRun(_ id: String, _ run: [RunNote]) throws {
         guard var production = production(id) else { return }
-        for take in production.discardRun(run) {
-            try? FileManager.default.removeItem(at: takeURL(production, take))
-        }
+        for take in production.discardRun(run) { removeTakeFiles(id, take.files) }
         try save(production)
     }
 

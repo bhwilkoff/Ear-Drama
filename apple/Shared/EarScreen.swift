@@ -142,6 +142,9 @@ private struct EarPage: View {
         }
         .background(Color.brandBackground)
         .modifier(OwnTitles(title: model.title, sub: OwnText.castLine(model.count.cast, model.count.lines)))
+        #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+        .shotsHook("EarLinePanel") { openLine = model.rows.first?.k }
+        #endif
         .toolbar { toolbar }
         #if os(iOS)
         .toolbar(wide ? .automatic : .hidden, for: .tabBar)
@@ -719,8 +722,7 @@ private struct EarLinePanel: View {
             TextEditor(text: $words)
                 .font(TypeRamp.body)
                 .frame(minHeight: 140)
-                .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.brandBorder) }
-                .focused($typing)
+                .pageField(focused: $typing)
                 .accessibilityLabel("Words")
             HStack(spacing: Spacing.s2) {
                 Button("Save") { act { $0.apply(OwnOp(op: .words, line: k, text: words)) } }.pageAction(primary: true)

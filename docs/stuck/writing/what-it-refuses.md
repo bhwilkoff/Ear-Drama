@@ -1,7 +1,5 @@
 # I cannot say what it refuses to do
 
-*Written by Claude, awaiting Ben's review.*
-
 Every one of my apps has a sentence near the top that says what it will
 not do, and that sentence ends up deciding more than any feature list.
 Archive Watch's first decisions, logged the day after its first real
@@ -46,4 +44,4 @@ protects.
 because they will tell you what would make them stop faster than anyone
 in the cohort can.
 
-One rule, in your own words, at the top.
+Write the one rule you would keep.

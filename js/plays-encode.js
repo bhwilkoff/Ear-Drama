@@ -104,6 +104,66 @@ const PlaysEncode = (() => {
     return concat([ftyp, moovWith(offsets), u(4, media.length + 8), ascii('mdat'), media]);
   }
 
+  /* ---- MP4 tags (PLAYS-DESIGN §2.14 rule 11): moov/udta/meta/ilst, as music players read them ---- */
+
+  const ITUNES = { title: '\u00a9nam', artist: '\u00a9ART', comment: '\u00a9cmt' };
+  const CONTAINERS = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
+
+  /** The boxes in `bytes` between `from` and `to`, with the size and header length of each (64-bit and to-the-end sizes too). */
+  function boxes(bytes, from, to) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const out = [];
+    for (let at = from; at + 8 <= to;) {
+      let size = v.getUint32(at), head = 8;
+      if (size === 1) { size = Number(v.getBigUint64(at + 8)); head = 16; }
+      else if (size === 0) size = to - at;
+      if (size < head || at + size > to) throw new Error('not an MP4 this writes tags into');
+      out.push({ type: String.fromCharCode(...bytes.subarray(at + 4, at + 8)), at, size, head });
+      at += size;
+    }
+    return out;
+  }
+
+  /** Moves every chunk offset at or past `from` by `delta`, in place, inside the moov at `bytes`. */
+  function shiftOffsets(bytes, start, end, from, delta) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (const b of boxes(bytes, start, end)) {
+      if (CONTAINERS.has(b.type)) shiftOffsets(bytes, b.at + b.head, b.at + b.size, from, delta);
+      else if (b.type === 'stco' || b.type === 'co64') {
+        const wide = b.type === 'co64';
+        const count = v.getUint32(b.at + b.head + 4);
+        for (let i = 0, at = b.at + b.head + 8; i < count; i++, at += wide ? 8 : 4) {
+          const o = wide ? Number(v.getBigUint64(at)) : v.getUint32(at);
+          if (o < from) continue;
+          if (wide) v.setBigUint64(at, BigInt(o + delta)); else v.setUint32(at, o + delta);
+        }
+      }
+    }
+  }
+
+  const tagValue = (name, text) => box(name, box('data', u(4, 1), u(4, 0), utf8(text)));
+
+  /** `bytes` (an .m4a) with its title, artist and comment written, any tags it had replaced; empty fields are left out. */
+  function tagMp4(bytes, tags) {
+    const values = Object.entries(ITUNES).filter(([k]) => tags && tags[k]).map(([k, name]) => tagValue(name, tags[k]));
+    if (!values.length) return bytes;
+    const moov = boxes(bytes, 0, bytes.length).find((b) => b.type === 'moov');
+    if (!moov) throw new Error('no moov to tag');
+    const piece = (b) => bytes.subarray(b.at, b.at + b.size);
+    const children = boxes(bytes, moov.at + moov.head, moov.at + moov.size);
+    const udta = children.find((b) => b.type === 'udta');
+    const inside = udta ? boxes(bytes, udta.at + udta.head, udta.at + udta.size) : [];
+    const kept = inside.filter((b) => b.type !== 'meta').map(piece);
+    // What the encoder wrote beside the names stays (Apple's gapless count is an ilst item).
+    const written = Object.values(ITUNES);
+    const others = inside.filter((b) => b.type === 'meta').flatMap((m) => boxes(bytes, m.at + m.head + 4, m.at + m.size))
+      .filter((b) => b.type === 'ilst').flatMap((l) => boxes(bytes, l.at + l.head, l.at + l.size)).filter((b) => !written.includes(b.type)).map(piece);
+    const meta = full('meta', 0, 0, full('hdlr', 0, 0, u(4, 0), ascii('mdir'), ascii('appl'), new Uint8Array(9)), box('ilst', ...others, ...values));
+    const next = box('moov', ...children.filter((b) => b.type !== 'udta').map(piece), box('udta', ...kept, meta)).slice();
+    shiftOffsets(next, 8, next.length, moov.at + moov.size, next.length - moov.size);
+    return concat([bytes.subarray(0, moov.at), next, bytes.subarray(moov.at + moov.size)]);
+  }
+
   /* ---- Ogg Opus (RFC 3533, RFC 7845) ---- */
 
   const CRC = (() => {
@@ -145,14 +205,14 @@ const PlaysEncode = (() => {
    * An .ogg from Opus packets (`{ data: Uint8Array }`): OpusHead, OpusTags, then about a second of packets a page.
    * `preSkip` is the encoder's lookahead at 48 kHz; `length` (48 kHz samples) trims the end on the last page.
    */
-  function ogg(packets, { inputRate = 48000, preSkip = 312, length = null, title = '', serial = 0x45617244 } = {}) {
+  function ogg(packets, { inputRate = 48000, preSkip = 312, length = null, title = '', artist = '', comment = '', serial = 0x45617244 } = {}) {
     if (!packets.length) throw new Error('no audio to write');
     const pages = [];
     let sequence = 0;
     const head = concat([ascii('OpusHead'), u(1, 1), u(1, 1), u(2, preSkip, true), u(4, inputRate, true), u(2, 0, true), u(1, 0)]);
     pages.push(page([head], { granule: 0, serial, sequence: sequence++, flags: 2 }));
     const vendor = utf8('Ear Drama');
-    const comments = title ? [utf8(`TITLE=${title}`)] : [];
+    const comments = [['TITLE', title], ['ARTIST', artist], ['COMMENT', comment]].filter(([, v]) => v).map(([k, v]) => utf8(`${k}=${v}`));
     const tags = concat([ascii('OpusTags'), u(4, vendor.length, true), vendor, u(4, comments.length, true), ...comments.flatMap((c) => [u(4, c.length, true), c])]);
     pages.push(page([tags], { granule: 0, serial, sequence: sequence++, flags: 0 }));
     const total = packets.reduce((n, p) => n + opusSamples(p.data), 0);
@@ -256,18 +316,20 @@ const PlaysEncode = (() => {
     return delay;
   }
 
-  async function encode(samples, rate, title, { onProgress = null } = {}) {
+  /** `tags` is `{ title, artist, comment }` (PlaysCore.creditsOf); the WAV rung carries none. */
+  async function encode(samples, rate, title, { onProgress = null, tags = null } = {}) {
     const r = await pick(rate);
     let bytes;
     if (r.kind === 'm4a') {
       const { packets, description } = await run(r.config, samples, rate, onProgress);
       const skip = packets.length && packets[0].timestamp < 0 ? Math.round(-packets[0].timestamp * rate / 1e6) : await aacDelay(r.config, rate);
       bytes = mp4(packets.map((p) => ({ data: p.data, duration: 1024 })), { sampleRate: rate, asc: description, bitrate: r.config.bitrate, skip: skip || 0, length: skip == null ? null : samples.length });
+      bytes = tagMp4(bytes, tags || { title });
     } else if (r.kind === 'ogg') {
       const { packets, description } = await run(r.config, samples, rate, onProgress);
       const head = description && description.length >= 19 && String.fromCharCode(...description.subarray(0, 8)) === 'OpusHead' ? description : null;
       const preSkip = head ? new DataView(head.buffer, head.byteOffset).getUint16(10, true) : 312;
-      bytes = ogg(packets, { inputRate: rate, preSkip, length: Math.round(samples.length * 48000 / rate), title });
+      bytes = ogg(packets, { inputRate: rate, preSkip, length: Math.round(samples.length * 48000 / rate), ...(tags || { title }) });
     } else {
       bytes = concat([PlaysCore.wavHeader(samples.length, rate, 16), PlaysCore.pcmBytes(samples, 16)]);
       if (onProgress) onProgress(1, 1);
@@ -275,5 +337,5 @@ const PlaysEncode = (() => {
     return { blob: new Blob([bytes], { type: r.mime }), name: PlaysCore.mixFileName(title, r.kind), mime: r.mime, kind: r.kind };
   }
 
-  return { encode, rung, mp4, ogg, oggCrc, opusSamples, aacConfig };
+  return { encode, rung, mp4, tagMp4, ogg, oggCrc, opusSamples, aacConfig };
 })();

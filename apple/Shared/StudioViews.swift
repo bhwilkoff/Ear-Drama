@@ -60,7 +60,7 @@ final class StudioModel {
         soundPack = plays.soundPack
         let door = StudioDoor.current
         stubbed = door.stub
-        audio = door.stub ? StubLiveAudio() : EngineLiveAudio()
+        audio = door.stub ? StubLiveAudio(speaking: door.phase == "speak") : EngineLiveAudio()
         let voice: StandInVoice = door.stub ? SilentStandIn() : KokoroStandInVoice.app(cast: .production(production.id, script: script))
         session = RecordingSession(production: production, script: script, part: target.partID, store: plays.store,
                                    audio: audio, voice: voice)
@@ -168,7 +168,7 @@ final class StudioModel {
     private func soundCues(_ plan: [ListenEntry]) -> ListenCues {
         let sources = SoundSources(own: ownSounds, pack: soundPack)
         let p = session.production, store = store
-        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan), url: { src in
+        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan, isMusic: sources.isMusic), url: { src in
             if case let .take(id) = src { return p.take(id).map { store.takeURL(p, $0) } }
             return sources.url(src)
         }, player: SystemCuePlayer())
@@ -291,7 +291,8 @@ enum StudioOpen {
 
 /// DEBUG doors for frames without a microphone (never in a Release build): APP_STUDIO_STUB=1 records nothing and
 /// plays nothing (a stub engine that never opens the microphone); APP_STUDIO_PHASE=listening starts a take on the
-/// current line so the recording state can be seen, `takes` opens the take list.
+/// current line so the recording state can be seen, `takes` opens the take list; with the stub, `speak` makes each take
+/// a synthetic tone, so a frame can show a production with a take and no microphone.
 struct StudioDoor {
     var stub = false
     var phase: String?
@@ -352,6 +353,7 @@ final class SilentStandIn: StandInVoice {
 /// Under the page on a phone, the closed Duo and a narrow window (§2.9 rule 6): the mode, one status row, the transport.
 struct StudioDock: View {
     let model: StudioModel
+    var ground = Color.brandSurface
 
     var body: some View {
         VStack(spacing: Spacing.s2) {
@@ -360,7 +362,7 @@ struct StudioDock: View {
         .padding(.horizontal, Spacing.s4)
         .padding(.top, Spacing.s2)
         .frame(maxWidth: .infinity)
-        .background(Color.brandSurface)
+        .background(ground)
         .accessibilityIdentifier("studio-dock")
     }
 }
@@ -394,6 +396,7 @@ struct StudioControls: View {
                     .accessibilityIdentifier("studio-mode")
                 }
                 StudioStatus(model: model, compact: compact)
+                StudioVoices(model: model)
                 StudioTransport(model: model)
             } else {
                 StudioGate(model: model)
@@ -407,6 +410,40 @@ struct StudioControls: View {
             if whole { AccessibilityNotification.Announcement("\(model.part.title) recorded").post() }
         }
         .task { await model.openDoor(player: player) }
+    }
+}
+
+/// A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a): under the status row on a group part's recorded line.
+private struct StudioVoices: View {
+    let model: StudioModel
+
+    private var atRest: Bool {
+        switch model.session.phase {
+        case .idle, .review: model.session.run == nil
+        default: false
+        }
+    }
+
+    var body: some View {
+        if atRest, let line = model.studio.current, let take = model.session.production.chosenTake(for: line), take.part.isGroup {
+            let n = take.voices.count
+            HStack(spacing: Spacing.s2) {
+                if n > 1 { Text(verbatim: "\(n) voices").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted) }
+                Spacer(minLength: 0)
+                if n < Crowd.maxVoices {
+                    Button { Task { await model.session.addVoice(line) } } label: { Text("Add a Voice") }
+                        .buttonStyle(.play(.way))
+                        .fixedSize()
+                        .accessibilityIdentifier("studio-add-voice")
+                }
+                if n > 1 {
+                    Button { model.session.removeVoice(line) } label: { Text("Remove Last Voice") }
+                        .buttonStyle(.play(.way))
+                        .fixedSize()
+                        .accessibilityIdentifier("studio-remove-voice")
+                }
+            }
+        }
     }
 }
 
@@ -455,7 +492,8 @@ struct StudioGate: View {
         Button {
             Task { await model.begin(player: player) }
         } label: {
-            Label("Start Recording", systemImage: "mic").frame(maxWidth: 320)
+            // 343 and the style's 16 a side: the row's own edges, at most 375 wide (iOS-DESIGN §3.6d).
+            Label("Start Recording", systemImage: "mic").frame(maxWidth: 375 - 2 * Spacing.s4)
         }
         .buttonStyle(.play(.record))
         .accessibilityIdentifier("studio-start")
@@ -509,9 +547,26 @@ private struct StudioStatus: View {
     let model: StudioModel
     var compact: Bool
 
+    /// What my current line's distance cue asks (PLAYS-DESIGN §2.9 rule 6a), in ink.
+    @ViewBuilder private var act: some View {
+        if let line = model.script.lines.first(where: { $0.id == model.studio.current }), let words = ScriptReading.lineAct(line) {
+            Text(verbatim: words).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
+                .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("studio-act")
+        }
+    }
+
+    /// The act keeps its own line: beside the meter, a notice or Again it was squeezed out of a phone's row.
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            row
+            act
+        }
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+    }
+
+    private var row: some View {
         let session = model.session
-        Group {
+        return Group {
             switch session.phase {
             case .listening:
                 HStack(spacing: Spacing.s3) {
@@ -548,7 +603,7 @@ private struct StudioStatus: View {
                     if let notice = session.notice {
                         // What ended the last take, until the next press (PLAYS-DESIGN §4.7).
                         Label(notice.text, systemImage: "exclamationmark.triangle")
-                            .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                            .font(TypeRamp.caption).foregroundStyle(notice.isFault ? Color.brandText : Color.semanticError)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("studio-notice")
                     } else {
@@ -754,6 +809,195 @@ private struct RecordControl: View {
     }
 }
 
+#if os(iOS)
+/// APP_PANE_DIAG=1: the studio pane's measured numbers, one line whenever they change.
+final class PaneProbe {
+    var reader: CGFloat = 0
+    var fold = false
+    var pane = CGRect.zero
+    var safe = EdgeInsets()
+    /// The heading, from the part's name to the count.
+    var words = CGRect.zero
+    var compact = false
+    private var last = ""
+
+    func report() {
+        guard pane.width > 0, words.width > 0 else { return }
+        let n = { (x: CGFloat) in String(Int(x.rounded())) }
+        let line = "[pane] reader=\(n(reader)) pane=\(n(pane.width)) class=\(compact ? "compact" : "regular") "
+            + "safe=\(n(safe.top)),\(n(safe.leading)),\(n(safe.bottom)),\(n(safe.trailing)) "
+            + "wordsLead=\(n(words.minX - pane.minX)) wordsTrail=\(n(pane.maxX - words.maxX)) wordsMid=\(n(words.midY)) fold=\(fold)"
+        guard line != last else { return }
+        last = line
+        print(line)
+        fflush(stdout)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var paneProbe: PaneProbe?
+}
+
+/// Measures the pane and hands the probe down to the panel's heading; nothing without the door.
+struct PaneDiag: ViewModifier {
+    let reader: CGFloat
+    let fold: Bool
+    @State private var probe = LaunchDoors.current.paneDiag ? PaneProbe() : nil
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content
+                .environment(\.paneProbe, probe)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    probe.pane = $0; probe.reader = reader; probe.fold = fold; probe.report()
+                }
+                .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { probe.safe = $0; probe.report() }
+                .onChange(of: reader) { probe.reader = reader; probe.report() }
+                .onChange(of: fold) { probe.fold = fold; probe.report() }
+        } else {
+            content
+        }
+    }
+}
+
+/// The heading's words, measured when the probe is on.
+private struct ProbeHeading: ViewModifier {
+    @Environment(\.paneProbe) private var probe
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                probe.words = $0; probe.compact = sizeClass == .compact; probe.report()
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// The sheet has a title bar and pushes the voice picker. The pane beside the script has no navigation stack of its own
+/// (one beside the reader took the reader's toolbar away with it), so its picker is a sheet.
+private struct PanelChrome: ViewModifier {
+    let full: Bool
+    @Binding var picking: PartID?
+    let voices: VoiceCastModel
+    let script: PlayScript
+    let close: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if full {
+            content.sheet(item: $picking) { part in
+                NavigationStack {
+                    VoicePickerScreen(model: voices, script: script, part: part) { picking = nil }
+                        .navigationTitle(part.title)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                .presentationDetents([.medium, .large])
+            }
+        } else {
+            content
+                .navigationTitle("Studio")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(item: $picking) { part in VoicePickerScreen(model: voices, script: script, part: part) }
+                .toolbar {
+                    if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
+                }
+        }
+    }
+}
+
+/// The List under the studio's panel and the sound board. In the sheet it is the system's inset-grouped cards on the
+/// page's margins. In the pane it is a plain column on the page's own ground, with no card to cut (PLAYS-DESIGN §2.9
+/// rule 7a). Never give an inset-grouped List a zero scroll margin: that margin is also its rows' inset and its corners,
+/// so both go, and the words touch the edge of a square box (the owner's Duo, 2026-12-27).
+struct PanelList: ViewModifier {
+    let full: Bool
+
+    func body(content: Content) -> some View {
+        if full {
+            content
+                .listStyle(.grouped)
+                .listSectionSpacing(.compact)
+                .contentMargins(.horizontal, 0, for: .scrollContent)
+                .scrollContentBackground(.hidden)
+        } else {
+            content.listStyle(.insetGrouped).pageMargins()
+        }
+    }
+}
+
+/// The studio pane's column (PLAYS-DESIGN §2.9 rule 7a): the page's ground, and every word `PanelRows.column` from both
+/// of its edges. The padding also takes the List off the safe area's edge, where it would draw under the Duo's strip.
+struct PaneColumn: ViewModifier {
+    func body(content: Content) -> some View {
+        Group {
+            #if compiler(>=6.4)
+            if #available(iOS 27.1, *) { content.modifier(PaneHead()) } else { content.contentMargins(.top, Spacing.s4, for: .scrollContent) }
+            #else
+            content.contentMargins(.top, Spacing.s4, for: .scrollContent)
+            #endif
+        }
+        .padding(.horizontal, PanelRows.column - PanelRows.inset)
+        .background(Color.brandBackground)
+    }
+}
+
+#if compiler(>=6.4)
+/// On the open Duo the toolbar stands in the strip, so the bar over the pane is empty and the pane's heading takes it,
+/// level with the script's title and scene. With the toolbar across the top (an iPad) its buttons are there, and the heading
+/// starts under them. An empty bar still has its scroll edge effect, which blurs whatever stands under it, so the effect
+/// goes where the heading takes the bar.
+@available(iOS 27.1, *)
+private struct PaneHead: ViewModifier {
+    @Environment(\.toolbarVerticalEdge) private var strip
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.top, strip == nil ? Spacing.s4 : Spacing.s6, for: .scrollContent)
+            .ignoresSafeArea(.container, edges: strip == nil ? [] : .top)
+            .scrollEdgeEffectHidden(strip != nil, for: .top)
+    }
+}
+#endif
+#endif
+
+/// The panel's rows in the pane: no fill, and one inset for every word, heading and control. The sheet and the Mac's
+/// inspector keep the system's.
+struct PanelRows: ViewModifier {
+    /// From the pane's edge to its words, the page margin of iOS-DESIGN §3.6a, and the part of it inside a row.
+    static let column = Spacing.s6
+    static let inset = Spacing.s4
+    let full: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if full {
+            Group {
+                if #available(iOS 26.0, *) {
+                    content.listRowInsets(.horizontal, Self.inset)
+                } else {
+                    content.listRowInsets(EdgeInsets(top: Spacing.s2, leading: Self.inset, bottom: Spacing.s2, trailing: Self.inset))
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listSectionSeparator(.hidden)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// A cast row with a 44 pt voice menu is 52 pt, like the row without one.
+private struct CastRowInsets: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { content.listRowInsets(.vertical, Spacing.s1) } else { content }
+    }
+}
+
 // MARK: - The panel (the sheet, the pane, the inspector)
 
 /// Takes for the current line, the cast, Listen From Here, Delete Unused Takes, and the keys. `full` (the pane and the inspector) adds the mode, status and transport, since there is no dock there.
@@ -778,104 +1022,109 @@ struct StudioPanel: View {
     private var linePanel: some View {
         let studio = model.studio
         return List {
-            Section {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
-                    Spacer()
-                    Text(verbatim: "\(studio.kept) of \(studio.mine.count)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
-                }
-                .accessibilityElement(children: .combine)
-                if full {
-                    VStack(spacing: Spacing.s2) { StudioControls(model: model, compact: false) }
-                        .listRowSeparator(.hidden)
-                }
-            }
-            takesSection
-            Section("Cast") {
-                ForEach(model.script.castParts) { part in
-                    HStack {
-                        Text(verbatim: part.title).font(TypeRamp.body).lineLimit(1)
-                        Spacer(minLength: Spacing.s2)
-                        if part.id == model.part {
-                            Text("You").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
-                        } else {
-                            chip(part.id)
-                        }
+            Group {
+                Section {
+                    HStack(alignment: .firstTextBaseline) {
+                        // The pane has no title bar (§2.9 rule 7a): this is its heading.
+                        Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text(verbatim: "\(studio.kept) of \(studio.mine.count) recorded").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pane-heading")
+                    #if os(iOS)
+                    .modifier(ProbeHeading())
+                    #endif
+                    .listRowSeparator(full ? .hidden : .automatic)
+                    if full {
+                        VStack(spacing: Spacing.s2) { StudioControls(model: model, compact: false) }
+                            .listRowSeparator(.hidden)
                     }
                 }
-            }
-            Section {
-                Button {
-                    model.recheck(force: true)
-                    close?()
-                } label: {
-                    Label("Microphone", systemImage: "mic")
-                }
-                .disabled(model.session.isBusy)
-                .accessibilityIdentifier("studio-microphone")
-                Button {
-                    if let id = studio.current { Task { await model.session.hearItRead(id) } }
-                } label: {
-                    Label("Hear My Line", systemImage: "ear")
-                }
-                .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
-                .accessibilityIdentifier("studio-hear-line")
-                Button {
-                    Task { await studio.runUp() }
-                } label: {
-                    Label("Run-Up", systemImage: "backward.end")
-                }
-                .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
-                .accessibilityIdentifier("studio-run-up")
-                Picker(selection: Binding(get: { Double(model.session.standInRate) },
-                                          set: { ReadAlong.saveSpeed($0); model.session.standInRate = Float(ReadAlong.savedSpeed()) })) {
-                    ForEach(ReadAlong.speeds, id: \.self) { Text(verbatim: ReadAlong.speedLabel($0)).tag($0) }
-                } label: {
-                    Label("Device Voice Speed", systemImage: "speedometer")
-                }
-                .accessibilityIdentifier("studio-voice-speed")
-                Button {
-                    model.listenFromHere()
-                } label: {
-                    Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
-                          systemImage: model.listen.isRunning ? "stop.fill" : "play.fill")
-                }
-                .disabled(model.session.isBusy)
-                if !studio.unused.isEmpty {
-                    // The confirmation hangs on this button (iOS-DESIGN §3.6c), not on the panel's List.
-                    Button("Delete Unused Takes", role: .destructive) { model.confirmingUnused = true }
-                        .disabled(studio.locked)
-                        .confirmationDialog(unusedTitle, isPresented: Binding(get: { model.confirmingUnused },
-                                                                              set: { model.confirmingUnused = $0 }),
-                                            titleVisibility: .visible) {
-                            Button("Delete Unused Takes", role: .destructive) { model.studio.deleteUnused() }
-                        } message: {
-                            Text("The chosen take of each line stays.")
+                takesSection
+                Section("Cast") {
+                    ForEach(model.script.castParts) { part in
+                        HStack {
+                            Text(verbatim: part.title).font(TypeRamp.body).lineLimit(1)
+                            Spacer(minLength: Spacing.s2)
+                            if part.id == model.part {
+                                Text("You").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                            } else {
+                                chip(part.id)
+                            }
                         }
+                        .modifier(CastRowInsets())
+                    }
                 }
-                if let refusal = model.refusal {
-                    Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                Section {
+                    Button {
+                        model.recheck(force: true)
+                        close?()
+                    } label: {
+                        Label("Microphone", systemImage: "mic")
+                    }
+                    .disabled(model.session.isBusy)
+                    .accessibilityIdentifier("studio-microphone")
+                    Button {
+                        if let id = studio.current { Task { await model.session.hearItRead(id) } }
+                    } label: {
+                        Label("Hear My Line", systemImage: "ear")
+                    }
+                    .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
+                    .accessibilityIdentifier("studio-hear-line")
+                    Button {
+                        Task { await studio.runUp() }
+                    } label: {
+                        Label("Run-Up", systemImage: "backward.end")
+                    }
+                    .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
+                    .accessibilityIdentifier("studio-run-up")
+                    Picker(selection: Binding(get: { Double(model.session.standInRate) },
+                                              set: { ReadAlong.saveSpeed($0); model.session.standInRate = Float(ReadAlong.savedSpeed()) })) {
+                        ForEach(ReadAlong.speeds, id: \.self) { Text(verbatim: ReadAlong.speedLabel($0)).tag($0) }
+                    } label: {
+                        Label("Device Voice Speed", systemImage: "speedometer")
+                    }
+                    .accessibilityIdentifier("studio-voice-speed")
+                    Button {
+                        model.listenFromHere()
+                    } label: {
+                        Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
+                              systemImage: model.listen.isRunning ? "stop.fill" : "play.fill")
+                    }
+                    .disabled(model.session.isBusy)
+                    if !studio.unused.isEmpty {
+                        // The confirmation hangs on this button (iOS-DESIGN §3.6c), not on the panel's List.
+                        Button("Delete Unused Takes", role: .destructive) { model.confirmingUnused = true }
+                            .disabled(studio.locked)
+                            .confirmationDialog(unusedTitle, isPresented: Binding(get: { model.confirmingUnused },
+                                                                                  set: { model.confirmingUnused = $0 }),
+                                                titleVisibility: .visible) {
+                                Button("Delete Unused Takes", role: .destructive) { model.studio.deleteUnused() }
+                            } message: {
+                                Text("The chosen take of each line stays.")
+                            }
+                    }
+                    if let refusal = model.refusal {
+                        Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                    }
+                }
+                if hasKeyboard {
+                    Section("Keys") {
+                        key("Space", "Record, stop or cancel")
+                        key("J  K", "My next or previous line")
+                        key("R", "Record again")
+                        key("Return", "Keep")
+                    }
+                    .listRowSeparator(.hidden)
                 }
             }
-            if hasKeyboard {
-                Section("Keys") {
-                    key("Space", "Record, stop or cancel")
-                    key("J  K", "My next or previous line")
-                    key("R", "Record again")
-                    key("Return", "Keep")
-                }
-            }
+            .modifier(PanelRows(full: full))
         }
         #if os(iOS)
-        .listStyle(.insetGrouped)
-        // Beside the script at regular width the panel's cards began flush against the reader (iOS-DESIGN §3.6a).
-        .pageMargins()
-        .navigationTitle("Studio")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $picking) { part in VoicePickerScreen(model: voices, script: model.script, part: part) }
-        .toolbar {
-            if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
-        }
+        .modifier(PanelList(full: full))
+        .modifier(PanelChrome(full: full, picking: $picking, voices: voices, script: model.script, close: close))
         #else
         .listStyle(.sidebar)
         #endif
@@ -906,7 +1155,7 @@ struct StudioPanel: View {
                     }
                 }
             }
-        } else if let line = model.studio.current {
+        } else if let line = model.studio.current, model.started || !model.studio.takes(line).isEmpty {
             let takes = model.studio.takes(line)
             Section {
                 ForEach(Array(takes.enumerated()), id: \.element.id) { n, take in
@@ -926,9 +1175,9 @@ struct StudioPanel: View {
 
     @ViewBuilder private func chip(_ part: PartID) -> some View {
         #if os(iOS)
-        VoiceChip(model: voices, part: part) { picking = part }
+        VoiceChip(model: voices, part: part, brief: true) { picking = part }
         #else
-        VoiceChip(model: voices, script: model.script, part: part)
+        VoiceChip(model: voices, script: model.script, part: part, brief: true)
         #endif
     }
 
@@ -974,6 +1223,7 @@ private struct TakeRow: View {
                 Text(verbatim: "Take \(number)").font(TypeRamp.bodyStrong)
                 HStack(spacing: Spacing.s1) {
                     Text(verbatim: String(format: "%.1f s", take.seconds)).font(TypeRamp.tabular)
+                    if take.layers != nil { Text(verbatim: "\(take.voices.count) voices") }
                     if take.bleed {
                         Label("Re-take", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.semanticWarning)
                     }
@@ -1064,6 +1314,27 @@ struct StudioFinished: Equatable {
     let id: String
     let action: @MainActor () -> Void
     static func == (a: StudioFinished, b: StudioFinished) -> Bool { a.id == b.id }
+}
+
+/// Whether the open Duo is partly folded (an active `.division` region, iOS 27.1); false everywhere else.
+struct FoldWatch: ViewModifier {
+    @Binding var active: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS) && compiler(>=6.4)
+        content.background {
+            GeometryReader { proxy in
+                if #available(iOS 27.1, *) {
+                    Color.clear.onChange(of: proxy.reservedRegions(kind: .division).contains(where: \.isActive), initial: true) {
+                        _, now in active = now
+                    }
+                }
+            }
+        }
+        #else
+        content
+        #endif
+    }
 }
 
 /// Keeps the studio's controls off the open Duo's fold (`reservedRegions(kind: .division)`, iOS 27.1): the view is

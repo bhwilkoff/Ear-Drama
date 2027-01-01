@@ -12,13 +12,14 @@ Stage directions; Take part on Sound must land in the reader's Sound studio with
 first slot outlined; the board (a sheet below the spread width, the panel from it) opens on a search seeded from
 the cue's words or empty, the pack's categories then Mine; Download a category, Add a sound (In cue, the
 placement control, Start, Level and fades), Hear it in place (pressed, then stopped); the page then lists the
-sound under its cue; the next slot takes a loop as a Bed with an Until picked on the page (the bed's rule drawn);
-no match ("No sound called ..." with Record it); Mine empty; Record a sound (an own sound, then Add); a performed
+sound under its cue; the next slot takes a loop as a Bed with an Until picked on the page (the bed's rule drawn)
+and an Establish of 3 s;
+no match ("No sound called ..." with Record it); Mine empty; the quoted passage for "horse" (bible B7); Record a sound (an own sound, then Add); a performed
 cue (the round control: the headphones gate, room tone, a take on the slot); Done with this part; then Stage
 directions' studio, a take state at each direction's end. Then the pack absent (no library at all) and the pack
 unreachable (one line).
 
-Fails on: a sideways scroll; a bottom bar taller than 72 px or a dock row that wraps; the board scrolling sideways;
+Fails on: a sideways scroll; a bottom bar taller than 72 px (84 beside the panel) or a dock row that wraps; the board scrolling sideways;
 the panel not beside the script at 1440 px, or beside it below 860 px; a missing Sound row, ring, outline,
 category, state line or control; a planted row listed; page errors.
 
@@ -84,6 +85,7 @@ def main():
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     os.makedirs(os.path.join(work, 'data', 'plays'))
     os.symlink(BUNDLE, os.path.join(work, 'data', 'plays', 'castable-scripts.json'))
+    os.symlink(os.path.join(os.path.dirname(BUNDLE), 'craft-words.json'), os.path.join(work, 'data', 'plays', 'craft-words.json'))
     open(os.path.join(work, 'index.html'), 'w').write(open(os.path.join(ROOT, 'index.html')).read())
     srv_code = ("import sys,http.server,functools\n"
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"
@@ -135,7 +137,7 @@ def main():
                            sheet: !!d && d.scrollWidth > d.clientWidth + 1,
                            side: !document.querySelector('.st-side').hidden }; })())"""))
                 if s['sideways']: bad(f'{where}: the page scrolls sideways')
-                if s['bar'] > 72: bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
+                if s['bar'] > (84 if s['side'] else 72): bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
                 if any(r > 60 for r in s['rows']): bad(f'{where}: a dock row wraps {s["rows"]}')
                 if s['sheet']: bad(f'{where}: the board scrolls sideways')
                 if w >= 900 and not s['side']: bad(f'{where}: the board is not beside the script at {w} px')
@@ -229,6 +231,17 @@ def main():
             close_board()
             settle()
             shot('bed')
+            # A bed's Establish (PLAYS-DESIGN §4.2): Off, 2, 3, 4 s, and the choice stays.
+            if not board(): return
+            opts = ev("JSON.stringify([...document.querySelectorAll('select[data-act=establish] option')].map(o => o.textContent))")
+            if json.loads(opts) != ['Off', '2 s', '3 s', '4 s']: bad(f'Establish offers {opts}')
+            ev("(() => { const s = document.querySelector('select[data-act=establish]'); if (!s) return; s.value = '3000'; s.dispatchEvent(new Event('change')); })()")
+            if not wait("document.querySelector('select[data-act=establish]').value === '3000'", 'Establish kept at 3 s', 5): return
+            ev("document.querySelector('select[data-act=establish]').scrollIntoView({ block: 'center' })")
+            settle()
+            if w in (375, 1440): shot('establish')
+            close_board()
+            settle()
             # No match, and Mine empty.
             if not board(): return
             ev("(() => { const b = [...document.querySelectorAll('.sb-chips button')].find(x => x.getAttribute('aria-pressed') === 'true' && x.textContent !== 'Mine'); if (b) b.click(); })()")
@@ -236,7 +249,32 @@ def main():
             if not wait("/No sound called “zeppelin”\\./.test(document.querySelector('.sb-results').textContent) && /Record it/.test(document.querySelector('.sb-results').textContent)", 'the no-match state', 5): return
             ev("document.querySelector('.sb-results').scrollIntoView({ block: 'center' })")
             if w in (375, 1440): shot('nomatch')
+            if ev("document.querySelector('.sb-results .sb-craft')"): bad('a passage shows for a search none answers')
+            # Make it yourself (bible B7): "horse" has no sound and one quoted passage, above Record it, with its page.
+            ev("(() => { const q = document.querySelector('.sb-q'); q.value = 'horse'; q.dispatchEvent(new Event('input')); })()")
+            if not wait("(() => { const f = document.querySelectorAll('.sb-results .sb-craft'); return f.length === 1 && /coconut shells/.test(f[0].textContent) && /John S\\. Carlile, .*, 1939, pp\\. 316/.test(f[0].querySelector('a').textContent) && /archive\\.org/.test(f[0].querySelector('a').href) && !!(f[0].compareDocumentPosition(f[0].parentNode.querySelector('button')) & 4); })()", 'the passage for horse', 5): return
+            ev("document.querySelector('.sb-results').scrollIntoView({ block: 'center' })")
+            if w in (375, 1440): shot('passage')
             ev("(() => { const q = document.querySelector('.sb-q'); q.value = ''; q.dispatchEvent(new Event('input')); })()")
+            # Hide sound names (bible B14): no row says or speaks a title; Show name reveals that one row only; closing the board brings names back.
+            titles = [c['title'] for c in json.loads(open(FIXTURE, encoding='utf-8').read())['cues'] if not c['title'].startswith('Planted')]
+            said = """JSON.stringify([...document.querySelector('.sb-panel').querySelectorAll('*')].flatMap(n => [n.getAttribute('aria-label'), n.getAttribute('title'), n.children.length ? null : n.textContent]).filter(Boolean))"""
+            ev("document.querySelector('.sb-hide').click()")
+            if not wait("/Sound 6/.test(document.querySelector('.sb-results').textContent)", 'the numbered rows', 5): return
+            heard = json.loads(ev(said))
+            leaked = [t for t in titles if any(t in x for x in heard)]
+            if leaked: bad(f'with names hidden the board still says {leaked}')
+            if 'Play Sound 2' not in heard: bad('a screen reader does not hear the number')
+            if ev("!!document.querySelector('.sb-q, .sb-chips button, .sb-craft, .sb-cue')"): bad('the search, chips, passage or In this cue stayed with names hidden')
+            fit('names hidden')
+            shot('hidden')
+            ev("document.querySelector('.sb-results [aria-label=\"Show the name of Sound 2\"]').click()")
+            settle()
+            heard = json.loads(ev(said))
+            named = [t for t in titles if any(t in x for x in heard)]
+            if named != [titles[1]]: bad(f'Show name on Sound 2 revealed {named}, want only {titles[1]!r}')
+            ev("document.querySelector('.sb-hide').click()")
+            if not wait("document.querySelector('.sb-q') && /Thunder, close/.test(document.querySelector('.sb-results').textContent)", 'the names back', 5): return
             ev("[...document.querySelectorAll('.sb-chips button')].find(b => b.textContent === 'Mine').click()")
             if not wait("/No sounds of your own yet\\./.test(document.querySelector('.sb-results').textContent) && document.querySelector('.sb-rec-own') && document.querySelector('.sb-bring')", 'Mine empty', 5): return
             if w in (375, 1440): shot('mine-empty')

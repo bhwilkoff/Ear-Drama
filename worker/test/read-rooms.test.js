@@ -680,3 +680,42 @@ describe("T3: a classroom behind one address", () => {
     expect((await read("GET", `/${h.code}`, { key: other.member_key, ip })).status).toBe(200);
   }, 60_000);
 });
+
+describe("the Sound seat: pads played by the shared screen (PLAYS-DESIGN §12.2)", () => {
+  const modes = [["the Durable Object", {}], ["D1 polling", { envOverride: NO_DO }]];
+  for (const [name, opts] of modes) {
+    // MEASURES (feature): a reader takes Sound, presses a pad, and the screen in the room is told which sound to play, then to stop
+    // IF RED (2): hold the merge; a table read would have pads that nothing hears
+    // SEEN RED: worker/src/read-protocol.js: `return bump({ sound_n: n, heard });` -> `return bump({ sound_n: n });`
+    it(`${name}: a press and Stop reach the screen, and only with a screen in the room`, async () => {
+      const h = await open({}, opts);
+      const g = await enter(h.code, {}, opts);
+      expect((await send(h.code, g.member_key, { type: "sound", take: true }, opts)).status).toBe(200);
+      expect((await send(h.code, h.member_key, { type: "sound", take: true }, opts)).status).toBe(409);
+      expect((await send(h.code, g.member_key, { type: "pads", cues: ["doors-door-open"] }, opts)).status).toBe(200);
+      const early = await send(h.code, g.member_key, { type: "pad", cue: "doors-door-open" }, opts);
+      expect([early.status, (await early.json()).error]).toEqual([409, "no_screen"]);
+      const tv = await enter(h.code, { role: "screen" }, opts);
+      expect((await poll(h.code, tv.member_key, opts)).pads).toEqual(["doors-door-open"]);
+      expect((await send(h.code, g.member_key, { type: "pad", cue: "doors-door-open" }, opts)).status).toBe(200);
+      expect((await send(h.code, g.member_key, { type: "pad", cue: null }, opts)).status).toBe(200);
+      const heard = (await poll(h.code, tv.member_key, opts)).heard;
+      expect(heard.map((x) => [x.n, x.cue])).toEqual([[1, "doors-door-open"], [2, null]]);
+    });
+  }
+
+  // MEASURES (feature): no sound can start while the room records: the press is refused and the screen's queue is emptied
+  // IF RED (3): stop the release; a pad would sound into someone's take
+  // SEEN RED: worker/src/read-protocol.js: `(msg.mode === "record" && room.heard ? { heard: [] } : {})` -> `({})`
+  it("Record silences the screen and refuses a press", async () => {
+    const h = await open();
+    await enter(h.code, { role: "screen" });
+    expect((await send(h.code, h.member_key, { type: "sound", take: true })).status).toBe(200);
+    await send(h.code, h.member_key, { type: "pads", cues: ["doors-door-open"] });
+    await send(h.code, h.member_key, { type: "pad", cue: "doors-door-open" });
+    const rec = await (await send(h.code, h.member_key, { type: "mode", mode: "record" })).json();
+    expect(rec.heard).toBeUndefined();
+    const no = await send(h.code, h.member_key, { type: "pad", cue: "doors-door-open" });
+    expect([no.status, (await no.json()).error]).toEqual([409, "not_while_recording"]);
+  });
+});

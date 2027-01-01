@@ -1,8 +1,8 @@
 # I cannot find a problem worth building for
 
-*Written by Claude, awaiting Ben's review. Rebuilt from
+<!-- Rebuilt from
 [curriculum research note 06](../../research/curriculum/06-instructional-design.md),
-October 7, 2026.*
+October 7, 2026. -->
 
 Not finding the problem on the first try is normal. None of my four apps
 began as an idea for an app, and how I chose each problem over others
@@ -46,10 +46,10 @@ to never have to write again?
 
    Answer its questions in your own words, in your note.
 
-**From my apps.** None of my four apps began as an idea for an app, and
-for each one I wrote the why and did the research before building
-([research note 01](../../research/curriculum/01-mining-bens-process.md),
-phases 1 and 2). Archive Watch began on an evening in April, as an app
+**From my apps.** The first commits were mostly writing: a note about
+values for Bsky Dreams, research for Archive Watch, and the card game's
+own rules for BOBA Playbook, before any screen
+([research note 01](../../research/curriculum/01-mining-bens-process.md#2-writing-the-why-and-researching-before-building)). Archive Watch began on an evening in April, as an app
 "for watching old public-domain films on an Apple TV"
 ([the case study](../../human-shaped/case-study-archive-watch.md)).
 
@@ -62,8 +62,8 @@ conversations. The agent, if you use it at all, only asks questions.
 and write down which one is closest in kind to the line you keep coming
 back to, and why. Then write your line in the same form.
 
-**Who to ask.** Your trio first, because they have heard you talk about
+**Who to ask.** Your group first, because they have heard you talk about
 your week and often notice the line before you do. Then your teacher,
 because choosing the problem is a decision no agent can make for you.
 
-A log, ten tests, one conversation, and then a choice.
+Your log already has a line in it. Who else has lived it?

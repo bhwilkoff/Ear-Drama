@@ -154,9 +154,12 @@ def main():
 
 def xcodebuild(action, udid, a, log, extra, fixture=None):
     # The owner's Mac is shared with their own work and other agents: low priority, four jobs.
-    cmd = ["nice", "-n", "15", "xcodebuild", action, "-project", str(REPO / "EarDrama.xcodeproj"),
+    # A build takes this Mac's one build slot and is sized by it; a test run on the device only yields priority.
+    how = ([sys.executable, str(REPO / "tools/devlease.py"), "build", "--", "xcodebuild"] if action == "build-for-testing"
+           else ["nice", "-n", "15", "xcodebuild"])
+    cmd = [*how, action, "-project", str(REPO / "EarDrama.xcodeproj"),
            "-scheme", SCHEME, "-destination", f"id={udid}", "-derivedDataPath", str(DERIVED),
-           "-jobs", "4", f"DEVELOPMENT_TEAM={TEAM}", "-allowProvisioningUpdates"] + extra
+           f"DEVELOPMENT_TEAM={TEAM}", "-allowProvisioningUpdates"] + extra
     seed = a.catalog_seed or os.environ.get("CATALOG_SEED_PATH")
     if seed:
         cmd.append(f"CATALOG_SEED_PATH={seed}")

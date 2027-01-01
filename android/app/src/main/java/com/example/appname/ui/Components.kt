@@ -101,7 +101,12 @@ fun <T> rememberCatalogQuery(
         val db = container.catalog.awaitDb()
         value = if (db == null) Loadable.NoCatalog else try {
             Loadable.Ready(query(db)).also { ready -> memo?.let { ScreenMemo.put(it, ready) } }
-        } catch (_: Throwable) {
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            // A restarted query (new keys, new catalog) is not a failed one: caught, it drew the error over the next.
+            throw e
+        } catch (e: Throwable) {
+            // The screen only says the catalog could not be read; the cause is in logcat.
+            android.util.Log.w("EarDrama", "catalog query failed (version $dbVersion, $memo)", e)
             Loadable.Failed
         }
     }
@@ -279,11 +284,11 @@ fun formatAirDate(date: String?, locale: Locale = Locale.getDefault()): String? 
     airDateText(date, locale, java.time.format.FormatStyle.MEDIUM, "LLL y")
 
 /**
- * The episode page's date: the device's long form ("May 25, 1943"), a month as "May 1943", a year
- * as "1943", each as precise as the catalog is (R1).
+ * The episode page's date: the device's full form with its weekday ("Tuesday, May 25, 1943"), a month
+ * as "May 1943", a year as "1943", each as precise as the catalog is (R1).
  */
 fun formatAirDateLong(date: String?, locale: Locale = Locale.getDefault()): String? =
-    airDateText(date, locale, java.time.format.FormatStyle.LONG, "LLLL y")
+    airDateText(date, locale, java.time.format.FormatStyle.FULL, "LLLL y")
 
 private val TITLE_DATE = Regex("""\b\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b""")
 
@@ -327,18 +332,6 @@ fun seasonLabel(season: String?): String = season?.replace('-', '–') ?: "Undat
 fun episodeTitle(row: EpisodeRow): String =
     row.title?.takeIf { it.isNotBlank() }?.let(::spellingDates) ?: row.num?.let { "No. $it" } ?: formatAirDate(row.airDate) ?: row.seriesName
 
-/**
- * Detail's one facts line (ANDROID-DESIGN §4.4, WEB-DESIGN §4.5): "Undated"
- * opens it when no date is known, then the network, the sponsor, and the
- * length; a part with no data is absent.
- */
-fun detailFacts(d: EpisodeDetail): String? = listOfNotNull(
-    "Undated".takeIf { formatAirDate(d.episode.airDate) == null },
-    d.network,
-    d.sponsor,
-    formatLength(d.episode.lengthSeconds),
-).joinToString(" · ").ifEmpty { null }
-
 /** The share sheet's title for an episode, the web's: "Sorry, Wrong Number (1943-05-25)". */
 fun episodeShareTitle(row: EpisodeRow): String = "${episodeTitle(row)} (${formatAirDate(row.airDate) ?: "undated"})"
 
@@ -362,13 +355,18 @@ fun EpisodeListItem(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     supporting: String? = null,
-    /** False where the list is already one date's (Now Playing's "That night on the radio"). */
-    showDate: Boolean = true,
     inQueueList: Boolean = false,
     /** Library's History: the long press also removes the row. */
     inHistory: Boolean = false,
+    /** History's row plays when pressed; its menu opens the page. */
+    onOpenPage: (() -> Unit)? = null,
     /** Search's transcript match: the line as said, verbatim from the automatic transcript. */
     quote: String? = null,
+    /** A schedule's row (§3.3b): the show's name leads, over its own sub line, behind [lead] (the hour). */
+    headline: String? = null,
+    subLine: List<Any?>? = null,
+    lead: (@Composable (Modifier) -> Unit)? = null,
+    spoken: String? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val title = episodeTitle(row)
@@ -379,31 +377,35 @@ fun EpisodeListItem(
     val downloaded = records[row.id]?.state == DownloadRecord.State.Downloaded
     val played = RowStatus.played(progress)
     val left = RowStatus.left(progress)
-    val length = left ?: formatLength(row.lengthSeconds)
+    // History says Played in words and draws the half-heard line; other lists keep the check.
+    val length = left ?: "Played".takeIf { inHistory && played } ?: formatLength(row.lengthSeconds)
+    val heard = progress?.takeIf { inHistory && !it.finished && it.positionMs > 0 && it.durationMs > 0 }
     val date = formatAirDate(row.airDate)
     Box {
         GrammarRow(
-            title = title,
-            visual = { m ->
+            title = headline ?: title,
+            visual = lead ?: { m ->
                 if (showSeries || undatedBare(row.airDate, row.num)) PictureWindow(row.seriesWindowArt, row.seriesName, row.seriesGenre, m, label = row.labelItem())
                 else DateBlock(row.airDate, row.num, row.seriesGenre, m)
             },
             onOpen = onOpen,
             modifier = modifier,
-            sub = if (showSeries) listOf(row.seriesName, if (showDate) date ?: "Undated" else null, supporting) else listOf(supporting),
+            sub = subLine ?: if (showSeries) listOf(row.seriesName, date ?: "Undated", supporting) else listOf(supporting),
             length = length,
-            played = played,
+            played = played && !inHistory,
+            progress = heard?.let { it.positionMs.toFloat() / it.durationMs },
             downloaded = downloaded,
             onPlay = onPlay,
+            openLabel = if (onOpenPage != null) "Play episode" else "Open episode",
             playDescription = "Play $title",
-            description = listOfNotNull(
-                title, row.seriesName.takeIf { showSeries }, (date ?: "Undated").takeIf { showDate }, supporting, length,
-                "Played".takeIf { played }, "Downloaded".takeIf { downloaded },
+            description = spoken ?: listOfNotNull(
+                title, row.seriesName.takeIf { showSeries }, date ?: "Undated", supporting, length,
+                "Played".takeIf { played && !inHistory }, "Downloaded".takeIf { downloaded },
             ).joinToString(", "),
             onLongClick = { menuOpen = true },
             quote = quote,
         )
-        QueueMenu(row.id, menuOpen, { menuOpen = false }, inQueueList, inHistory)
+        QueueMenu(row.id, menuOpen, { menuOpen = false }, inQueueList, inHistory, onOpenPage)
     }
 }
 

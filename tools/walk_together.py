@@ -168,7 +168,7 @@ class Person(walk_web.Walk):
     def record_part(self, n, report, who, pause_after=None, until_review=False):
         """In the reader's studio: Start recording, the microphone check (No headphones: nothing sounds), Run through,
         Record, then a line spoken and a pause per line until the run's review offers Keep. Returns takes kept."""
-        if not self.wait("[...document.querySelectorAll('button')].some(b => /start recording/i.test(b.innerText))", 20):
+        if not self.wait("[...document.querySelectorAll('button')].some(b => /start recording|check microphone/i.test(b.innerText))", 20):
             report.check(False, f"{who}: the studio offers Start recording")
             return 0
         self.open_studio(report, who)
@@ -240,7 +240,7 @@ class Person(walk_web.Walk):
 
     def open_studio(self, report, who):
         """Start recording, the microphone check answered No headphones (nothing sounds), Run through, Record."""
-        self.press_when("^Start recording", report, who)
+        self.press_when("^(Check microphone|Start recording)", report, who)
         self.wait("!!document.querySelector('.mc')", 30)
         # The check hears a sound, then the room; asked again until its answers are offered (a loaded machine is slow).
         for _ in range(4):

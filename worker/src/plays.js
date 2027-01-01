@@ -28,7 +28,7 @@ import { clientAddress, json, limited, problem, readJson } from "./http.js";
 import { guessLocked, noteGuess, sweepGuesses } from "./join-guard.js";
 import { randomToken, sha256Hex } from "./jwt.js";
 import { castHash } from "./plays-manifest.js";
-import { MAX_HEADING, cutRange, rangeOf } from "./plays-relay.js";
+import { SOUND, MAX_HEADING, cutRange, rangeOf } from "./plays-relay.js";
 import { nameRefusal, cleanName, wordsRefusal } from "./plays-names.js";
 import { drain, takeStream } from "./plays-audio.js";
 import { pickup, receiving, relay } from "./take-relay.js";
@@ -52,6 +52,7 @@ import {
 import { castable, isPublishable, madeFrom } from "./plays-castable.js";
 import { heldRefusal, hiddenFromReporter, newOwnScript, newPersonRefusal, ownScriptOut, putScript, reportedScriptOwner, sendScript } from "./plays-own.js";
 import { extOf, fileName, iaConfigured, sendFile } from "./plays-archive.js";
+import { MAX_SOUND_BYTES, cueFileName, readSound } from "./plays-sound.js";
 import { ACCESS, assignmentRows, classHandlers, pinLock, putAssignments, review, reviewsFor, rosterFor, seatsOf, setAccess } from "./plays-seats.js";
 import { deleteClassRoute, deleteProductionRoute, deletesOn, endsDeletion, exportClass, schoolYearEnd, setEndDate, touchClass } from "./plays-retention.js";
 
@@ -163,6 +164,7 @@ export function takeOut(pid, t) {
     user_id: t.user_id,
     seat: t.seat_id || null,
     ...(t.credit ? { credit: t.credit } : {}),
+    ...(t.cue ? { cue: t.cue } : {}),
   };
 }
 
@@ -187,7 +189,7 @@ async function recordFor(env, p, userId, now) {
     .bind(p.id, CONSENT_VERSION)
     .all();
   const consented = new Set(consentApproved(CONSENT_VERSION) ? agreed.map((r) => r.user_id) : []);
-  const performers = new Set(takes.filter((t) => t.chosen && !t.credit).map((t) => t.user_id));
+  const performers = new Set(takes.filter((t) => (t.chosen || t.cue) && !t.credit).map((t) => t.user_id));
   const names = Object.fromEntries(members.map((m) => [m.user_id, m.display_name]));
   const parts = {};
   for (const { id } of castParts(p.cast)) {
@@ -224,7 +226,7 @@ async function recordFor(env, p, userId, now) {
       consented: consented.has(m.user_id),
     })),
     next: next(p.cast, rows, now),
-    credits: creditedMakers(takes.filter((t) => t.chosen && t.credit)),
+    credits: creditedMakers(takes.filter((t) => (t.chosen || t.cue) && t.credit)),
     hidden_takes: takes.length - visible.length,
     archive: job ? { status: job.status, created_at: job.created_at, url: job.item_url, reason: job.reason } : null,
     uploads: !!env.TAKE_RELAY,
@@ -526,6 +528,7 @@ export function parseTakeMeta(raw) {
   if (!num(m.created, -1e10, 1e10)) return null;
   if (m.file !== undefined && (typeof m.file !== "string" || !/^[A-Za-z0-9._-]{1,100}$/.test(m.file))) return null;
   if (m.seat !== undefined && (typeof m.seat !== "string" || m.seat.length > 64)) return null;
+  if (m.cue !== undefined && (typeof m.cue !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(m.cue))) return null;
   return { ...m, heard, capture: m.capture || "direct" };
 }
 
@@ -549,8 +552,8 @@ export async function receiveTake(env, request, p, takeId, meta, part, who, now,
   if (await env.DB.prepare("SELECT 1 FROM play_takes WHERE production_id = ?1 AND id = ?2").bind(p.id, takeId).first()) {
     return problem(409, "take_exists");
   }
-  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM play_takes WHERE production_id = ?1 AND line_id = ?2")
-    .bind(p.id, meta.lineID)
+  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM play_takes WHERE production_id = ?1 AND line_id = ?2 AND cue IS ?3")
+    .bind(p.id, meta.lineID, meta.cue ?? null)
     .first();
   if (count.n >= MAX_TAKES_PER_LINE) return problem(409, "too_many_takes");
 
@@ -574,7 +577,7 @@ export async function receiveTake(env, request, p, takeId, meta, part, who, now,
 
   const ins = await env.DB.prepare(
     "INSERT INTO play_takes (production_id, id, user_id, seat_id, line_id, part, file, content_type, bytes, frames, sample_rate, " +
-      "capture, heard, loudness, peak, created, uploaded_at, chosen, credit) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 0, ?18) " +
+      "capture, heard, loudness, peak, created, uploaded_at, chosen, credit, cue) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 0, ?18, ?19) " +
       "ON CONFLICT DO NOTHING",
   )
     .bind(
@@ -596,10 +599,16 @@ export async function receiveTake(env, request, p, takeId, meta, part, who, now,
       meta.created ?? foundation(now),
       now,
       who.credit || null,
+      meta.cue ?? null,
     )
     .run();
   if (!ins.meta.changes) return problem(409, "take_exists");
-  // A new take becomes the line's chosen one; the older takes stay (§8 rule 5).
+  // A new take becomes the line's chosen one; the older takes stay (§8 rule 5). A performed cue is never a line's.
+  if (meta.cue !== undefined) {
+    await touch(env, p.id, now).run();
+    const kept = await env.DB.prepare("SELECT * FROM play_takes WHERE production_id = ?1 AND id = ?2").bind(p.id, takeId).first();
+    return json({ ...takeOut(p.id, kept), delivered: false }, 201);
+  }
   const stmts = [...chooseStatements(env, p.id, meta.lineID, takeId), touch(env, p.id, now)];
   // The take that fills a held part's last line makes it done in the same write (§2.13 rule 6); the holder and the claim's time stay.
   const rows = await partRows(env, p.id);
@@ -645,13 +654,19 @@ async function uploadTake(auth, request, env, p, takeId, now) {
   if (await limited(env.PLAY_UPLOAD_LIMITER, auth.userId)) return problem(429, "rate_limited");
   const meta = parseTakeMeta(request.headers.get("x-take"));
   if (!meta) return problem(400, "bad_request", "x-take must be the take's fields as JSON");
-  const part = partOf(p.cast, meta.lineID);
-  if (!part) return problem(422, "no_such_line");
+  // A performed cue is the Sound part's take on a slot's line, whoever speaks that line (§11.5a).
+  const cued = meta.cue !== undefined;
+  const lined = partOf(p.cast, meta.lineID);
+  if (!lined) return problem(422, "no_such_line");
+  const part = cued ? SOUND : lined;
   if (meta.part !== undefined && meta.part !== part) return problem(422, "line_is_another_part", part);
   const director = p.user_id === auth.userId;
   let seatId = null;
   let replacing = null;
-  if (p.class_id) {
+  if (cued) {
+    // Only the director's device, which makes the mix, sends one: a relayed take would be taken for a line's voice.
+    if (!director) return problem(403, "director_only");
+  } else if (p.class_id) {
     // A class production's members are its seats (plays-seats.js); an account here is its teacher,
     // whose device records any line (one microphone, §12.3) and may credit it to a seat.
     if (!director) return problem(403, "seats_record_here");
@@ -672,7 +687,7 @@ async function uploadTake(auth, request, env, p, takeId, now) {
   // A replacement goes to archive.org from the performer's device (archive/files), not to the director.
   const who = { userId: auth.userId, seatId, sender: `user:${auth.userId}`, direct: director || !!replacing };
   // A director who recorded a part for someone with no account names them: the line waits for that person's consent (§12.11).
-  if (director && !p.class_id && !replacing && meta.credit !== undefined) {
+  if (director && (!p.class_id || cued) && !replacing && meta.credit !== undefined) {
     const bad = nameRefusal(meta.credit);
     if (bad) return problem(422, bad);
     who.credit = cleanName(meta.credit);
@@ -740,7 +755,7 @@ export const chooseStatements = (env, pid, lineID, takeId) => [
 async function chooseTake(auth, request, env, p, now) {
   const { body, error } = await readJson(request, 4 * 1024);
   if (error) return error;
-  const t = await env.DB.prepare("SELECT line_id, part FROM play_takes WHERE production_id = ?1 AND id = ?2").bind(p.id, body.take_id).first();
+  const t = await env.DB.prepare("SELECT line_id, part FROM play_takes WHERE production_id = ?1 AND id = ?2 AND cue IS NULL").bind(p.id, body.take_id).first();
   if (!t) return problem(404, "no_such_take");
   if (!isHolder(await partRows(env, p.id), t.part, auth.userId, now)) return problem(403, "not_your_claim");
   await env.DB.batch([...chooseStatements(env, p.id, t.line_id, body.take_id), touch(env, p.id, now)]);
@@ -775,11 +790,9 @@ function classIncomplete(cast, chosen) {
  * confirmations (Decision 084). An under-13 class never publishes; its teacher
  * exports a file.
  */
-async function classPublishRefusal(request, env, p) {
+async function classPublishRefusal(body, env, p) {
   const c = await env.DB.prepare("SELECT under13 FROM play_classes WHERE id = ?1").bind(p.class_id).first();
   if (!c || c.under13) return problem(403, "under_13_never_published");
-  const { body, error } = await readJson(request, 4 * 1024);
-  if (error) return error;
   // Owner, 2026-11-21: the teacher confirms every performer agreed, and that the school holds a media
   // release for each performer under 18 (Decision 084). The teacher's own CC0 consent is still asked below.
   if (body.performers_agreed !== true || body.media_release !== true) return problem(422, "confirmations_required");
@@ -802,9 +815,12 @@ async function publish(auth, request, env, p, now) {
   const job = await env.DB.prepare("SELECT status, take_ids, created_at FROM play_archive_jobs WHERE production_id = ?1").bind(p.id).first();
   if (job && job.status !== "failed") return json({ status: job.status, take_ids: JSON.parse(job.take_ids), created_at: job.created_at });
   if (!isPublishable(madeFrom(p))) return problem(422, "script_not_publishable");
+  // An older app sends no body; its play publishes as voices alone (§11.5a).
+  const { body, error } = await readJson(request, MAX_SOUND_BYTES + 8 * 1024);
+  if (error) return error;
   let confirmed = null;
   if (p.class_id) {
-    const refusal = await classPublishRefusal(request, env, p);
+    const refusal = await classPublishRefusal(body, env, p);
     if (refusal) return refusal;
     confirmed = now;
   }
@@ -815,6 +831,21 @@ async function publish(auth, request, env, p, now) {
   const { results: chosen } = await env.DB.prepare("SELECT id, user_id, credit FROM play_takes WHERE production_id = ?1 AND chosen = 1 ORDER BY line_id")
     .bind(p.id)
     .all();
+  const { results: cueTakes } = await env.DB.prepare(
+    "SELECT id, user_id, credit, line_id, content_type, frames, sample_rate, loudness, peak FROM play_takes WHERE production_id = ?1 AND cue IS NOT NULL",
+  )
+    .bind(p.id)
+    .all();
+  const read = readSound(body.sound, body.cues, p.cast, new Set(cueTakes.map((t) => t.id)));
+  if (read.refusal) return read.refusal;
+  const played = cueTakes.filter((t) => read.takes?.includes(t.id));
+  if (read.sound) {
+    const seq = new Map(p.cast.map(([id], i) => [id, i + 1]));
+    read.sound.performed = played.map((t) => ({
+      take: t.id, line: t.line_id, file: cueFileName(seq.get(t.line_id) || 0, t.id, extOf(t.content_type)),
+      frames: t.frames, sample_rate: t.sample_rate, loudness: t.loudness, peak: t.peak,
+    }));
+  }
   const { results: reported } = await env.DB.prepare(
     "SELECT take_id FROM play_reports WHERE production_id = ?1 AND status = 'open' AND take_id IS NOT NULL " +
       // What the owner took down after a report does not go out again.
@@ -823,25 +854,27 @@ async function publish(auth, request, env, p, now) {
     .bind(p.id)
     .all();
   const flagged = new Set(reported.map((r) => r.take_id));
-  const held = chosen.filter((t) => flagged.has(t.id)).map((t) => t.id);
+  // Every person who is heard consents: the voices, and whoever performed a cue the mix plays (§11.5a).
+  const heard = [...chosen, ...played];
+  const held = heard.filter((t) => flagged.has(t.id)).map((t) => t.id);
   if (held.length) return problem(409, "reported_take", held);
-  const performers = [...new Set(chosen.filter((t) => !t.credit).map((t) => t.user_id))];
+  const performers = [...new Set(heard.filter((t) => !t.credit).map((t) => t.user_id))];
   const { results: agreed } = await env.DB.prepare("SELECT user_id, version FROM play_consents WHERE production_id = ?1 AND version = ?2")
     .bind(p.id, CONSENT_VERSION)
     .all();
   const ok = new Set(agreed.filter((r) => consentApproved(r.version)).map((r) => r.user_id));
   const missing = performers.filter((u) => !ok.has(u));
   // A maker with no account has not consented and cannot here: their lines wait until they do (§12.11).
-  const credits = creditedMakers(chosen.filter((t) => t.credit)).map((c) => c.name);
+  const credits = creditedMakers(heard.filter((t) => t.credit)).map((c) => c.name);
   if (missing.length || credits.length) return json({ error: "consent_missing", detail: missing, ...(credits.length ? { credits } : {}) }, 409);
   const takeIds = chosen.map((t) => t.id);
   // Again after a failure: the lines already on the item stay sent (plays-archive.js seedFiles).
   await env.DB.prepare(
-    "INSERT INTO play_archive_jobs (production_id, user_id, status, take_ids, created_at, updated_at, performers_agreed_at, media_release_at) VALUES (?1, ?2, 'queued', ?3, ?4, ?4, ?5, ?5) " +
+    "INSERT INTO play_archive_jobs (production_id, user_id, status, take_ids, created_at, updated_at, performers_agreed_at, media_release_at, sound) VALUES (?1, ?2, 'queued', ?3, ?4, ?4, ?5, ?5, ?6) " +
       "ON CONFLICT (production_id) DO UPDATE SET status = 'queued', take_ids = excluded.take_ids, reason = NULL, attempts = 0, next_attempt_at = 0, updated_at = excluded.updated_at, " +
-      "performers_agreed_at = excluded.performers_agreed_at, media_release_at = excluded.media_release_at",
+      "performers_agreed_at = excluded.performers_agreed_at, media_release_at = excluded.media_release_at, sound = excluded.sound, sound_sent = 0",
   )
-    .bind(p.id, auth.userId, JSON.stringify(takeIds), now, confirmed)
+    .bind(p.id, auth.userId, JSON.stringify(takeIds), now, confirmed, read.sound ? JSON.stringify(read.sound) : null)
     .run();
   return json({ status: "queued", take_ids: takeIds, created_at: job ? job.created_at : now }, job ? 200 : 201);
 }

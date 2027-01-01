@@ -75,6 +75,11 @@ data class FinishedPlay(
     @SerialName("published_at") val publishedAt: Long = 0,
     /** The script revision the lines were recorded against; the item's file numbers are that revision's line places. */
     @SerialName("script_revision") val scriptRevision: String? = null,
+    /** The single read of a drama with sound (§11.5a); the list carries none of these. */
+    val sound: SoundBlock? = null,
+    val cues: List<DramaCue> = emptyList(),
+    val lines: List<DramaTakeFile> = emptyList(),
+    val performed: List<DramaTakeFile> = emptyList(),
 )
 
 /** Newest published first; [nextCursor] goes back as `cursor` for the next page, null ends the list. */
@@ -133,6 +138,9 @@ object OpenPlaysView {
     fun newestFirst(plays: List<FinishedPlay>): List<FinishedPlay> =
         plays.sortedWith(compareByDescending<FinishedPlay> { it.publishedAt }.thenByDescending { it.id })
 
+    /** A published drama's credits in the page's order: as listed (order of first speech), Sound last (§11.5). */
+    fun pageCredits(credits: List<FinishedCredit>): List<FinishedCredit> = credits.sortedBy { it.part == PartID.SOUND.raw }
+
     /** The performers' chosen names, once each, in script order. A removed account's empty name is never shown or replaced. */
     fun names(play: FinishedPlay): List<String> =
         play.credits.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -178,8 +186,10 @@ object ArchivePick {
         archiveUrl.substringBefore('?').trimEnd('/').substringAfterLast('/').takeIf { it.isNotEmpty() && "://" !in it }
 
     private val NUMBERED = Regex("^(\\d{4})-")
+    /** A performed cue's file (`0042-sound-1a2b.wav`), which is no line's voice. */
+    private val CUE_FILE = Regex("^\\d{4}-sound-[a-z0-9]{1,8}\\.")
 
-    private fun url(item: String, name: String) =
+    fun url(item: String, name: String) =
         "https://archive.org/download/$item/" + name.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
 
     /** The item's public files as (name, format), never a private file or an old revision; empty when unreadable. */
@@ -214,7 +224,7 @@ object ArchivePick {
      */
     fun lines(item: String, metadata: String): List<ReadAlong.DramaFile> {
         val all = files(metadata)
-        val numbered = all.filter { NUMBERED.containsMatchIn(it.first) }
+        val numbered = all.filter { NUMBERED.containsMatchIn(it.first) && !CUE_FILE.containsMatchIn(it.first) }
         val wanted = numbered.mapNotNull { NUMBERED.find(it.first)?.groupValues?.get(1)?.toInt() }.toSortedSet()
         val mp3 = numbered.filter { "MP3" in it.second.uppercase() }
             .groupBy { NUMBERED.find(it.first)!!.groupValues[1].toInt() }

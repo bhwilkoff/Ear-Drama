@@ -48,6 +48,8 @@ final class OwnPartsModel {
     private(set) var parts: [OwnPart] = []
     private(set) var near: [Int: [String]] = [:]
     private(set) var open = 0
+    /// What a listener would miss (§13), from a count.
+    private(set) var facts: [String] = []
     /// The last write that failed, in essential words; the page keeps the work.
     private(set) var problem: String?
     /// A change refused outside a sheet.
@@ -97,6 +99,7 @@ final class OwnPartsModel {
             + rec.extras.filter { first[$0] == nil }.map { OwnPart(name: $0, lines: 0) }
         near = OwnBuild.nearest(lines)
         open = lines.reduce(0) { $1.kind == "open" ? $0 + 1 : $0 }
+        facts = OwnBuild.facts(rec)
         if !lines.contains(where: { $0.k == current }) { current = lines.first?.k ?? 0 }
     }
 

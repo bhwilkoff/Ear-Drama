@@ -123,8 +123,12 @@ class SoundCoreTest {
         assertEquals("under", under.at)
         assertEquals("five of the seven said words come before it", 5.0 / 7, under.share, 1e-9)
         val music = SoundCore.addSound(p1, script, id, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music").first
-        val bed = SoundCore.recordSlots(music).first().sounds.single()
-        assertEquals("a music cue after the words is a bed", "bed", bed.at)
+        val once = SoundCore.recordSlots(music).first().sounds.single()
+        assertEquals("music made to play once is placed to play once", "after", once.at)
+        assertTrue(!once.loop && once.until == null && once.fadeInMs == 0.0 && once.fadeOutMs == 0.0)
+        val looping = SoundCore.addSound(p1, script, id, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music", loop = true).first
+        val bed = SoundCore.recordSlots(looping).first().sounds.single()
+        assertEquals("music marked as a loop is a bed", "bed", bed.at)
         assertTrue(bed.loop && bed.until == "L0003" && bed.fadeInMs == 1500.0 && bed.fadeOutMs == 2000.0)
         assertFalse("every edit makes the mix stale", p2.listenedThrough)
     }
@@ -156,6 +160,25 @@ class SoundCoreTest {
     }
 
     // ---- A performed cue is a take like any line ----
+
+    // MEASURES (function): the board's Establish choice is held to Off, 2, 3 and 4 s, only on a bed, and leaving Bed drops it
+    // IF RED (3): put the rule back; a record could carry a wait nobody can see or turn off, or old records would change
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `.takeIf { it > 0 }` -> ``
+    @Test fun `Establish is a beds choice, Off is no field`() {
+        val script = radio()
+        val (p, slot) = SoundCore.ensure(fresh(script), SoundCore.slotsOf(script, fresh(script))[1])
+        val (q, bed) = SoundCore.addSound(p, script, slot, SoundSource(own = "r"), kind = "ambience")
+        fun one(x: Production) = SoundCore.slotsOf(script, x)[1].sounds.first()
+        fun patched(x: Production, patch: SoundCore.Patch) = SoundCore.updateSound(x, slot, bed!!, patch)
+        fun json(x: Production) = ProductionStore.json.encodeToString(SoundCue.serializer(), one(x))
+        assertNull("Off is the default", one(q).establishMs)
+        assertFalse("a record that never used it reads as it always did", "establishMs" in json(q))
+        val on = patched(q, SoundCore.Patch(establishMs = 2900.0))
+        assertEquals("held to the offered lengths", 3000.0, one(on).establishMs!!, 0.0)
+        assertTrue("establishMs" in json(on))
+        assertNull("Off removes it", one(patched(on, SoundCore.Patch(establishMs = 0.0))).establishMs)
+        assertNull("gone when it is no longer a bed", one(patched(on, SoundCore.Patch(at = "under"))).establishMs)
+    }
 
     @Test fun `a performed cue is a take on its slot, never a lines chosen take`() {
         val script = radio()
@@ -345,7 +368,7 @@ class SoundCoreTest {
         p = SoundCore.addSound(p1, script, id, thunder).first
         assertEquals("1 of 2 cues", SoundCore.partLine(script, p, taken = true))
         val (p2, id2) = SoundCore.ensure(p, SoundCore.slotsOf(script, p)[1])
-        p = SoundCore.addSound(p2, script, id2, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music").first
+        p = SoundCore.addSound(p2, script, id2, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music", loop = true).first
         assertEquals("2 of 2 cues · 1 bed", SoundCore.partLine(script, p, taken = true))
         assertEquals("Add sounds", SoundCore.partLine(quiet(), fresh(quiet()), taken = false))
     }
@@ -366,5 +389,39 @@ class SoundCoreTest {
         assertEquals(3, SoundCore.cuesUsing(listOf(a, b), "owl"))
         assertEquals(1, SoundCore.cuesUsing(listOf(a, b), "gate"))
         assertEquals(0, SoundCore.cuesUsing(listOf(base), "owl"))
+    }
+
+    // Make it yourself (bible B7). NOT YET SEEN RED: this machine could not run the break; the line below is the one to make.
+    // MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+    // IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `wordsOf(query).ifEmpty { wordsOf(categoryTitle) }` -> `wordsOf(query) + wordsOf(categoryTitle)`
+    @Test fun aSearchOrACategoryAsksForOnePassage() {
+        val w = CraftWords.decode(File("../../catalog/plays/craft-words.json").readText())
+        fun id(q: String, c: String? = null) = SoundCore.passageFor(w, q, c)?.id
+        assertEquals("hooves", id("horse"))
+        assertEquals("hooves", id("Horses"))
+        assertNull(id("zebra"))
+        assertNull(id("zebra", "Footsteps"))
+        assertEquals("footsteps", id("", "Footsteps"))
+        assertEquals("fire", id("", "Fire and shots"))
+        assertEquals("snow", id("snow steps"))
+        assertNull(id(""))
+        assertNull(id("", "Doors"))
+        assertEquals(
+            "John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316–317",
+            SoundCore.citation(w.passages.first { it.id == "hooves" }, w),
+        )
+    }
+
+    // MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+    // IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `?.let { return it }` -> ``
+    @Test fun `a cue a recipe answers seeds the search`() {
+        val w = CraftWords.decode(File("../../catalog/plays/craft-words.json").readText())
+        val cues = SoundCore.readManifest(manifest(row("thunder-close"))).cues
+        assertEquals("horse", SoundCore.seedQuery("Horses galloping", cues, w))
+        assertEquals("thunder", SoundCore.seedQuery("Horses in the thunder", cues, w))
+        assertEquals("", SoundCore.seedQuery("All bow low", cues, w))
+        assertEquals("", SoundCore.seedQuery("Horses galloping", emptyList(), w))
     }
 }

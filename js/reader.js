@@ -101,7 +101,8 @@ const Reader = (() => {
     });
   }
 
-  function rowNode(row, namesRx, hues) {
+  /* `cued`: the pieces of a speech that are distance or radio cues (PLAYS-DESIGN §2.7). */
+  function rowNode(row, namesRx, hues, cued) {
     // A cue row inside a speech names its piece, the Sound part's slot (B32 §3.1).
     const n = el('span', { class: `rd-row${row.cue ? ' rd-sfx' : ''}${row.indent ? ' rd-half' : ''}`,
                            ...(row.cue && row.runs.length && typeof row.runs[0].piece === 'number' ? { dataset: { piece: String(row.runs[0].piece) } } : {}) });
@@ -117,6 +118,7 @@ const Reader = (() => {
       const open = (!i || row.runs[i - 1].piece !== r.piece) && !/^\s*[(\[]/.test(whole);
       const close = (i === row.runs.length - 1 || row.runs[i + 1].piece !== r.piece) && !/[)\]][.,;:!?]*\s*$/.test(whole);
       const cls = `rd-aside${r.kind === 'plain' ? ' rd-roman' : ''}${open ? ' rd-open' : ''}${close ? ' rd-close' : ''}`;
+      if (cued && cued.has(r.piece) && (!i || row.runs[i - 1].piece !== r.piece)) n.append(el('span', { class: 'rd-mic-mark' }, svg('mic')));
       directionRuns(n, r, cls, namesRx, hues);
     });
     return n;
@@ -127,13 +129,14 @@ const Reader = (() => {
     const lay = R.layoutOf(line, roles, { emphasis: !!script && script.kind !== 'own' });
     const head = heads.get(line.id);
     if (line.kind === 'speech') {
+      const cued = new Set((line.parts || []).flatMap((p, i) => (C.micAct(p) ? [i] : [])));
       const node = el('div', { class: 'rd-line rd-speech', id: line.id, dataset: { line: line.id, part, hue: hues.get(part) || 'none' } });
       for (const sp of lay.speeches) {
         const p = `role:${sp.role}`;
         const name = sp.name
           ? el('span', { class: 'rd-name', dataset: { at: String(sp.name.at) } }, sp.name.text)
           : el('span', { class: 'rd-name' }, sp.role);
-        const body = el('p', { class: `rd-body${lay.verse ? ' rd-verse' : ''}` }, ...sp.rows.map(rw => rowNode(rw, namesRx, hues)));
+        const body = el('p', { class: `rd-body${lay.verse ? ' rd-verse' : ''}` }, ...sp.rows.map(rw => rowNode(rw, namesRx, hues, cued)));
         node.append(el('div', { class: 'rd-sp', dataset: { part: p, hue: hues.get(p) || 'none' } }, el('p', { class: 'rd-who' }, name), body));
       }
       return node;
@@ -165,7 +168,10 @@ const Reader = (() => {
       parts.length ? el('ul', { class: 'rd-front-parts' }, ...parts.map(x => el('li', { dataset: { hue: hues.get(x.id) || 'none' } }, x.title))) : null);
   }
 
+  /** A line's number is its place in the whole script (PLAYS-DESIGN §2.7 rule 11a), a scene's cut included. */
   function buildFlow(script) {
+    const whole = script.whole || script;
+    const offset = Math.max(0, whole.lines.findIndex(l => l.id === (script.lines[0] || {}).id));
     const hues = new Map();
     C.castParts(script).filter(x => C.isSpeaking(x.id)).forEach((x, i) => hues.set(x.id, C.PART_HUES[i] || 'none'));
     const roles = (script.roles || []).map(r => r.name).filter(Boolean);
@@ -188,6 +194,7 @@ const Reader = (() => {
         frag.append(el('h2', { class: 'rd-head', dataset: { level: s.level, line: s.line } }, s.title));
       }
       const n = lineNode(script, line, hues, heads, roles, namesRx);
+      n.dataset.n = String(offset + lines.length + 1);
       lines.push(n);
       frag.append(n);
     }
@@ -200,6 +207,8 @@ const Reader = (() => {
 
   function applyPrefs(st) {
     st.root.dataset.layout = st.prefs.layout;
+    // A reading shows the numbers always, so the leader can say one (§2.7 rule 11a).
+    st.root.dataset.numbers = String(!!st.prefs.numbers || st.inRoom);
     st.root.style.setProperty('--rd-scale', String(R.SIZES[st.prefs.size]));
     st.root.style.setProperty('--rd-leading', String(R.SPACING[st.prefs.spacing]));
   }
@@ -457,7 +466,14 @@ const Reader = (() => {
       list.append(row(t, 'rd-toc-top'));
       for (const s of t.scenes) list.append(row(s, 'rd-toc-scene'));
     }
-    const d = sheet('Contents', toc.length ? list : el('p', { class: 'caption rd-empty' }, 'This script prints no acts or scenes.'));
+    const words = el('div', { class: 'rd-words' });
+    const d = sheet('Contents', toc.length ? list : el('p', { class: 'caption rd-empty' }, 'This script prints no acts or scenes.'), words);
+    // Words (PLAYS-DESIGN §2.7 rule 11): only what this script uses; no section when it uses none.
+    st.wordsReady.then((used) => {
+      if (!used.length) return;
+      words.append(el('h3', { class: 'section-header rd-words-head' }, 'Words'),
+        ...used.map(w => el('details', { class: 'rd-word' }, el('summary', { class: 'body-strong' }, w.term), ...meaningOf(w))));
+    });
     d.addEventListener('toggle', () => {
       if (!d.open) return;
       const btns = [...list.querySelectorAll('.rd-toc-btn')];
@@ -467,6 +483,17 @@ const Reader = (() => {
     });
     return d;
   }
+
+  function meaningSheet(st, w) {
+    const d = sheet(w.term, ...meaningOf(w));
+    d.addEventListener('close', () => d.remove());
+    st.root.append(d);
+    d.showModal();
+  }
+
+  /** A word's meaning, quoted, with the book and the page it is printed on. */
+  const meaningOf = (w) => [el('blockquote', { class: 'body rd-meaning' }, w.text),
+    el('p', { class: 'caption' }, el('a', { href: w.image, target: '_blank', rel: 'noopener' }, R.wordCitation(w)))];
 
   /** A hit's words as printed: italic marks dropped, no space before closing punctuation (display only). */
   const shown = (s) => s.replace(/_/g, '').replace(/ ([.,;:!?])/g, '$1');
@@ -506,6 +533,8 @@ const Reader = (() => {
       larger.disabled = st.prefs.size >= R.SIZES.length - 1;
       for (const i of spacing.querySelectorAll('input')) i.checked = i.value === st.prefs.spacing;
       for (const i of lay.querySelectorAll('input')) i.checked = i.value === st.prefs.layout;
+      numbers.checked = !!st.prefs.numbers || st.inRoom;
+      numbers.disabled = st.inRoom;
     };
     function change(delta) {
       const keep = st.pos;
@@ -515,11 +544,16 @@ const Reader = (() => {
       layout(st, keep);
       paint();
     }
+    const numbers = el('input', { type: 'checkbox', onchange: () => change({ numbers: numbers.checked }) });
+    const print = el('button', { type: 'button', class: 'btn rd-print', onclick: () => { d.close(); printNow(st); } }, 'Print');
     const d = sheet('Text',
-      el('div', { class: 'rd-size' }, el('span', { class: 'caption' }, 'Size'), smaller, sizeLab, larger), spacing, lay);
+      el('div', { class: 'rd-size' }, el('span', { class: 'caption' }, 'Size'), smaller, sizeLab, larger), spacing, lay,
+      el('label', { class: 'check' }, numbers, el('span', { class: 'body' }, 'Line numbers')), print);
     d.addEventListener('toggle', () => { if (d.open) paint(); });
     return d;
   }
+
+  const printNow = (st) => PrintUI.open(st.script.whole || st.script, { part: st.part });
 
   /* ---- Voices and Hear the cast (§4.16 item 13, PLAYS-DESIGN §2.8) ---- */
 
@@ -730,6 +764,10 @@ const Reader = (() => {
   function onKey(e) {
     const st = cur;
     if (!st || !st.root.isConnected || st.root.closest('[hidden]')) return;
+    // ⌘P and Ctrl P print the script, not the screen (§4.16b).
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'p' || e.key === 'P') && !document.querySelector('dialog[open]')) {
+      e.preventDefault(); printNow(st); return;
+    }
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (st.root.querySelector('dialog[open]') || document.querySelector('dialog[open]')) return;
     const t = e.target;
@@ -883,9 +921,12 @@ const Reader = (() => {
     // A production's studio reads the production's cast; the reader alone, the play's (§2.8 rule 2).
     const cast = opts.studio || (opts.along && opts.along.production) ? CastUI.castFor({ script, production: (opts.studio || opts.along).production }) : CastUI.castFor({ script });
     const st = { root, script, flow, clip, stage, heads, where, pageLab, nextBtn, hideBtn, hearBtn, recBtn, footer, side, lines, dock, prefs: prefsNow(),
-                 onRecord: opts.onRecord || null, studio: null, partSel: null,
+                 inRoom: !!opts.room, onRecord: opts.onRecord || null, studio: null, partSel: null,
                  cast, voice: StandInVoice.create({ muted: muted(), cast }), ctl: null, tr: null, hues, word: null, wordMark: null,
                  pos: at, page: 0, per: 1, unit: 1, count: 1, starts: [], ends: [], part: null, hiding: false, peeked: null, fol: R.alongFollow(), along: null, backBtn: null, marks: null };
+    // Words (§2.7 rule 11): the craft words this script uses; none when the words file is not there.
+    st.used = [];
+    st.wordsReady = API.craftWords().then((j) => { st.used = R.wordsIn(R.readWords(j), script); return st.used; });
     st.contents = contentsSheet(st);
     st.search = searchSheet(st);
     st.text = textSheet(st);
@@ -999,6 +1040,8 @@ const Reader = (() => {
     return {
       root: st.root, flow: st.flow, script: st.script, lines: st.lines, barHost, el, sheet, storage,
       index: (id) => (ids.has(id) ? ids.get(id) : -1),
+      wordFor: (text) => R.wordFor(st.used, text),
+      meaning: (w) => meaningSheet(st, w),
       current: () => st.lines.slice(st.pos).find(n => n.classList.contains('rd-speech')) || null,
       go: (id, flash = false) => { const i = ids.get(id); if (i !== undefined) goIndex(st, i, { flash }); },
       /** A point mark moves words: lay out again, keeping the first line that starts on this page on screen. */

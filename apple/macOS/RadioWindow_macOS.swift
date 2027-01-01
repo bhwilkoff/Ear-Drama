@@ -38,6 +38,9 @@ struct RadioWindow_macOS: View {
         .frame(minWidth: 240, minHeight: 240)
         .navigationTitle(title)
         .background(RadioWindowHooks(aspect: aspect, onFullScreen: { fullScreen = $0 }))
+        #if DEBUG && SHOTS
+        .shotsHook("RadioFullScreen_macOS") { fullScreen = true }
+        #endif
     }
 
     private var radioID: String? {
@@ -207,7 +210,7 @@ struct RadioFullScreen_macOS: View {
                 Text(item.episode.displayTitle)
                     .font(TypeRamp.bodyStrong)
                     .foregroundStyle(Color.radioInk)
-                EventLine(facts: [item.episode.seriesName, AirDate.display(item.episode.airDate), item.episode.network])
+                EventLine(facts: [item.episode.seriesName] + Grammar.nowPlayingFacts(item.episode))
             }
             VStack(spacing: Spacing.s1) {
                 Scrubber()

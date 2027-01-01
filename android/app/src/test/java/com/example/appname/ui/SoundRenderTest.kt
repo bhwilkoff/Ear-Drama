@@ -126,7 +126,7 @@ class SoundRenderTest {
                 }
             }
             SoundDock(
-                headline = "Cue 2 of 3 · Thunder, close · After", hasCue = true, recording = false, gate = StudioGate.Ready, started = false,
+                headline = "Cue 2 of 3 · Thunder, close · After", hasCue = true, recording = false, gate = StudioGate.Ready,
                 check = null, onAnswer = {}, failure = null, onBoard = {}, onPrevious = {}, onNext = {}, onRecord = {},
             )
         }

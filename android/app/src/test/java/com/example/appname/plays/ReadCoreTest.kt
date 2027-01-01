@@ -36,6 +36,9 @@ class ReadCoreTest {
     private fun str(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
     private fun num(e: JsonElement?): Double = (e as JsonPrimitive).double
 
+    private fun strings(e: JsonElement?): List<String> = (e as? JsonArray)?.mapNotNull(::str).orEmpty()
+    private fun heard(e: JsonElement): List<ReadCore.Heard> = e.jsonArray.map { ReadCore.Heard(num(it.jsonObject["n"]).toInt(), str(it.jsonObject["cue"]), num(it.jsonObject["at"])) }
+
     private fun room(e: JsonElement): ReadCore.Room {
         val o = e.jsonObject
         return ReadCore.Room(
@@ -51,6 +54,8 @@ class ReadCoreTest {
             done = o["done"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
             locked = o["locked"]?.jsonPrimitive?.boolean ?: false, ended = o["ended"]?.jsonPrimitive?.boolean ?: false,
             owner = str(o["owner"]), ownerName = str(o["owner_name"]),
+            recorded = o["recorded"]?.jsonPrimitive?.boolean ?: false,
+            soundBy = str(o["sound_by"]), pads = strings(o["pads"]), everyone = strings(o["everyone"]),
         )
     }
 
@@ -84,7 +89,8 @@ class ReadCoreTest {
                     put("part", JsonPrimitive(w.part))
                     put("seat", orNull(w.seat))
                     put("members", buildJsonArray { w.members.forEach { add(JsonPrimitive(it)) } })
-                    if (r.kind != "class") put("holder", orNull(w.holder))
+                    if (r.kind != "class" || w.everyone) put("holder", orNull(w.holder))
+                    if (w.everyone) put("everyone", JsonPrimitive(true))
                 }
             }
             "nextMine" -> ReadCore.nextMine(room(a[0]), cast(a[1]), member(a[2]), a[3].jsonPrimitive.content)
@@ -92,6 +98,12 @@ class ReadCoreTest {
             "cleanName" -> ReadCore.cleanName(room(a[0]), str(a[1])).let { if (it == ReadCore.NAME_REFUSED) JsonPrimitive(false) else orNull(it) }
             "receiverOf" -> orNull(ReadCore.receiverOf(room(a[0])))
             "recordRefusal" -> orNull(ReadCore.recordRefusal(room(a[0]), cast(a[1]), member(a[2]), a[3].jsonPrimitive.content))
+            "scenePads" -> JsonArray(ReadCore.scenePads(strings(a[0]), strings(a[1])).map(::JsonPrimitive))
+            "soundRefusal" -> orNull(ReadCore.soundRefusal(room(a[0]), members(a[1]), str(a[2]), num(a[3])))
+            "pressRefusal" -> orNull(ReadCore.pressRefusal(room(a[0]), members(a[1]), str(a[2]), str(a[3]), num(a[4])))
+            "soundsAfter" -> JsonArray(ReadCore.soundsAfter(heard(a[0]), num(a[1]).toInt()).map {
+                buildJsonObject { put("n", JsonPrimitive(it.n)); put("cue", orNull(it.cue)); put("at", JsonPrimitive(it.at)) }
+            })
             "leaderName" -> orNull(ReadCore.leaderName(room(a[0]), members(a[1])))
             "leaderGone" -> ReadCore.leaderGone(room(a[0]), members(a[1]), num(a[2])).let { l ->
                 buildJsonObject { put("leader", JsonPrimitive(l.leader)); put("waiting", JsonPrimitive(l.waiting)) }
@@ -100,7 +112,7 @@ class ReadCoreTest {
         }
     }
 
-    private val ported = setOf("normalizeCode", "codeFromBytes", "clockOffset", "canLead", "canRemove", "partsOf", "whoReads", "nextMine", "leaderGone", "cleanName", "receiverOf", "recordRefusal", "leaderName")
+    private val ported = setOf("normalizeCode", "codeFromBytes", "clockOffset", "canLead", "canRemove", "partsOf", "whoReads", "nextMine", "leaderGone", "cleanName", "receiverOf", "recordRefusal", "leaderName", "scenePads", "soundRefusal", "pressRefusal", "soundsAfter")
 
     /** JSON numbers compare by value, as the web's `JSON.stringify` and Swift's NSNumber compare them. */
     private fun same(x: JsonElement?, y: JsonElement?): Boolean = when {
@@ -159,6 +171,17 @@ class ReadCoreTest {
         assertEquals("They already left.", ReadCore.refusal("no_such_member"))
     }
 
+    // MEASURES (feature): the shared screen plays each press once, plays nothing pressed before it joined, and is silent in Record
+    // IF RED (2): hold the merge; the room would hear a press twice, or a sound over a take
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadSound.kt: `val from = seen ?: top` -> `val from = seen ?: 0`
+    @Test fun `the screen plays each press once`() {
+        fun snap(mode: String, vararg heard: ReadCore.Heard) = ReadSnapshot("ABC123", "adult", mode, cursor = "l1", heard = heard.toList())
+        val joined = ReadSound.step(snap("read", ReadCore.Heard(1, "door")), null)
+        assertEquals(ReadSound.Step(emptyList(), false, 1), joined)
+        assertEquals(ReadSound.Step(listOf<String?>(null), false, 2), ReadSound.step(snap("read", ReadCore.Heard(1, "door"), ReadCore.Heard(2)), joined.seen))
+        assertEquals(ReadSound.Step(emptyList(), true, 3), ReadSound.step(snap("record", ReadCore.Heard(3, "door")), 2))
+    }
+
     @Test fun `the snapshot carries the leader's name and read open parts`() {
         val snaps = cases.filter { it["fn"]!!.jsonPrimitive.content == "joinSnapshot" }.map { it["expect"]!!.jsonObject }
         val named = snaps.first { str(it["leader_name"]) == "Ben" }
@@ -186,5 +209,34 @@ class ReadCoreTest {
         assertEquals("s2", out.first { it.part == "P1" }.seat)
         assertEquals(out, ReadCore.fillEvenly(facts, seats, made, cast, words))
         assertEquals(2, ReadCore.sceneRanges(cast, "P1", listOf(0, 2)).size)
+    }
+
+    // MEASURES (copy): the casting board names a split scene by the play's own heading, never a count of the part's own scenes
+    // EXPECTS: docs/PLAYS-DESIGN.md "scene range is named by the play's own heading"
+    // IF RED (2): hold the merge; a teacher would read "Scene 1" for a part that first speaks in Scene II
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadClass.kt: `?: "Opening"` -> `?: ""`
+    @Test fun `the casting board names scenes by the play's headings`() {
+        val facts = ReadClass.Facts(twoSceneScript())
+        val mine = ReadCore.sceneRanges(facts.cast, PartID.role("FIBBER").raw, facts.starts)
+        assertEquals(1, mine.size)
+        assertEquals("SCENE II.", facts.place(mine[0].scene))
+        assertEquals("Opening", facts.place(-1))
+    }
+
+    // MEASURES (feature): a table read's time against the play's, and a tapped note joined to typed words (§12.3, §12.4)
+    // IF RED (2): hold the merge; the room would show a wrong time, or a teacher's note would lose a word
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadCore.kt: `had.last() in ".!?,;:"` -> `had.last() in ""`
+    @Test fun `table read time and one-tap notes`() {
+        assertEquals(null, ReadCore.tableTime(null, 9000.0, 30))
+        assertEquals("12:40 of about 30 min", ReadCore.tableTime(1000.0, 761_000.0, 30))
+        assertEquals("60:00 of about 30 min", ReadCore.tableTime(1000.0, 3_601_000.0, 30))
+        assertEquals("Slower", ReadCore.addNote("", "Slower"))
+        assertEquals("Slower. Closer", ReadCore.addNote("Slower", "Closer"))
+        assertEquals("Too loud! Once more", ReadCore.addNote("Too loud! ", "Once more"))
+        assertEquals("x".repeat(499), ReadCore.addNote("x".repeat(499), "Louder"))
+        assertEquals(listOf("Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more"), ReadCore.NOTE_WORDS)
+        val json = Json { ignoreUnknownKeys = true }
+        val snap = json.decodeFromString(ReadSnapshot.serializer(), """{"code":"ABC123","kind":"adult","mode":"read","cursor":"l1","read_at":1234}""")
+        assertEquals(1234.0, snap.readAt)
     }
 }

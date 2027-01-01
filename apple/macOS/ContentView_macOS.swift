@@ -184,7 +184,7 @@ struct TransportBar_macOS: View {
                             if let url = item.episode.transcriptURL {
                                 Button(Transcript.label) {
                                     openWindow(id: TranscriptRef.windowID,
-                                               value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                                               value: TranscriptRef(title: item.episode.displayTitle, url: url, episodeID: item.episode.id))
                                 }
                             }
                         } label: {
@@ -196,6 +196,9 @@ struct TransportBar_macOS: View {
                         .accessibilityLabel("More")
                         .accessibilityIdentifier("transport-more")
                         .popover(isPresented: $peopleOpen, arrowEdge: .top) { peoplePopover(item.episode) }
+                        #if DEBUG && SHOTS
+                        .shotsHook("NowPlayingPeople") { peopleOpen = true }
+                        #endif
                     } else {
                         PlayerQueueButton(episodeID: item.episode.id)
                             .labelStyle(.iconOnly)
@@ -214,12 +217,15 @@ struct TransportBar_macOS: View {
                         .help("On the air, and that night on the radio")
                         .accessibilityLabel("On the air")
                         .popover(isPresented: $peopleOpen, arrowEdge: .top) { peoplePopover(item.episode) }
+                        #if DEBUG && SHOTS
+                        .shotsHook("NowPlayingPeople") { peopleOpen = true }
+                        #endif
                     }
                 }
                 if !compact, let item = player.item, let url = item.episode.transcriptURL {
                     Button {
                         openWindow(id: TranscriptRef.windowID,
-                                   value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                                   value: TranscriptRef(title: item.episode.displayTitle, url: url, episodeID: item.episode.id))
                     } label: {
                         Image(systemName: "text.quote")
                     }
@@ -259,6 +265,7 @@ struct GoCommands_macOS: Commands {
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             Button("Search") { store.openSearch() }
                 .keyboardShortcut("f", modifiers: .command)
+            Button("Join With a Code…") { store.post(.join) }
             Button("Back") { store.goBack() }
                 .keyboardShortcut("[", modifiers: .command)
                 .disabled(!store.canGoBack)
@@ -274,7 +281,7 @@ struct HelpCommands_macOS: Commands {
         CommandGroup(replacing: .help) {
             Button("Ear Drama Website") { openURL(SiteLinks.root) }
             Divider()
-            Button("Acknowledgments") { openURL(SiteLinks.credits) }
+            Button("Credits") { openURL(SiteLinks.credits) }
             Button("Privacy") { openURL(SiteLinks.privacy) }
             Button("Take-down requests") { openURL(SiteLinks.takedown) }
         }
@@ -369,7 +376,7 @@ struct PlaybackCommands_macOS: Commands {
             Divider()
             Button(Transcript.label) {
                 guard let item = player.item, let url = item.episode.transcriptURL else { return }
-                openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: item.episode.displayTitle, url: url, episodeID: item.episode.id))
             }
             .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(player.item?.episode.transcriptURL == nil)

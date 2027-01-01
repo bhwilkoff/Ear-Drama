@@ -16,6 +16,9 @@
 
 ## Current state
 
+- **Screen pictures (2026-12-30):** the Apple capture build is `tools/shots.json` `app.apple`, with its hooks in
+  `apple/Shots/` under `#if SHOTS`. GitHub builds and photographs it on a push to main. Still owed: sheets that need
+  the Gallery, signed-in class and room screens, and every Android, watch, TV, and Roku screen (no engine lane yet).
 - **Waiting on you** (most valuable first; numbers stay stable as items close;
   item 1, the palette, closed 2026-10-23: On Air, Decision 064):
   (Items 2, 4-9, 12, 14 and the store category answered 2026-10-23: Decision 067.)
@@ -110,6 +113,17 @@ the entry retire when circumstances change).
 ---
 
 ## Session log
+
+### 2026-12-26: the research bible's loop, then a device pass
+
+- **Found:** the bible (docs/progress/BIBLE-LOOP.md tracks it) was built faster than it was tried on devices;
+  the owner asked why it was not being tested.
+- **Done:** 1.3.25 to 1.3.28 on main. Worker deployed (crowd voices), catalog published (history rows open).
+  Fixed from the device pass: Home's actions above the tab bar, portraits, repeat recordings, the print menu,
+  the seat cards' two pages, the run heading, and a TV series page that opened past its head.
+- **Left:** the iPhone 12 is covered by a Screen Time limit (the owner's to lift). Not seen on a device: Add a
+  voice, Everyone in a reading, captions on Apple TV, iPad, Mac, the Sound seat. A TV's cold start reaches the
+  series page in about 5 s, over the 2 s rule.
 
 ### 2026-11-30 — Workers deploy with the Keychain's Cloudflare token
 

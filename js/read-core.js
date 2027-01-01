@@ -89,10 +89,19 @@ const ReadCore = (() => {
     return null;
   }
 
+  /** A group part the leader marked (PLAYS-DESIGN §12.3 mode 0). */
+  const isEveryone = (room, part) => (room.everyone || []).includes(part);
+
   function whoReads(room, cast, members, lineId, now) {
     const i = indexOf(cast, lineId);
     if (i < 0) return null;
     const part = cast[i][1];
+    if (isEveryone(room, part)) {
+      // Held by no one; in Record the receiving device reads it.
+      const by = room.mode === 'record' ? receiverOf(room) : null;
+      const ids = liveMembers(members, now).filter((m) => (by ? m.id === by : m.role === 'reader')).map((m) => m.id);
+      return { part, seat: null, holder: by, members: ids, everyone: true };
+    }
     if (room.kind === 'class') {
       const a = assignmentFor(room, cast, i);
       const seat = a ? a.seat : null;
@@ -106,6 +115,7 @@ const ReadCore = (() => {
 
   function holds(room, cast, member, i) {
     if (!member) return false;
+    if (isEveryone(room, cast[i][1])) return room.mode === 'record' ? member.id === receiverOf(room) : member.role === 'reader';
     if (room.kind === 'class') {
       const a = assignmentFor(room, cast, i);
       return !!a && !!member.seat && a.seat === member.seat;
@@ -123,6 +133,8 @@ const ReadCore = (() => {
 
   /* ---- T5: names, the receiver, Record in the room (the protocol's own, golden-checked) ---- */
 
+  /** The review route's limit on a note (worker/src/plays.js). */
+  const NOTE_MAX = 500;
   const NAME_MAX = 40;
   /** An adult's name on join: trimmed, at most 40, no control characters; null for none, false refused. */
   function cleanName(room, raw) {
@@ -139,7 +151,7 @@ const ReadCore = (() => {
   /** Whether a member may send a take of a line: a refusal code or null (any held line, in Record mode). */
   function recordRefusal(room, cast, member, lineId) {
     if (room.ended) return 'room_ended';
-    if (room.mode !== 'record') return 'not_recording';
+    if (room.mode !== 'record' && !room.recorded) return 'not_recording';
     if (!member || member.role !== 'reader') return 'readers_only';
     const i = indexOf(cast, lineId);
     if (i < 0) return 'no_such_line';
@@ -171,9 +183,53 @@ const ReadCore = (() => {
     return {
       kind: snap.kind, mode: snap.mode, cursor: snap.cursor, cursor_gen: snap.cursor_gen, generation: snap.generation,
       leader: snap.leader, claims: snap.claims || {}, seats: snap.seats || [], assignments: snap.assignments || [],
-      done: snap.done || [], locked: !!snap.locked, ended: !!snap.ended,
-      owner: snap.receiver && snap.kind === 'class' ? snap.receiver : undefined,
+      done: snap.done || [], locked: !!snap.locked, ended: !!snap.ended, recorded: !!snap.recorded,
+      owner: snap.receiver && snap.kind === 'class' ? snap.receiver : undefined, everyone: snap.everyone || [],
+      sound_by: snap.sound_by || null, pads: snap.pads || [],
     };
+  }
+
+  /* ---- The Sound seat (PLAYS-DESIGN §12.2, the protocol's own, golden-checked) ---- */
+
+  const MAX_PADS = 12;
+  const HEARD_MS = 10 * 1000;
+  const MAX_HEARD = 8;
+  const CUE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+  function scenePads(placed, added) {
+    const out = [];
+    for (const id of [...placed, ...added]) {
+      if (typeof id !== 'string' || !CUE_ID.test(id) || out.includes(id)) continue;
+      out.push(id);
+      if (out.length === MAX_PADS) break;
+    }
+    return out;
+  }
+  const screenHere = (members, now) => liveMembers(members, now).some((m) => m.role === 'screen');
+  function soundRefusal(room, members, memberId, now) {
+    if (room.ended) return 'room_ended';
+    if (room.mode === 'record') return 'not_while_recording';
+    const me = members.find((m) => m.id === memberId);
+    if (!me || me.role !== 'reader') return 'readers_only';
+    if (room.sound_by && room.sound_by !== memberId && isLive(members.find((m) => m.id === room.sound_by), now)) return 'sound_taken';
+    return null;
+  }
+  function pressRefusal(room, members, memberId, cue, now) {
+    if (room.ended) return 'room_ended';
+    if (room.mode === 'record') return 'not_while_recording';
+    if (!memberId || room.sound_by !== memberId) return 'sound_holder_only';
+    if (!screenHere(members, now)) return 'no_screen';
+    if (cue !== null && !(room.pads || []).includes(cue)) return 'bad_pads';
+    return null;
+  }
+  const soundsAfter = (heard, seen) => (heard || []).filter((h) => h.n > seen);
+
+  /** What this device draws for Sound from a snapshot: null (nothing), or `{ mine, screen }`. */
+  function soundState(snap) {
+    if (!snap || snap.ended || !snap.you || snap.you.role !== 'reader') return null;
+    const members = (snap.members || []).map((m) => ({ ...m, seen_at: m.live ? 0 : -Infinity }));
+    const mine = snap.sound_by === snap.you.id;
+    if (mine ? snap.mode === 'record' : soundRefusal(roomOf(snap), members, snap.you.id, 0)) return null;
+    return { mine, screen: screenHere(members, 0) };
   }
 
   /** A snapshot replaces the one in hand only when it is as new or newer (a slow poll never rewinds the cursor). */
@@ -207,6 +263,25 @@ const ReadCore = (() => {
     let at = 0;
     for (const s of starts) if (s <= i && s >= at) at = s;
     return cast[at] ? cast[at][0] : null;
+  }
+
+  /**
+   * A table read's time against the play's (PLAYS-DESIGN §12.3): "12:40 of about 30 min", from the
+   * room's own `read_at`. Null before the first line has turned. No color and no "over".
+   */
+  function tableTime(readAt, serverNow, minutes) {
+    if (!readAt) return null;
+    const s = Math.max(0, Math.floor((serverNow - readAt) / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} of about ${minutes} min`;
+  }
+
+  /** The one-tap notes beside a typed note (PLAYS-DESIGN §12.4; BIBLE C4). */
+  const NOTE_WORDS = ['Slower', 'Faster', 'Louder', 'Softer', 'Closer', 'Farther', 'Once more'];
+  /** A chip's word put at the end of the note; a note with no room for it is left as it is. */
+  function addNote(note, word) {
+    const had = note.replace(/\s+$/, '');
+    const out = !had ? word : `${had}${/[.!?,;:]$/.test(had) ? ' ' : '. '}${word}`;
+    return out.length > NOTE_MAX ? note : out;
   }
 
   /**
@@ -244,9 +319,10 @@ const ReadCore = (() => {
    */
   function shouldRecord(snap, cast, justDid) {
     if (!snap || snap.ended || snap.mode !== 'record' || !snap.you || snap.you.role !== 'reader') return false;
-    if (snap.you.receives) return false;
     const room = roomOf(snap);
     const i = indexOf(cast, snap.cursor);
+    // The receiving device records only in One microphone, and every Everyone line (§12.3 mode 0).
+    if (i >= 0 && snap.you.receives && !isEveryone(room, cast[i][1])) return false;
     if (i < 0 || !holds(room, cast, snap.you, i)) return false;
     if ((snap.done || []).includes(snap.cursor)) return false;
     return justDid !== snap.cursor;
@@ -273,9 +349,10 @@ const ReadCore = (() => {
       const [line, part] = cast[i];
       if (!speaking(part)) continue;
       const who = whoReads(room, cast, (snap.members || []).map((m) => ({ ...m, seen_at: m.live ? 0 : -Infinity })), line, 0);
-      const key = room.kind === 'class' ? (who.seat ? `seat:${who.seat}` : null) : (who.holder ? `member:${who.holder}` : null);
-      const state = arrived.has(line) ? 'recorded' : done.has(line) ? 'away' : key ? 'waiting' : 'open';
-      rows.push({ line, part, state, seat: who.seat || null, holder: who.holder || null });
+      const key = who.everyone ? null : room.kind === 'class' ? (who.seat ? `seat:${who.seat}` : null) : (who.holder ? `member:${who.holder}` : null);
+      // An Everyone line is recorded here, so it is never away on someone's device.
+      const state = arrived.has(line) ? 'recorded' : who.everyone ? 'waiting' : done.has(line) ? 'away' : key ? 'waiting' : 'open';
+      rows.push({ line, part, state, seat: who.seat || null, holder: who.everyone ? null : who.holder || null });
       if (key) {
         const c = counts.get(key) || { key, seat: who.seat || null, holder: who.holder || null, lines: 0, recorded: 0 };
         c.lines += 1;
@@ -326,7 +403,12 @@ const ReadCore = (() => {
     no_such_pair: 'No screen shows that code.',
     pair_expired: 'That code has expired.',
     not_recording: 'The reading is not recording.',
+    sound_taken: 'Someone has Sound.',
+    sound_holder_only: 'Take Sound first.',
+    no_screen: 'Add a screen to hear them.',
+    not_while_recording: 'Not while recording.',
     not_your_line: 'That line is someone else\'s.',
+    not_a_group_part: 'That part is one person.',
     school_consent_required: 'Waits for the school\'s consent.',
     confirmations_required: 'Check both boxes first.',
     reference_required: 'Name the school or district.',
@@ -344,6 +426,14 @@ const ReadCore = (() => {
   const cardPages = (cards, per = 8) => { const out = []; for (let i = 0; i < cards.length; i += per) out.push(cards.slice(i, i + per)); return out; };
 
   /* ---- The casting board (PLAYS-DESIGN §12.4) ---- */
+
+  /** The line ids of the part an assignment covers: all of them, or the run from `from` to `to`. */
+  function covered(cast, a) {
+    const at = (id) => cast.findIndex(([x]) => x === id);
+    const lo = a.from ? at(a.from) : 0;
+    const hi = a.to ? at(a.to) : cast.length - 1;
+    return cast.filter(([, part], i) => part === a.part && i >= lo && i <= hi).map(([id]) => id);
+  }
 
   /**
    * Facts from the script per part: lines, words, scenes it speaks in, its longest speech in words.
@@ -466,10 +556,11 @@ const ReadCore = (() => {
 
   return {
     PROTOCOL_VERSION, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, MEMBER_GONE_MS, LEADER_GONE_MS, POLL_MS, MODES, SLOW_MS,
-    normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
-    NAME_MAX, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
+    normalizeCode, codeFromBytes, clockOffset, canLead, isEveryone, partsOf, whoReads, nextMine, leaderGone, liveMembers,
+    NAME_MAX, NOTE_MAX, NOTE_WORDS, addNote, tableTime, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
-    partFacts, seatTotals, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
+    MAX_PADS, HEARD_MS, MAX_HEARD, scenePads, screenHere, soundRefusal, pressRefusal, soundsAfter, soundState,
+    partFacts, seatTotals, covered, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
   };
 })();
 if (typeof module !== 'undefined') module.exports = ReadCore;

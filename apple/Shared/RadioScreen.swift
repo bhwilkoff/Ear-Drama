@@ -79,6 +79,9 @@ private struct EveningList: View {
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
     @Environment(LiveRadio.self) private var live
+    /// Moves VoiceOver to tonight's heading when Tonight's row is pressed before the evening.
+    @AccessibilityFocusState private var scheduleFocused: Bool
+    private static let scheduleID = "tonight-schedule"
 
     var body: some View {
         #if os(macOS)
@@ -93,13 +96,18 @@ private struct EveningList: View {
             }
         }
         #else
-        List {
-            StationsSection(evening: evening, stations: stations, now: now)
-            Section { heading }
-            Section { listing }
-            if evening.day.witness?.url != nil, evening.day.witnessLine != nil { Section { witness } }
+        ScrollViewReader { scroll in
+            List {
+                StationsSection(evening: evening, stations: stations, now: now) {
+                    withAnimation { scroll.scrollTo(Self.scheduleID, anchor: .top) }
+                    scheduleFocused = true
+                }
+                Section { heading.id(Self.scheduleID) }
+                Section { listing }
+                if evening.day.witness?.url != nil, evening.day.witnessLine != nil { Section { witness } }
+            }
+            .pageMargins()
         }
-        .pageMargins()
         #endif
     }
 
@@ -117,6 +125,7 @@ private struct EveningList: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityFocused($scheduleFocused)
         if evening.choices.count > 1 {
             // Decision 067: another published year for the same date.
             Picker("Year", selection: Binding(get: { evening.day.evening }, set: { year in
@@ -191,6 +200,8 @@ private struct StationsSection: View {
     let evening: RadioEvening?
     let stations: [Station]
     let now: Date
+    /// Set where tonight's schedule is further down the same list: before the evening, Tonight's row goes there.
+    var toSchedule: (() -> Void)? = nil
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
     @Environment(LiveRadio.self) private var live
@@ -218,7 +229,7 @@ private struct StationsSection: View {
         return StationRow(name: "Tonight in \(evening.day.year)", genre: nil, slot: slot, note: note,
                           isLive: live.day == evening.day,
                           canListen: ended ? evening.firstPlayable != nil : slot.flatMap { evening.detail(for: $0) } != nil,
-                          startOver: ended) {
+                          startOver: ended, jump: onAir.phase == .before ? toSchedule : nil) {
             player.isMuted = store.isMuted
             if ended, let first = evening.firstPlayable {
                 live.stop()
@@ -232,7 +243,7 @@ private struct StationsSection: View {
     private func station(for station: Station) -> some View {
         let on = StationClock.onNow(station.slots, at: now)
         return StationRow(name: station.name, genre: station.genre, slot: on?.slot,
-                          note: on.flatMap { $0.slot.playableEpisode == nil ? RadioClock.gapNote($0.slot) : nil },
+                          note: on?.slot.playableEpisode == nil ? RadioClock.stationGap(station.slots, at: now) : nil,
                           isLive: live.station == station.genre,
                           canListen: on?.slot.playableEpisode != nil && !tuning) {
             guard !tuning else { return }
@@ -264,6 +275,7 @@ struct StationRow: View {
     let isLive: Bool
     let canListen: Bool
     var startOver = false
+    var jump: (() -> Void)? = nil
     let listen: () -> Void
     let stop: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -293,6 +305,12 @@ struct StationRow: View {
                     .foregroundStyle(Color.brandOnPrimary)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Color.brandPrimary))
+            } else if jump != nil {
+                Image(systemName: "chevron.down")
+                    .font(TypeRamp.body)
+                    .foregroundStyle(Color.brandText)
+                    .frame(width: 36, height: 36)
+                    .accessibilityHidden(true)
             } else if canListen {
                 Image(systemName: startOver ? "arrow.counterclockwise" : "play.fill")
                     .font(TypeRamp.body)
@@ -315,6 +333,11 @@ struct StationRow: View {
                     .accessibilityLabel("Listening live to \(name)")
                     .accessibilityValue(facts)
                     .accessibilityHint("Stops listening live")
+            } else if let jump {
+                Button(action: jump) { row }
+                    .stationButtonStyle()
+                    .accessibilityLabel("\(name) schedule")
+                    .accessibilityValue(facts)
             } else if canListen {
                 Button(action: listen) { row }
                     .stationButtonStyle()

@@ -47,7 +47,10 @@ class VoiceRegisterCastTest {
         val registers = c["parts"]!!.jsonArray.mapNotNull { p ->
             p.jsonObject["register"]?.jsonPrimitive?.contentOrNull?.let { PartID(p.jsonObject["id"]!!.jsonPrimitive.content) to it }
         }.toMap()
-        val got = VoiceCasting.autoCast(parts, voices, registers = registers)
+        val scenes = c["parts"]!!.jsonArray.mapNotNull { p ->
+            p.jsonObject["scenes"]?.jsonArray?.let { list -> PartID(p.jsonObject["id"]!!.jsonPrimitive.content) to list.map { it.jsonPrimitive.content.toInt() }.toSet() }
+        }.toMap()
+        val got = VoiceCasting.autoCast(parts, voices, registers = registers, scenes = scenes)
         return c["cast"]!!.jsonObject.mapNotNull { (part, want) ->
             val e = got[PartID(part)]
             val voice = want.jsonArray[0].jsonPrimitive.contentOrNull

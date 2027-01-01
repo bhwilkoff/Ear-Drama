@@ -12,6 +12,7 @@ const ReadUI = (() => {
   const num = new Intl.NumberFormat('en-US');
   let h = null;
   let token = 0;
+  let screenSound = null;
   const params = () => new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
   const muted = () => params().get('mute') === '1';
   const storage = (() => { try { return window.sessionStorage; } catch { return null; } })();
@@ -131,14 +132,26 @@ const ReadUI = (() => {
     const screen = r.p.has('screen');
     document.body.classList.remove('reading');
     document.body.classList.toggle('read-screen', screen);
-    h.setTitle(screen ? 'Screen' : 'Read together');
+    h.setTitle(screen ? 'Screen' : code ? 'Read together' : 'Join');
     if (screen && raw.toLowerCase() === 'pair') { pairScreen(body, my); return; }
     if (raw.toLowerCase() === 'parts') { PartsUI.render(body, h); return; }
     if (!code) {
-      // `/read` with no code is the address a share card names: the Join field, and what was wrong with a code that is none.
-      body.replaceChildren(page(h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, 'Read together'),
+      // `/read` with no code is the address a share card names and Record's Join with a code: what a code is, then the field.
+      const form = joinForm(h);
+      const kind = (name, words) => h.el('div', {}, h.el('dt', { class: 'body-strong' }, name), h.el('dd', { class: 'body' }, words));
+      const view = page(h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, form ? 'Join' : 'Read together'),
         raw && !screen ? h.el('p', { class: 'body refusal', role: 'alert' }, R.refusal('bad_code')) : null,
-        joinForm(h), h.el('a', { class: 'btn btn-ghost', href: '?read-room=parts' }, 'Your parts')));
+        form ? h.el('dl', { class: 'join-kinds' },
+          kind('A reading', 'Read a play aloud with others. The code is six letters and numbers, from whoever started it.'),
+          kind('A class', 'Open the parts you were given. The code is eight letters and numbers, from your teacher.')) : null,
+        form);
+      body.replaceChildren(view);
+      // Your parts is offered only where this device holds a seat.
+      PlaysUI.openStore().then((store) => {
+        if (my === token && PartsUI.seatKeys(store).length) view.append(h.el('a', { class: 'btn btn-ghost', href: '?read-room=parts' }, 'Your parts'));
+      }).catch((e) => console.error(e));
+      // After the router has focused the heading.
+      if (form) setTimeout(() => { if (my === token) form.querySelector('input').focus(); }, 0);
       return;
     }
     body.replaceChildren(h.stateBox('loading'));
@@ -195,27 +208,32 @@ const ReadUI = (() => {
     if (!screen && !go.disabled && (held() || {}).room === code) go.click();
   }
 
-  /* ---- The Join field (PLAYS-DESIGN §12.1 rule 2): a reading's code, a class's code, or a link ---- */
+  /* ---- Join's one field (PLAYS-DESIGN §12.1 rule 2): a reading's code, a class's code, or a link ---- */
 
-  const NOT_A_CODE = 'That is not a code or an Ear Drama link.';
+  const NOT_A_CODE = 'That is not a code. Check it and try again.';
   function joinForm(helpers) {
     h = helpers;
     if (document.documentElement.classList.contains('tv')) return null;
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
-    const input = h.el('input', { class: 'field-input join-input', type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'characters',
-      spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Code or link', 'aria-label': 'Code or link' });
-    const go = h.el('button', { type: 'submit', class: 'btn' }, 'Join');
-    const refuse = (words) => { line.textContent = words; go.disabled = false; };
+    const input = h.el('input', { class: 'field-input join-input', id: 'join-code', type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'characters',
+      spellcheck: 'false', enterkeyhint: 'go' });
+    const go = h.el('button', { type: 'submit', class: 'btn btn-primary', disabled: true }, 'Join');
+    let busy = false;
+    const rest = () => { busy = false; go.disabled = !input.value.trim(); go.removeAttribute('aria-busy'); go.removeAttribute('aria-label'); go.replaceChildren('Join'); };
+    const wait = () => { busy = true; go.disabled = true; go.setAttribute('aria-busy', 'true'); go.setAttribute('aria-label', 'Join'); go.replaceChildren(h.el('span', { class: 'spinner', 'aria-hidden': 'true' })); };
+    const refuse = (words) => { line.textContent = words; rest(); };
+    input.addEventListener('input', () => { line.textContent = ''; if (!busy) rest(); });
     return h.el('form', { class: 'join-form', onsubmit: async (e) => {
       e.preventDefault();
       line.textContent = '';
+      if (busy) return;
       if (!input.value.trim()) { input.focus(); return; }
       const t = JoinCore.target(input.value, location.host);
       if (!t) return refuse(NOT_A_CODE);
       if (t.kind === 'link') { location.assign(t.href); return; }
       if (API.isOffline()) return refuse(R.refusal('offline'));
       if (!API.read.available()) return refuse(R.refusal('not_configured'));
-      go.disabled = true;
+      wait();
       try {
         if (t.kind === 'class') {
           await classWay(t.code);
@@ -232,7 +250,7 @@ const ReadUI = (() => {
         console.error(err);
         refuse(R.refusal(err.status === 404 ? 'class_not_found' : codeOf(err)));
       }
-    } }, h.el('div', { class: 'join-row' }, input, go), line);
+    } }, h.el('label', { class: 'body-strong', for: 'join-code' }, 'Code'), h.el('div', { class: 'join-row' }, input, go), line);
   }
 
   /**
@@ -409,6 +427,18 @@ const ReadUI = (() => {
     const fact = el('p', { class: 'caption rr-fact', role: 'status', 'aria-live': 'polite' });
     const people = el('button', { type: 'button', class: 'btn btn-way tabular rr-here', 'aria-haspopup': 'dialog', onclick: () => peopleSheet(api).showModal() });
     const warn = el('p', { class: 'caption rr-warn', role: 'alert' });
+    // Not in the live region: it changes every second.
+    const took = el('span', { class: 'caption tabular rr-took', hidden: true });
+    let tookClock = null;
+    const paintTook = () => {
+      const st = session.state();
+      const s = st.snap;
+      const line = !st.ended && s && s.mode === 'read' ? R.tableTime(s.read_at, Date.now() + (st.offset || 0), C.minutesOf(script)) : null;
+      took.hidden = !line;
+      took.textContent = line || '';
+      if (line && !tookClock) tookClock = setInterval(() => { if (bar.isConnected) paintTook(); else clearInterval(tookClock); }, 1000);
+      if (!line && tookClock) { clearInterval(tookClock); tookClock = null; }
+    };
     const back = el('button', { type: 'button', class: 'btn rr-back' }, 'Back');
     const next = el('button', { type: 'button', class: 'btn btn-primary rr-next' }, 'Next');
     const again = el('button', { type: 'button', class: 'btn btn-way rr-again', hidden: true }, 'Again');
@@ -418,8 +448,10 @@ const ReadUI = (() => {
     const modeBox = el('div', { class: 'rr-mode', hidden: true });
     const menu = el('details', { class: 'rr-menu', hidden: true });
     const recRow = el('div', { class: 'rr-row rr-rec', hidden: true });
+    let roomStore = null;
+    const sound = ReadSound.holder({ el, script, session, store: () => roomStore, root: api.root, send: (m) => send(m) });
     const bar = el('div', { class: 'rr-bar', role: 'region', 'aria-label': 'Reading together' },
-      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
+      el('div', { class: 'rr-row' }, fact, took, skip, sound.take, parts, people), sound.node, recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
     api.footer.before(bar);
     let lastCursor = null;
     let lastMine = null;
@@ -441,6 +473,7 @@ const ReadUI = (() => {
     const recTime = () => { const sec = Math.floor((Date.now() - recAt.t0) / 1000); return `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
     PlaysUI.openStore().then((store) => {
       if (!bar.isConnected) return;
+      roomStore = store;
       rr = ReadRecord.make({
         api: API, store, session, script, cast,
         engine: (o) => {
@@ -493,6 +526,7 @@ const ReadUI = (() => {
       modeBox.replaceChildren(el('fieldset', { class: 'rd-choice rr-modes' }, el('legend', { class: 'caption' }, 'Mode'), radio('read', 'Table read'), radio('rehearse', 'Rehearse'), radio('record', 'Record')));
       menu.replaceChildren(el('summary', { class: 'btn btn-ghost' }, 'Reading'),
         el('div', { class: 'rr-menu-body' },
+          goToLine(el, script, send),
           s.mode === 'record' && rr ? el('label', { class: 'check' },
             el('input', { type: 'checkbox', checked: rr.state().oneMic, onchange: (e) => rr.setOneMic(e.currentTarget.checked) }),
             el('span', { class: 'body' }, 'Record every line here')) : null,
@@ -501,6 +535,18 @@ const ReadUI = (() => {
           el('a', { class: 'btn btn-ghost', href: `?read-room=${s.code}&screen=1`, target: '_blank', rel: 'noopener' }, 'Open the screen'),
           addScreen(el, s),
           el('button', { type: 'button', class: 'btn btn-ghost rr-end', onclick: () => { if (confirm('End the reading for everyone?')) send({ type: 'end' }); } }, 'End the reading')));
+    }
+
+    /** The leader's Go to line (§2.7 rule 11a): the number on the page moves the room there. */
+    function goToLine(el, script, send) {
+      const lines = (script.whole || script).lines;
+      const n = el('input', { type: 'number', class: 'field-input rr-goline', min: '1', max: String(lines.length), inputmode: 'numeric', 'aria-label': 'Line number' });
+      return el('form', { class: 'rr-go', onsubmit: (e) => {
+        e.preventDefault();
+        const line = lines[Number(n.value) - 1];
+        const snap = session.state().snap;
+        if (line && snap) { send({ type: 'cursor', line: line.id, base: snap.cursor_gen }); e.currentTarget.closest('details').open = false; }
+      } }, el('label', { class: 'caption' }, 'Go to line'), n, el('button', { type: 'submit', class: 'btn' }, 'Go'));
     }
 
     /** The Record row (§12.10 items 1-4): Start recording, Recording with Stop, who is reading, waiting takes, Takes. */
@@ -517,8 +563,8 @@ const ReadUI = (() => {
       if (!on) return;
       const room = R.roomOf(s);
       const receives = !!s.you.receives;
-      const holdsAny = R.mineIndexes(room, cast, s.you).length > 0;
-      const records = (holdsAny && !receives) || (receives && r.oneMic);
+      const mine = R.mineIndexes(room, cast, s.you);
+      const records = (mine.length > 0 && !receives) || (receives && (r.oneMic || mine.some((i) => R.isEveryone(room, cast[i][1]))));
       const kids = [];
       const said = r.failed ? C.micRefusal(r.failed, 'Allow the microphone for this site.') : C.micRefusal(r.notice);
       if (r.recording) {
@@ -534,9 +580,12 @@ const ReadUI = (() => {
         if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
       } else {
         recAt = { line: null, t0: 0 };
-        if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
+        if (said) {
+          kids.push(!r.failed && C.isTakeFault(r.notice) ? el('p', { class: 'caption st-fault', role: 'status' }, said)
+            : el('p', { class: 'caption refusal', role: 'alert' }, said));
+        }
         const reads = s.reads_now;
-        const held = reads && (s.kind === 'class' ? !!reads.seat : !!reads.holder);
+        const held = reads && (reads.everyone || (s.kind === 'class' ? !!reads.seat : !!reads.holder));
         const mineNow = s.next_mine && s.next_mine.in === 0;
         if (held && !mineNow && !(s.done || []).includes(s.cursor)) kids.push(el('p', { class: 'caption rr-quiet' }, 'Quiet while others record'));
       }
@@ -548,6 +597,7 @@ const ReadUI = (() => {
     function paint(kind) {
       const st = session.state();
       const s = st.snap;
+      paintTook();
       if (st.ended) {
         bar.replaceChildren(el('div', { class: 'rr-row' }, el('p', { class: 'body rr-fact', role: 'alert' }, R.refusal(st.ended === 'room_ended' ? 'room_ended' : st.ended)),
           el('button', { type: 'button', class: 'btn', onclick: leave }, 'Close')));
@@ -574,16 +624,18 @@ const ReadUI = (() => {
       } else {
         const n = R.nextLine(s.next_mine);
         const who = reads && (s.kind === 'class' ? (reads.seat ? seatLabel(s, reads.seat) : null) : null);
-        const open = reads && (s.kind === 'class' ? !reads.seat : !reads.holder);
+        const open = reads && !reads.everyone && (s.kind === 'class' ? !reads.seat : !reads.holder);
         const mineNow = s.next_mine && s.next_mine.in === 0;
         const named = s.mode === 'record' && !mineNow ? R.readerName(s, reads) : null;
         fact.textContent = named ? [`${named} is reading`, n].filter(Boolean).join(' · ')
           : n || (reads ? [C.partTitle(reads.part), who, open ? 'Open' : null].filter(Boolean).join(' · ') : '');
       }
       paintRec(s);
+      sound.paint(s);
       skip.hidden = !away;
       people.textContent = `${num.format(s.present)} here`;
-      parts.hidden = s.kind !== 'adult' || !s.you || s.you.role !== 'reader';
+      // A class's casting is the teacher's; its leader has the sheet for Everyone alone (§12.3 mode 0).
+      parts.hidden = !s.you || s.you.role !== 'reader' || (s.kind !== 'adult' && !(leads && groupParts(script).length));
       lead.hidden = !leads;
       menu.hidden = !leads;
       modeBox.hidden = !leads;
@@ -611,6 +663,7 @@ const ReadUI = (() => {
       /** The leader's keys and a pedal: forward and back, never while typing or on a focused button. */
       key(e) {
         const s = session.state().snap;
+        if (sound.key(e)) return true;
         if (!s || !s.you || !s.you.leads || session.state().ended) return false;
         const t = e.target;
         if (t && t.closest && t.closest('button, a, summary, details[open]') && (e.key === ' ' || e.key === 'Enter')) return false;
@@ -693,13 +746,15 @@ const ReadUI = (() => {
         if (reviewable) {
           const note = el('input', { class: 'field-input', type: 'text', maxlength: '500', placeholder: 'Note (optional)', 'aria-label': 'Note to the reader' });
           const fail = (er) => { line.textContent = R.refusal(codeOf(er)); };
+          const words = el('div', { class: 'note-chips', role: 'group', 'aria-label': 'Notes' }, R.NOTE_WORDS.map((w) =>
+            el('button', { type: 'button', class: 'os-chip os-plain', onclick: () => { note.value = R.addNote(note.value, w); } }, w)));
           acts.push(el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => API.plays.review(s.production_id, take.id, 'approved').then(() => { line.textContent = ''; }).catch(fail) }, 'Approve'),
             el('details', { class: 'rr-again-note' }, el('summary', { class: 'btn btn-ghost' }, 'Again'),
               el('form', { onsubmit: (e) => {
                 e.preventDefault();
                 const said = note.value.trim();
                 (said ? API.plays.review(s.production_id, take.id, 'again', said) : Promise.resolve()).then(again).catch(fail);
-              } }, note, el('button', { type: 'submit', class: 'btn' }, 'Send'))));
+              } }, words, note, el('button', { type: 'submit', class: 'btn' }, 'Send'))));
         } else if (r.state === 'recorded' || r.state === 'away') {
           acts.push(el('button', { type: 'button', class: 'btn btn-ghost', onclick: again }, 'Again'));
         }
@@ -831,7 +886,12 @@ const ReadUI = (() => {
     return dlg;
   }
 
-  /** An adult room's parts: Take (first claim wins) or Release; a taken part says so. */
+  const groupParts = (script) => C.castParts(script).filter((p) => C.isGroupPart(p.id));
+
+  /**
+   * A room's parts: in an adult room Take (first claim wins) or Release, and a taken part says so. A group part
+   * carries the leader's Everyone switch (§12.3 mode 0); a class room's sheet lists those alone.
+   */
   function partsSheet(api, script, cast) {
     const el = api.el;
     const list = el('ul', { class: 'cast-list' });
@@ -842,16 +902,26 @@ const ReadUI = (() => {
     const paint = () => {
       const s = session.state().snap;
       if (!s) return;
-      list.replaceChildren(...C.castParts(script).map((p) => {
+      const held = !!document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.everyone : null;
+      list.replaceChildren(...(s.kind === 'class' ? groupParts(script) : C.castParts(script)).map((p) => {
         const holder = s.claims[p.id];
         const mine = holder && s.you && holder === s.you.id;
-        const act = mine
+        const everyone = R.isEveryone(R.roomOf(s), p.id);
+        const toggle = s.you && s.you.leads && s.mode !== 'record' && C.isGroupPart(p.id)
+          ? el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: everyone, dataset: { everyone: p.id },
+              onchange: (e) => session.send({ type: 'everyone', part: p.id, on: e.currentTarget.checked }).catch((err) => { line.textContent = R.refusal(codeOf(err)); }) }),
+              el('span', { class: 'body' }, 'Everyone'))
+          : null;
+        const act = everyone ? (toggle ? null : el('span', { class: 'caption' }, 'Everyone'))
+          : s.kind === 'class' ? null
+          : mine
           ? el('button', { type: 'button', class: 'btn btn-way', onclick: () => session.send({ type: 'release', part: p.id }).catch((e) => { line.textContent = R.refusal(codeOf(e)); }) }, 'Release')
           : holder ? el('span', { class: 'caption' }, 'Taken')
             : el('button', { type: 'button', class: 'btn', onclick: () => session.send({ type: 'claim', part: p.id }).catch((e) => { line.textContent = R.refusal(codeOf(e)); }) }, 'Take');
         return el('li', { class: 'cast-row' }, el('div', { class: 'cast-main' }, el('span', { class: 'body-strong' }, p.title),
-          el('span', { class: 'caption tabular' }, p.lineCount === 1 ? '1 line' : `${num.format(p.lineCount)} lines`)), act);
+          el('span', { class: 'caption tabular' }, p.lineCount === 1 ? '1 line' : `${num.format(p.lineCount)} lines`)), el('div', { class: 'rr-part-acts' }, toggle, act));
       }));
+      if (held) { const box = list.querySelector(`[data-everyone="${CSS.escape(held)}"]`); if (box) box.focus(); }
     };
     const off = session.onChange(paint);
     dlg.addEventListener('close', () => { off(); dlg.remove(); });
@@ -867,6 +937,8 @@ const ReadUI = (() => {
     const lines = script.lines;
     const cast = castOf(script);
     const voice = StandInVoice.create({ muted: muted() });
+    if (screenSound) screenSound.stop();
+    const sound = screenSound = ReadSound.screen({ el: h.el, muted: muted() });
     let spokenAt = null;
     const before = h.el('div', { class: 'rs-before' });
     const now = h.el('div', { class: 'rs-now' });
@@ -877,7 +949,7 @@ const ReadUI = (() => {
     const root = h.el('div', { class: 'rs' },
       h.el('div', { class: 'rs-page' }, before, now, after),
       h.el('div', { class: 'rs-foot' }, status,
-        full,
+        sound.turnOn, full,
         h.el('span', { class: 'rs-corner' }, roomCard(h.el, session.state().snap, { row: true }), here)));
     const speech = (line, cls) => {
       if (!line) return h.el('p', { class: cls });
@@ -890,9 +962,10 @@ const ReadUI = (() => {
     function paint() {
       if (my !== token) return;
       const st = session.state();
-      if (st.ended) { status.textContent = R.refusal('room_ended'); return; }
+      if (st.ended) { sound.stop(); status.textContent = R.refusal('room_ended'); return; }
       const s = st.snap;
       if (!s) return;
+      sound.paint(s);
       const i = Math.max(0, lines.findIndex((l) => l.id === s.cursor));
       before.replaceChildren(speech(lines[i - 1], 'rs-near'));
       now.replaceChildren(speech(lines[i], 'rs-current'));
@@ -902,7 +975,7 @@ const ReadUI = (() => {
         : st.slow ? 'Slow connection' : '';
       // Read open parts: only a line nobody holds, only on the screen, only live (PLAYS-DESIGN §5).
       const reads = s.reads_now;
-      const open = reads && (s.kind === 'class' ? !reads.seat : !reads.holder);
+      const open = reads && !reads.everyone && (s.kind === 'class' ? !reads.seat : !reads.holder);
       // The voice stops the moment the cursor moves, so it never sounds during a take (§12.10 item 10).
       if (spokenAt && spokenAt !== s.cursor) { voice.cancel(); if (!open || !s.read_open) spokenAt = null; }
       if (s.read_open && voice.available() && open && spokenAt !== s.cursor && lines[i] && lines[i].kind === 'speech') {
@@ -914,7 +987,7 @@ const ReadUI = (() => {
     const off = session.onChange(paint);
     body.replaceChildren(root);
     paint();
-    const stop = () => { off(); };
+    const stop = () => { off(); sound.stop(); };
     window.addEventListener('popstate', stop, { once: true });
   }
 
@@ -959,7 +1032,7 @@ const ReadUI = (() => {
   }
 
   /** Leaving the page pauses the room on this device; its key stays for coming back. */
-  function pause() { token += 1; session.pause(); document.body.classList.remove('read-screen'); }
+  function pause() { token += 1; if (screenSound) screenSound.stop(); session.pause(); document.body.classList.remove('read-screen'); }
 
   return { render, start, startButton, session, pause, keepSeat, dropSeat, seats, joinForm, takeClassLink, heldClass, holdClass, classWay, pinStep };
 })();

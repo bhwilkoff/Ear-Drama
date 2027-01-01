@@ -242,10 +242,12 @@ const Studio = (() => {
       const box = el('div', { class: 'st-gate' });
       if (!LiveAudio.supported()) { box.append(el('p', { class: 'body' }, 'This browser cannot record.')); return box; }
       const failed = failure();
+      // Before the microphone check has run in this page load the press checks, and records nothing: it says so (§2.16 rule 5).
+      const checked = MicCheck.checked;
       box.append(...[
-        el('button', { type: 'button', class: 'btn btn-record st-go',
+        el('button', { type: 'button', class: `btn ${checked || failed ? 'btn-record' : 'btn-primary'} st-go`,
                        onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); s.begin(); paint(); } },
-          icon('record', 'i-inline'), failed ? 'Try again' : 'Start recording'),
+          icon(checked || failed ? 'record' : 'mic', 'i-inline'), failed ? 'Try again' : checked ? 'Start recording' : 'Check microphone'),
         failed ? el('p', { class: 'caption refusal', role: 'alert' }, failed) : null].filter(Boolean));
       return box;
     }
@@ -281,31 +283,42 @@ const Studio = (() => {
       return `Take ${st.chosen} of ${num.format(st.takes)}`;
     }
 
+    /* What my current line's distance cue asks (§2.9 rule 6a), in ink. */
+    const actNode = () => {
+      const act = C.lineAct(script.lines.find(l => l.id === core.current));
+      return act ? el('span', { class: 'body-strong st-act' }, act) : null;
+    };
+
     function status() {
       const ph = s.phase;
       const row = el('div', { class: 'st-status', role: 'status' });
       const failed = failure() || C.micRefusal(s.notice);
+      // A take's fault is advice in ink; a refusal is in the error color (§4.7 rule 8).
+      const said = () => (C.isTakeFault(s.notice) && !failure()
+        ? el('span', { class: 'caption st-fault', role: 'status' }, failed)
+        : el('span', { class: 'caption refusal', role: 'alert' }, failed));
       if (ph.kind === 'listening') {
         row.classList.add('st-on');
-        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meter());
+        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meter(), actNode() || '');
         return row;
       }
       if (ph.kind === 'cue') {
         const line = script.lines.find(l => l.id === ph.lineID);
         const lp = line ? C.linePart(line) : null;
         row.append(el('span', { class: 'st-who', dataset: { hue: C.partHue(script, lp) || 'none' } }, line ? (line.role || C.partTitle(lp)) : ''),
-          el('span', { class: 'caption st-muted' }, ph.deviceVoice ? 'Device voice' : 'Take'));
+          el('span', { class: 'caption st-muted' }, ph.deviceVoice ? 'Device voice' : 'Take'), actNode() || '');
         return row;
       }
       if (ph.kind === 'runReview') {
         const n = s.runTakes().length;
         row.append(el('span', { class: 'body-strong' }, `This run · ${n === 1 ? '1 take' : `${num.format(n)} takes`}`));
-        if (failed) row.append(el('span', { class: 'caption refusal', role: 'alert' }, failed));
+        if (failed) row.append(said());
         return row;
       }
       const i = core.mine.indexOf(core.current);
       row.append(el('span', { class: 'tabular' }, core.whole() ? `${num.format(core.kept())} of ${num.format(core.mine.length)}`
         : `Line ${num.format(i + 1)} of ${num.format(core.mine.length)}`));
+      row.append(actNode() || '');
       // Run through's round control runs on from here; a line gone back to is re-taken alone (§2.9 rule 5).
       if (s.mode === 'run' && !s.run && core.lineState(core.current).state !== 'none') {
         row.append(el('button', { type: 'button', class: 'btn btn-again st-again-line', dataset: { act: 'again-line' }, disabled: s.isBusy(),
@@ -314,8 +327,21 @@ const Studio = (() => {
       row.append(
         el('button', { type: 'button', class: 'st-takes-btn', 'aria-label': `${takesLabel(core.current)}: the takes`, onclick: () => openPanel() },
           el('span', { class: core.lineState(core.current).state === 'flagged' ? 'st-warn-t' : '' }, takesLabel(core.current))));
-      if (failed) row.append(el('span', { class: 'caption refusal', role: 'alert' }, failed));
+      if (failed) row.append(said());
       return row;
+    }
+
+    /* A group part's line with a take: the voices in it, another one, or one fewer (§2.9 rule 11a). */
+    function voices() {
+      const ph = s.phase;
+      const t = !s.run && (ph.kind === 'idle' || ph.kind === 'review') && C.isGroupPart(part) ? C.chosenTake(s.production, core.current) : null;
+      if (!t) return null;
+      const n = C.voicesIn(t).length;
+      const lid = core.current;
+      return el('div', { class: 'st-voices' },
+        n > 1 ? el('span', { class: 'caption tabular' }, `${num.format(n)} voices`) : null,
+        n < C.MAX_VOICES ? el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'add-voice' }, onclick: () => { quiet(); s.addVoice(lid); } }, 'Add a voice') : null,
+        n > 1 ? el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'remove-voice' }, onclick: () => { quiet(); s.removeVoice(lid); } }, 'Remove last voice') : null);
     }
 
     function modes() {
@@ -334,7 +360,7 @@ const Studio = (() => {
       if (!s.started) { dock.replaceChildren(gate()); return; }
       // One take, one clock: a repaint while the microphone is open never starts the count again.
       if (ph.kind === 'listening' && ss.open !== ph) { ss.open = ph; ss.t0 = Date.now(); }
-      dock.replaceChildren(...(seat ? [] : [modes()]), ...(ph.kind === 'listening' ? shownCues() : []), status());
+      dock.replaceChildren(...(seat ? [] : [modes()]), ...(ph.kind === 'listening' ? shownCues() : []), status(), voices() || '');
       if (ph.kind === 'idle' && MicCheck.headphones === false) dock.append(el('p', { class: 'caption st-muted st-nocue' }, 'Cues are shown, not played.'));
       if (ph.kind === 'listening') {
         const out = dock.querySelector('.st-rec');
@@ -448,6 +474,7 @@ const Studio = (() => {
             el('label', { class: 'st-take-pick' },
               el('input', { type: 'radio', name: `st-take-${lid}`, checked: on, disabled: busy, onchange: () => core.choose(t) }),
               el('span', { class: 'st-take-t' }, el('span', { class: 'body-strong' }, `Take ${k + 1}`), el('span', { class: 'caption tabular st-muted' }, secs(t)),
+                t.layers ? el('span', { class: 'caption tabular st-muted' }, `${num.format(t.layers.length)} voices`) : null,
                 typeof OwnScripts !== 'undefined' && OwnScripts.wordsChanged(script, t) ? el('span', { class: 'caption st-muted' }, 'Words changed') : null),
               t.bleed ? icon('warn', 'st-flag') : null),
             el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': `Play take ${k + 1}`, disabled: s.isBusy(), onclick: () => hear(t) }, icon('play')),
@@ -467,8 +494,9 @@ const Studio = (() => {
         }
         if (c && c.bleed) box.append(el('p', { class: 'pl-warn', role: 'alert' }, icon('warn'), 'The microphone heard the device voice. Re-take this line with headphones.'));
       }
-      box.append(el('button', { type: 'button', class: 'btn btn-again st-again', dataset: { act: 'again-panel' }, disabled: !s.started || s.isBusy(),
-                                onclick: () => { sheet.close(); core.again(); } }, el('span', { class: 'dot' }), takes.length ? 'Record again' : 'Record'));
+      // Before the microphone check the gate offers it; a grayed Record beside it read as broken.
+      if (s.started) box.append(el('button', { type: 'button', class: 'btn btn-again st-again', dataset: { act: 'again-panel' }, disabled: s.isBusy(),
+                                              onclick: () => { sheet.close(); core.again(); } }, el('span', { class: 'dot' }), takes.length ? 'Record again' : 'Record'));
       return box;
     }
 
@@ -486,7 +514,8 @@ const Studio = (() => {
         })));
     }
 
-    const castBox = CastUI.list({ script, cast: api.cast, voice: api.voice });
+    const myName = (() => { try { return localStorage.getItem('ed.readName') || ''; } catch { return ''; } })();
+    const castBox = CastUI.list({ script, cast: api.cast, voice: api.voice, mine: { part: part.id, name: myName } });
     // A part another member holds shows who they are, not a voice (shared productions only).
     const link = store.share ? store.share(id) : null;
     if (link && typeof API !== 'undefined' && API.plays && API.account && API.account.signedIn()) {
@@ -521,13 +550,12 @@ const Studio = (() => {
 
     function paintPanel() {
       const unused = core.unused().length;
-      const missing = core.mine.length - core.kept();
       const locked = s.isBusy() || !!s.run;
       paintListen();
       castBox.paint();
       const keys = [['Space', s.mode === 'run' ? 'Start or pause' : 'Record or stop'], ['J K', 'My next, previous line'], ['R', 'Record again'], ['Return', 'Keep']];
       panel.replaceChildren(...[
-        el('div', { class: 'st-head' }, el('span', { class: 'st-part' }, C.partTitle(part)), el('span', { class: 'caption tabular st-muted' }, `${num.format(core.kept())} of ${num.format(core.mine.length)}`)),
+        el('div', { class: 'st-head' }, el('span', { class: 'st-part' }, C.partTitle(part)), el('span', { class: 'caption tabular st-muted' }, `${num.format(core.kept())} of ${num.format(core.mine.length)} recorded`)),
         s.phase.kind === 'runReview' ? runList() : takeList(),
         seat ? null : el('section', { class: 'st-sec', 'aria-label': 'Cast' }, el('h3', { class: 'st-h' }, 'Cast'), castBox),
         el('section', { class: 'st-sec st-acts' }, listenBtn,
@@ -535,8 +563,7 @@ const Studio = (() => {
             // eslint-disable-next-line no-alert
             if (!confirm(`Delete ${unused === 1 ? '1 unused take' : `${num.format(unused)} unused takes`} of ${C.partTitle(part)}?`)) return;
             await core.deleteUnused();
-          } }, 'Delete unused takes') : null,
-          missing && C.isSpeaking(part) ? el('p', { class: 'caption st-muted' }, missing === 1 ? '1 line to go' : `${num.format(missing)} lines to go`) : null),
+          } }, 'Delete unused takes') : null),
         LiveAudio.supported() ? el('section', { class: 'st-sec st-mic' },
           el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'microphone' }, disabled: locked,
                          onclick: () => { if (sheet.open) sheet.close(); if (typeof Player !== 'undefined' && Player.pause) Player.pause(); quiet(); s.checkAgain(); } }, 'Microphone'),

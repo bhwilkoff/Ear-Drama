@@ -140,6 +140,13 @@ private var fixtureManifest: Data {
         p = SoundBoard.addSound(p, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"), kind: "ambience").production
         let b = p.sound!.slots[1].sounds[0]
         #expect(b.at == "bed" && b.until == "L0004" && b.fadeInMs == 1500 && b.fadeOutMs == 2000 && b.loop, "a loop before the words: a Bed")
+        let piano = SoundSource.pack(pack: "x", cue: "piano")
+        let once = SoundBoard.addSound(p, s, slotID: e.id, src: piano, kind: "music", loop: false).production.sound!.slots[1].sounds[1]
+        #expect(once.at == "before" && !once.loop && once.fadeInMs == 0 && once.fadeOutMs == 0 && once.until == nil, "music made to play once is placed to play once")
+        let tune = SoundBoard.addSound(p, s, slotID: e.id, src: piano, kind: "music", loop: true).production.sound!.slots[1].sounds[1]
+        #expect(tune.at == "bed" && tune.loop, "music marked as a loop is still a Bed")
+        let after = SoundBoard.addSound(p, s, slotID: p.sound!.slots[0].id, src: piano, kind: "music").production.sound!.slots[0].sounds[1]
+        #expect(after.at == "after" && !after.loop && after.fadeInMs == 0, "after the words: After, once, no fade")
         let mid = script("m", [say("m", "U", .say("one two three"), .sound("bang"), .say("four"))])
         let d = SoundBoard.defaultPlacement(mid, line: "m", piece: 1, added: false)
         #expect(d.at == "under" && d.share == 0.75, "inside the words: Under at the share said before it")
@@ -238,6 +245,32 @@ private var fixtureManifest: Data {
     }
 }
 
+// MARK: - Establish
+
+@Suite struct SoundEstablishTests {
+    // MEASURES (function): the board's Establish choice is held to Off, 2, 3 and 4 s, only on a bed, and leaving Bed drops it
+    // IF RED (3): put the rule back; a record could carry a wait nobody can see or turn off
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `x.establishMs = ms > 0 ? ms : nil` -> `x.establishMs = ms`
+    @Test func establishIsABedsChoiceAndOffIsNoField() throws {
+        let s = radioScript()
+        let e = SoundBoard.ensure(Production(script: s), SoundBoard.slots(s, Production(script: s))[1])
+        let bed = SoundBoard.addSound(e.production, s, slotID: e.id, src: .own("r", name: "Rain"), kind: "ambience")
+        func one(_ p: Production) -> SoundCue { SoundBoard.slots(s, p)[1].sounds[0] }
+        func patched(_ p: Production, _ patch: SoundBoard.Patch) -> Production {
+            SoundBoard.updateSound(p, slotID: e.id, soundID: bed.id!, patch)
+        }
+        #expect(one(bed.production).establishMs == nil, "Off is the default")
+        let on = patched(bed.production, .init(establishMs: 2900))
+        #expect(one(on).establishMs == 3000, "held to the offered lengths")
+        #expect(one(patched(on, .init(establishMs: 0))).establishMs == nil, "Off removes it")
+        #expect(one(patched(on, .init(at: "under"))).establishMs == nil, "gone when it is no longer a bed")
+        let back = try JSONDecoder().decode(SoundCue.self, from: JSONEncoder().encode(one(on)))
+        #expect(back.establishMs == 3000)
+        #expect(!String(decoding: try JSONEncoder().encode(one(bed.production)), as: UTF8.self).contains("establishMs"),
+                "a record that never used it reads as it always did")
+    }
+}
+
 // MARK: - Own sounds: this device only
 
 @Suite struct OwnSoundTests {
@@ -289,9 +322,129 @@ private var fixtureManifest: Data {
     }
 }
 
+// MARK: - Make it yourself (bible B7)
+
+@Suite struct CraftWordsTests {
+    private func words() throws -> CraftWords {
+        var dir = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: dir.appendingPathComponent("catalog/plays").path) { dir = dir.deletingLastPathComponent() }
+        return try JSONDecoder().decode(CraftWords.self, from: Data(contentsOf: dir.appendingPathComponent("catalog/plays/craft-words.json")))
+    }
+
+    // NOT YET SEEN RED, or run at all: this machine could not build Apple; the line below is the break to make.
+    // MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+    // IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `typed.isEmpty ? self.words(categoryTitle ?? "") : typed` -> `typed + self.words(categoryTitle ?? "")`
+    @Test func aSearchOrACategoryAsksForOnePassage() throws {
+        let w = try words()
+        func id(_ q: String, _ c: String? = nil) -> String? { SoundBoard.passage(w, query: q, categoryTitle: c)?.id }
+        #expect(id("horse") == "hooves")
+        #expect(id("Horses") == "hooves")
+        #expect(id("zebra") == nil)
+        #expect(id("zebra", "Footsteps") == nil, "typed words decide, not the chip behind them")
+        #expect(id("", "Footsteps") == "footsteps")
+        #expect(id("", "Fire and shots") == "fire")
+        #expect(id("snow steps") == "snow")
+        #expect(id("") == nil)
+        #expect(id("", "Doors") == nil)
+        let hooves = try #require(w.passages.first { $0.id == "hooves" })
+        #expect(SoundBoard.citation(hooves, w) == "John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316\u{2013}317")
+    }
+
+    // MEASURES (feature): with names hidden, no row's text or accessible name holds a title; showing one leaves the rest
+    // IF RED (2): hold the merge; the listening game would give its own answers away
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `hidden ? RowFace` -> `!hidden ? RowFace`
+    @Test func aHiddenRowSaysOnlyItsNumberAndLength() {
+        let order = SoundBoard.hiddenOrder([], categories: [], own: ["a", "b"])
+        #expect(order == ["o:a": 1, "o:b": 2])
+        let hidden = SoundBoard.rowFace("Thunder, close", detail: "0:01 · OpenGameArt · CC0", ms: 1000, number: 2, hidden: true)
+        #expect(hidden.name == "Sound 2" && hidden.detail == "0:01" && hidden.play == "Play Sound 2")
+        let shown = SoundBoard.rowFace("Thunder, close", detail: "d", ms: 1000, number: 2, hidden: false)
+        #expect(shown.name == "Thunder, close" && shown.detail == "d")
+    }
+
+    // MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+    // IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `return m }` -> `_ = m }`
+    @Test func aCueARecipeAnswersSeedsTheSearch() throws {
+        let w = try words()
+        let json = """
+        {"format":1,"pack":"f","categories":[{"id":"weather","title":"Weather","bytes":1}],"cues":[{"id":"t","title":"Thunder","category":"weather","tags":["thunder"],"ms":1000,"loop":false,"file":"t.ogg","sha256":"\(String(repeating: "a", count: 64))","source":{"name":"Fixture","page":"https://example.org/t"},"license":{"id":"CC0-1.0","evidence":"https://example.org/l","checked":"2026-01-01"}}]}
+        """
+        let cues = try SoundBoard.readManifest(Data(json.utf8)).cues
+        #expect(!cues.isEmpty)
+        #expect(SoundBoard.seedQuery("Horses galloping", cues: cues, craft: w) == "horse")
+        #expect(SoundBoard.seedQuery("Horses in the thunder", cues: cues, craft: w) == "thunder")
+        #expect(SoundBoard.seedQuery("All bow low", cues: cues, craft: w) == "")
+        #expect(SoundBoard.seedQuery("Horses galloping", cues: [], craft: w) == "")
+    }
+}
+
 // MARK: - The live listen
 
+/// Writes down what a listen did, in order.
+private final class ListenLog {
+    var events: [String] = []
+}
+
+private final class LogCue: LiveCueHandle {
+    let soundID: String
+    let isBed = true
+    init(_ id: String) { soundID = id }
+    func duck(_ on: Bool) {}
+    func stop() {}
+    func done() async {}
+}
+
+private final class LogCuePlayer: ListenCuePlayer {
+    let log: ListenLog
+    init(_ log: ListenLog) { self.log = log }
+    func start(_ cue: SoundBoard.LiveCue, url: URL?) -> LiveCueHandle? {
+        log.events.append("start")
+        return LogCue(cue.sound.id)
+    }
+    func stopAll() {}
+}
+
+private final class LogTakes: ListenTakePlayer {
+    let log: ListenLog
+    init(_ log: ListenLog) { self.log = log }
+    func play(_ url: URL, gain: Float) async { log.events.append("take") }
+    func stop() {}
+}
+
+private final class SilentSpeaker: ListenSpeaker {
+    func speak(_ text: String, part: PartID, personalVoice: Bool) async {}
+    func stop() {}
+}
+
 @Suite struct SoundListenTests {
+    // MEASURES (function): in the live listen an establishing bed is heard alone for its seconds before the line
+    // IF RED (2): hold the merge; the listen would not sound like the ear drama the person exports
+    // SEEN RED: apple/Core/Plays/LiveListen.swift: `await wait(min(left, 100))` -> `_ = min(left, 100)`
+    @Test @MainActor func theListenWaitsAfterAnEstablishingBedStarts() async {
+        let s = radioScript()
+        var p = Production(script: s)
+        for l in s.lines where l.kind == .speech { p.add(take("t-\(l.id)", l.id, seconds: 0.5)) }
+        let e = SoundBoard.ensure(p, SoundBoard.slots(s, p)[1])
+        let bed = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"), kind: "ambience")
+        p = SoundBoard.updateSound(bed.production, slotID: e.id, soundID: bed.id!, .init(establishMs: 3000))
+        let plan = Relay.listenPlan(p, s)
+        let log = ListenLog()
+        let listen = LiveListenThrough(speaker: SilentSpeaker(), player: LogTakes(log))
+        var waited = 0.0
+        listen.wait = { ms in
+            if waited == 0 { log.events.append("wait") }
+            waited += ms
+        }
+        let cues = ListenCues(entries: SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false }), url: { _ in nil },
+                              player: LogCuePlayer(log))
+        await listen.run(plan, takeURL: { _ in URL(filePath: "/") }, cues: cues)
+        let i = log.events.firstIndex(of: "start") ?? 0
+        #expect(Array(log.events[i..<(i + 3)]) == ["start", "wait", "take"], "the rain, alone, then the line: \(log.events)")
+        #expect(waited == 3000)
+    }
+
     @Test func cuesPlayAtTheirLinesAndABedStopsAtItsUntil() {
         let s = radioScript()
         var p = Production(script: s)
@@ -303,7 +456,7 @@ private var fixtureManifest: Data {
         p = SoundBoard.updateSound(bed.production, slotID: e4.id, soundID: bed.id!, .init(until: "L0005"))
         let plan = Relay.listenPlan(p, s)
         #expect(plan.map(\.lineID) == ["L0001", "L0002", "L0003", "L0004", "L0005", "L0007"], "the silent direction is not in the plan")
-        let cues = SoundBoard.listenCues(s, p, plan: plan)
+        let cues = SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false })
         #expect(cues[2].after.map(\.sound.src) == [.pack(pack: "x", cue: "thunder")], "the After thunder follows line 3")
         #expect(cues[3].under.map(\.sound.src) == [.pack(pack: "x", cue: "rain")], "the bed starts with line 4")
         #expect(cues[4].stop == [bed.id!], "and stops after line 5, its Until")
@@ -315,7 +468,31 @@ private var fixtureManifest: Data {
         // A slot on a line the plan skips plays with the next entry.
         let gap = SoundBoard.addSlot(p, line: "L0006")
         let q = SoundBoard.addSound(gap.production, s, slotID: gap.id, src: .pack(pack: "x", cue: "hooves")).production
-        #expect(SoundBoard.listenCues(s, q, plan: plan)[5].before.map(\.sound.src) == [.pack(pack: "x", cue: "hooves")])
+        #expect(SoundBoard.listenCues(s, q, plan: plan, isMusic: { _ in false })[5].before.map(\.sound.src) == [.pack(pack: "x", cue: "hooves")])
+    }
+
+    /// The live listen ducks as the export does: music placed Under sits in the music lane, not the effects lane.
+    // MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
+    // IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `let music = x.at == "bed" || isMusic` -> `let music = x.at == "bed"`
+    @Test func theLiveListenDucksByTheCuesKind() {
+        let s = radioScript()
+        var p = Production(script: s)
+        for l in s.lines where l.kind == .speech { p.add(take("t-\(l.id)", l.id, seconds: 0.5)) }
+        let e = SoundBoard.ensure(p, SoundBoard.slots(s, p)[0])
+        let added = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "theme"), kind: "music")
+        p = SoundBoard.updateSound(added.production, slotID: e.id, soundID: added.id!, .init(at: "under"))
+        let plan = Relay.listenPlan(p, s)
+        let live = { (q: Production, music: Bool) in
+            SoundBoard.listenCues(s, q, plan: plan, isMusic: { _ in music }).flatMap { $0.before + $0.under + $0.after }.map(\.sound.duckDb)
+        }
+        #expect(live(p, true) == [SoundMix.musicDuckDb], "music placed Under")
+        #expect(live(p, false) == [SoundMix.effectsDuckDb], "an effect placed Under")
+        var lanes = p
+        lanes.sound?.lanes.music = SoundLane(duckDb: -18)
+        #expect(live(lanes, true) == [-18], "the production's lane setting")
+        let off = SoundBoard.updateSound(lanes, slotID: e.id, soundID: added.id!, .init(duckDb: .some(0)))
+        #expect(live(off, true) == [0], "the cue's own choice wins, Off included")
     }
 
     /// Found on the 2026-11-27 listening pass: an Under sound set to loop never stopped in a live listen (the export
@@ -328,8 +505,34 @@ private var fixtureManifest: Data {
         let rain = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"))
         p = SoundBoard.updateSound(rain.production, slotID: e.id, soundID: rain.id!, .init(at: "under", loop: true))
         let plan = Relay.listenPlan(p, s)
-        let cues = SoundBoard.listenCues(s, p, plan: plan)
+        let cues = SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false })
         #expect(cues[3].under.map(\.sound.id) == [rain.id!], "it starts with line 4")
         #expect(cues[3].stop == [rain.id!], "and stops after line 4, as the export ends it")
+        let gap = SoundBoard.addSlot(p, line: "L0006")
+        let horse = SoundBoard.addSound(gap.production, s, slotID: gap.id, src: .pack(pack: "x", cue: "hooves"))
+        let q = SoundBoard.updateSound(horse.production, slotID: gap.id, soundID: horse.id!, .init(at: "under", loop: true))
+        #expect(SoundBoard.listenCues(s, q, plan: plan, isMusic: { _ in false })[5].before.map(\.sound.loop) == [false],
+                "before the next line it plays once, so the listen is not left waiting on a loop")
+    }
+
+    // MEASURES (function): weather or a crowd placed After a line is mixed with the effects, as on the web and Android
+    // IF RED (2): hold the merge; the exported ear drama would level it as music and duck it twice as far as elsewhere
+    // SEEN RED: apple/Core/Plays/SoundStore.swift: `packKind == "music" ? "music" : "effect"` -> `packKind == "effect" ? "effect" : "music"`
+    @Test func ambienceThatIsNotABedIsExportedInTheEffectsLane() throws {
+        let s = radioScript()
+        var p = Production(script: s)
+        for l in s.lines where l.kind == .speech { p.add(take("t-\(l.id)", l.id, seconds: 0.5)) }
+        let e = SoundBoard.ensure(p, SoundBoard.slots(s, p)[0])
+        let added = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"), kind: "ambience")
+        p = SoundBoard.updateSound(added.production, slotID: e.id, soundID: added.id!, .init(at: "after"))
+        let lanes = try ["ambience", "music"].map { kind in
+            let cue = SoundBoard.PackCue(id: "rain", title: "Rain", category: "weather", tags: [], kind: kind, ms: 500, loop: false,
+                                         file: "rain.m4a", bytes: 1, sha256: "", lufs: -20, peak: 0.5,
+                                         source: .init(name: "s", page: "p", file: nil, maker: nil),
+                                         license: .init(id: "CC0-1.0", url: nil, evidence: "e", checked: "2026-12-25"))
+            let sources = SoundSources(own: { _ in nil }, pack: { _ in (cue, URL(filePath: "/rain.m4a")) })
+            return try MixTimeline.build(script: s, production: p, resolveSound: sources.resolver).sounds.map(\.lane)
+        }
+        #expect(lanes == [["effects"], ["music"]])
     }
 }

@@ -383,7 +383,7 @@ const PlayStore = (() => {
         const p = store.production(id);
         if (!p) return 0;
         const { production, gone } = C.discardUnused(p, lineIDs);
-        for (const t of gone) await backend.remove(takePath(id, t.file)).catch(() => {});
+        for (const f of gone.flatMap(C.takeFiles)) await backend.remove(takePath(id, f)).catch(() => {});
         await store.save(production);
         return gone.length;
       },
@@ -394,7 +394,7 @@ const PlayStore = (() => {
         if (!p) return false;
         const { production, gone } = C.deleteTake(p, takeID);
         if (!gone.length) return false;
-        for (const t of gone) await backend.remove(takePath(id, t.file)).catch(() => {});
+        for (const f of gone.flatMap(C.takeFiles)) await backend.remove(takePath(id, f)).catch(() => {});
         await store.save(production);
         return true;
       },
@@ -404,7 +404,7 @@ const PlayStore = (() => {
         const p = store.production(id);
         if (!p) return;
         const { production, gone } = C.discardRun(p, run);
-        for (const t of gone) await backend.remove(takePath(id, t.file)).catch(() => {});
+        for (const f of gone.flatMap(C.takeFiles)) await backend.remove(takePath(id, f)).catch(() => {});
         await store.save(production);
       },
 
@@ -413,6 +413,11 @@ const PlayStore = (() => {
         const file = `${lineID}-${short()}.wav`;
         await backend.add(takePath(p.id, file), bufferOf(C.encodeWav(capture.samples, capture.sampleRate, 24)));
         return file;
+      },
+
+      /** Removes take files nothing names any more (a summed take replaced, a voice taken off). */
+      async removeTakeFiles(id, files) {
+        for (const f of files) await backend.remove(takePath(id, f)).catch(() => {});
       },
 
       async writeRoomTone(capture, p) {
@@ -471,7 +476,8 @@ const PlayStore = (() => {
         const onProgress = opts.onProgress || null;
         const rendered = await store.renderMix(id, makeContext, { ...opts, onProgress: onProgress && ((d, t) => onProgress(d, 2 * t)) });
         const wav = C.decodeWav(await rendered.arrayBuffer());
-        const file = await PlaysEncode.encode(wav.samples, wav.sampleRate, p.title, { onProgress: onProgress && ((d, t) => onProgress(t + d, 2 * t)) });
+        const credits = C.creditsOf(p, script, { classOnly: !!opts.classOnly || C.classPlay(p, store.share(id)) });
+        const file = await PlaysEncode.encode(wav.samples, wav.sampleRate, p.title, { tags: credits, onProgress: onProgress && ((d, t) => onProgress(t + d, 2 * t)) });
         return { ...file, wav: { blob: rendered, name: C.mixFileName(p.title, 'wav'), mime: 'audio/wav', kind: 'wav' } };
       },
 

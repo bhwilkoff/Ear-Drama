@@ -55,7 +55,7 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   tvOS crops itself, so a wide face there is not yet anchored; **R11b** one grammar, as iOS-DESIGN R11b (owner, 2026-10-29: *"the design is still not uniform for all different levels of content (some with images, some without, some with more information, some with less). We need to a design approach that evens out all of the inconsistencies and make the app look like one complete thought."*; `catalog-experience-design` rule 11; D3-1): the same
   `apple/Shared/Grammar.swift` components at the ten-foot sizes (a 300 pt
   tile window, 29 pt floor for the facts), and focus scales the whole
-  tile (`.buttonStyle(.card)`'s lift), never the window alone; **R11f** Now Playing's people and Voices (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*; the shared text, WEB-DESIGN §6.4f). Now Playing draws **On the air** (the credited performers as round faces, portrait else monogram, each opening the person) and **That night on the radio** (`CatalogDatabase.sameDay`, contract §3.3b: at most 12 other surviving broadcasts of the same air date, by network with unknown last, then series, then id; each a grammar row of show and network, Play, and a tap to the episode), each hidden when it has nothing. **Voices** is Browse's second scope (Shows, Voices, Ear dramas) and Home's "Most heard voices" rail with All: `CatalogDatabase.voices` behind a column-exists guard, round faces over the name and the episodes, each opening the person's page; a catalog without the table draws neither. Now Playing scrolls: the controls fill the first screen, the faces (`.card`) and rows follow, reached by moving focus down; Voices faces are 160 pt on `.card`. **R11c** Home and Browse as iOS-DESIGN R11c (owner, 2026-10-29: *"Having more shows is better, so 5."* and *"I like the bulky blocks and colors of The Sleeve and I like the data visualization options of the Almanac."*; D3-2): shows are series of five or more episodes; the day board's strip is not focusable and shows the peak year, and its genre legend never truncates at ten-foot size (D3-fix2: columns 270 pt wide, marks 20 pt, a name may wrap to two lines; a name is never cut to "Science..."); that night's tiles and Most downloaded are shelves of `.card` tiles; Browse keeps its Genre and Sort pickers (no new menus) and adds the count line, the field (a cell sets genre and decade, Clear resets) and the tile grid, where only the focused tile is bright; **R11d** series and episode pages in direction D, as iOS-DESIGN R11d (WEB-DESIGN §6.4d): the head board, one button row, On the air as round faces (each a focus stop), Cast and credits a focusable row that opens the list; Follow stays the series page's first focus stop and Play takes default focus on the episode page (the documented inversion), only the focused control is bright; **R12** brand is chrome only; **R13** shelves by rule.
+  tile (`.buttonStyle(.card)`'s lift), never the window alone; **R11f** Now Playing's people and Voices (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*; the shared text, WEB-DESIGN §6.4f). Now Playing draws **On the air** (the credited performers as round faces, portrait else monogram, each opening the person) and **That night on the radio**, the night in order (WEB-DESIGN §6.4f2 is the shared rule; `CatalogDatabase.sameDay`): one lazy shelf of wide cards in its own focus section, the hour first on the card's top line with the network; this episode's card carries a bar in ink down its leading edge (never a checkmark, which says Played on a card) and the accessibility value "This episode"; **All of that night** is the shelf's last card, and pressing it puts focus on the first card it added. It stands in Now Playing and on the episode page after Cast and credits. **Voices** is Browse's second scope (Shows, Voices, Ear dramas) and Home's "Most heard voices" rail with All: `CatalogDatabase.voices` behind a column-exists guard, round faces over the name and the episodes, each opening the person's page; a catalog without the table draws neither. Now Playing scrolls: the controls fill the first screen, the faces (`.card`) and rows follow, reached by moving focus down; Voices faces are 160 pt on `.card`. **R11c** Home and Browse as iOS-DESIGN R11c (owner, 2026-10-29: *"Having more shows is better, so 5."* and *"I like the bulky blocks and colors of The Sleeve and I like the data visualization options of the Almanac."*; D3-2): shows are series of five or more episodes; the day board's strip is not focusable and shows the peak year, and its genre legend never truncates at ten-foot size (D3-fix2: columns 270 pt wide, marks 20 pt, a name may wrap to two lines; a name is never cut to "Science..."); that night's tiles and Most downloaded are shelves of `.card` tiles; Browse keeps its Genre and Sort pickers (no new menus) and adds the count line, the field (a cell sets genre and decade, Clear resets) and the tile grid, where only the focused tile is bright; **R11d** series and episode pages in direction D, as iOS-DESIGN R11d (WEB-DESIGN §6.4d): the head board, one button row, On the air as round faces (each a focus stop), Cast and credits a focusable row that opens the list; Follow stays the series page's first focus stop and Play takes default focus on the episode page (the documented inversion), only the focused control is bright; **R12** brand is chrome only; **R13** shelves by rule.
 - **R11e Browse's A to Z jump** (owner, 2026-10-30: *"We are building for each specific platform. It has to look good and use native design and apis on the given platform."*; *"Yes, add a letter jump"*): sorted A to Z, a row of letters focus can reach (`LetterRow`, its own focus section) heads the results, which are one lazy section per letter; Select scrolls to the letter. The run strip draws the histogram, 96 pt on the head board; the series page's genre is a focusable link to Browse. No recording on a TV.
 - **R14** lean-back is bounded: the sleep timer ends a session, and what
   plays next is Decision 067's: a part of a story arc (contract §3.3) is followed by the arc's next part, automatically; at the arc's last part playback stops and the series' next story is offered as a "Next story" action, never started. Anything the person queued plays after an arc's last part, as after any episode. Outside an arc: one episode, then the queue, then stop. A live slot follows its clock, never an arc. The action row carries
@@ -97,6 +97,8 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   Line, and no Record This (Today's Scene is on Home, to hear); Search's results and Surprise show no plays, and Search shows them only as its Plays scope (§4.2; *replaced* 2026-11-26: "Browse, Search, and Surprise show no plays"). Library keeps
   the shared Ear dramas this person is in, to listen to (§4.12): that is
   all "making" means on a TV. **Home opens on what is on the air**: its
+  Decision 105 (owner 2026-12-26): the hero carries no Resume button; under it stands a **Resume** shelf of two wide cards and a **History** card, then the dial (the show under the focused station only) and Start a Show (lengths among its chips). Focus lands on the first Resume card, else Listen Live. Select plays; held Select offers Open Episode and Remove from History. With nothing on the air the hero is this day's first show with Play. When the Resume shelf stands, the hero's window is 360 pt, not 460, so the hero and the shelf are whole on the first screen.
+  *Replaced* (2026-12-26): Continue under the hero and a By Length shelf.
   hero is On the air (tonight's slot on now, else the first genre station
   with a playable slot), with **Listen Live** as the default focus, then
   **All Stations** (pushes Stations, §4.8, the TV's most natural place
@@ -240,8 +242,8 @@ The only shapes; a new one needs a new rule.
   `.plain` (§6.1), so focus draws its own mark. The Genre and Sort pickers and the standalone decade button are gone.
   - *Replaced* (2026-11-28, Decision 092): Browse as its own sidebar entry beside Search.
 - **§4.2 (Browse, the field empty)** (was Series) is Shows, Voices, Ear dramas and Plays (§4.2a) at natural width, then one line: the
-  count, then Filters (above; Sort inside it: Popular by default, A to Z, Most episodes, Oldest first;
-  Popular as `docs/iOS-DESIGN.md` §4.2), By decade and the singles switch; then the tiles. The tab
+  count, then Filters (above; Sort inside it: Most downloaded by default, A to Z, Most episodes, Oldest first;
+  Most downloaded as `docs/iOS-DESIGN.md` §4.2), By decade and the singles switch; then the tiles. The tab
   bar names the section, so the screen draws no title, as every tvOS tab. In A to Z a letter starts
   the list at that letter and the row marks which: scroll on the TV follows focus, so a `scrollTo`
   is undone at once, and a letter's tiles may not be drawn to take focus.
@@ -261,9 +263,17 @@ The only shapes; a new one needs a new rule.
   source as words ("From Wikipedia", required by CC BY-SA 4.0), never a link (no browser). No text,
   no card. Then a shelf of date cards per broadcast season, oldest first, "Undated"
   last, so down moves season to season and across moves through one.
+- **§4.3h A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). Every
+  Broadcast history row stays a focus stop. A row with broadcasts is a `Button` in the system's
+  full-width row style, lit when focused, the count in caption under the words; a row with none keeps
+  the quiet focusable paragraph, so the page still scrolls row to row. Select narrows: the season
+  shelves give way to one shelf of date cards titled with the row's words, its count, and **All
+  episodes** above it in its own focus section, and focus lands on the first card. **All episodes**
+  restores the shelves and puts focus back on the row. Menu is not intercepted: it still leaves the
+  page, and the narrowing is kept while the page is in the stack.
 - **§4.4 Episode detail** (`EpisodeScreen_tvOS`) is the series name as the kicker, the
   title at page-title size, the facts line (date, network, sponsor,
-  length), then an action row in one focus section: Play, Add to queue,
+  length; a full date carries its weekday), then an action row in one focus section: Play, Add to queue,
   "Automatic transcript" when the gate passed, and Share (§3.6). Under the hero, its own focus section, **the
   show**: a wide card with the show's picture, genre and network, name, years, episode count and
   star, opening the series page (owner, 2026-11-09: episodes felt "totally disconnected from any
@@ -277,11 +287,17 @@ The only shapes; a new one needs a new rule.
   bit rate and length (never "Recording 2", never the identifier), and plays that copy in Now
   Playing. Play on the episode already loaded opens Now Playing where
   it is, never from the start (§5.4).
+- **§4.4b A broadcast was a night** (bible B12; WEB-DESIGN §6.4d2). The facts line is date, hour, network,
+  sponsor or "Sustaining" (length stays on Play), and the hour always says **ET**. Audition and
+  Rehearsal join each copy's labels in Versions; with one copy the word stands above the rights line.
+  tvOS has no disclosure, so Broadcast history stands open after About, its own focus section, each
+  row a focus stop drawn as the About reader's paragraph is (bright on a plate when focused); absent when empty. Now Playing's facts are date, hour, network, sponsor or
+  Sustaining.
 - **§4.5 Search's results** (the words typed, §4.2; prompt "Titles, people, spoken words") are the shows first, then a Single recordings shelf (series of fewer than five episodes; no More row, the shelf scrolls; H3), then People (§4.11), every person found, then "Aired {date}" when
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words
   are said, verbatim (iOS-DESIGN §4.5).
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). There is no Making side, no Voices, no Export, no History or Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). After the shelves stands one **History** line with its count, pushing `HistoryScreen_tvOS`: **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104), two 860 x 236 wide cards to a row, the time left or **Played** at the card's foot. Select plays; a held Select offers Open Episode and Remove from History, and focus goes to the neighbor; **Clear History** stands last and asks, with Cancel focused. *Replaced*: a TV had no History. There is no Making side, no Voices, no Export, and no Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
 - **§4.9 The account** is the foot of Library, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
@@ -294,7 +310,7 @@ The only shapes; a new one needs a new rule.
   exist on tvOS, and the TV's Google path is a phone hand-off (a code on
   screen, approved on the phone) that waits on its own rule.
 - **§4.9a The site pages** are three plain rows under Library's Account
-  row: "Acknowledgments", "Privacy", "Take-down requests", each with its
+  row: "Credits", "Privacy", "Take-down requests", each with its
   address (`eardrama.org/credits`) as the value. A TV has no browser, so
   the address is the whole control; the rows are not links.
 - **§4.7 The transcript reader** (`TranscriptScreen_tvOS`) is full
@@ -302,6 +318,12 @@ The only shapes; a new one needs a new rule.
   the text in paragraphs of four sentences, each a focus stop, so the
   remote scrolls the text a few sentences at a time and only the
   focused paragraph is bright. Menu closes it.
+- **§4.7a The words follow the voice** (B19). WEB-DESIGN §4.5a. In the reader the paragraphs are of four lines; the one
+  holding the line said is marked with an ink bar (focus keeps its fill: two states, two marks) and scrolled into view.
+  A move of the focus stops the following; **Back to the line**, the one button above the text, returns. Select on a
+  paragraph plays from its first line. **Captions** (`captions.bubble`) is a toggle in Now Playing's options row, off by
+  default and remembered: the line said and the next, under the picture, at body size, never focusable. Two lines at
+  most, so the controls stay inside the safe area. No times: the plain reader, and no Captions.
 
 - **D3-8** (D3-8, 2026-10-30) Stations, Surprise, Search's people and a person's page follow WEB-DESIGN §6.4f in this platform's idiom: each station is a `ShowTile` on its genre's board under the card style (a focus stop; "Listening live" is a fact line), slots are `GrammarRow`s with "Now" in ink, Surprise's episode and evening are head boards with Play as the default focus, and its play is a `ShowTile` with the cast fingerprint that takes no focus (the TV records nothing). A person is a head board, a shelf of `ShowTile`s, then rows.
 - **§4.8a Stations at ten feet** (2026-11-04; replaces what disagrees in §4.8): stations are wide cards of one height. "Tonight in 19xx" is said once, by the first card; the evening under them is headed by its date, with the network, station and Year menu on that line. The evening is one shelf of wide cards in time order, each slot's time first ("7:00 PM"), the paper's own time in words at its foot ("Aired 9:00 PM ET"). A run of dead slots is one narrow quiet card that opens in place; surviving broadcasts lead the eye. The Year menu names a date where two evenings share a year.
@@ -421,7 +443,7 @@ The only shapes; a new one needs a new rule.
   room's link on a 168 pt white plate, and beside it the address `eardrama.org/read` over the
   code split 3 + 3 at the page-title size; no button, since nobody touches a screen. *Replaced*:
   the code alone in tabular body. The pairing screen wears no card: its code is typed on the
-  leader's device, not at that address. A TV has no Join field and does not join as a reader;
+  leader's device, not at that address. A TV has no Join With a Code button and does not join as a reader;
   `read` with no code and a `#class=` fragment change nothing on a TV. Compiled in the cloud,
   not seen on an Apple TV. When the leader turns on **Read open parts**, the TV
   speaks an unheld line with the device cast, never during a take. The TV records
@@ -455,7 +477,7 @@ The only shapes; a new one needs a new rule.
   the shell shows the content and Now Playing is the player. While an
   episode is loaded, every tab's root screen is headed by one Now
   Playing button (`NowPlayingEntry_tvOS`: the word, the title, and the
-  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped below it, so a scrolled page's chips never slide under it. It
+  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped at its top edge only, so a scrolled page's chips never slide under it. On Home it stands inside the hero's top clearance and scrolls with it, so the board reaches the top of the screen and the kicker keeps its inset; focus on the hero or the Resume shelf keeps the page at its top, so the kicker and the shelf are whole. **Nothing else is clipped** (audit F4, 2026-12-26): shelves run to the screen's edges, a focused control's lift is whole, and Home's board is edge to edge as §3.0 says. With no row and no offline line, not even the top is clipped. It
   opens Now Playing on the episode as it is, never replaying it. Pushed
   screens do not carry it: Menu returns to the root, where it is. (A
   sidebar footer would hold it in one place, but
@@ -506,7 +528,7 @@ The only shapes; a new one needs a new rule.
 - **§6.3 Each shelf and each action row is a `.focusSection()`**, so
   moving down lands in the next row rather than the nearest frame.
 - **§6.4 A held Select is a row's second verb** (`.contextMenu`): Remove
-  from History in Library. Android TV spells it a long press, Roku `*`.
+  from History in Library, and Open Episode in History (§4.6). Android TV spells it a long press, Roku `*`.
 
 ## §7 Type, color, and accessibility
 
@@ -617,7 +639,7 @@ The rights line, the transcript label, and volume leveling are as in
 - **§11.3 Now Playing fills the screen.** The phone uses a sheet, the
   Mac a transport bar, Android a bottom sheet.
 - **§11.4 Leaving a tab resets its stack.** The phone keeps each stack.
-- **§11.5 The transcript is a focus-scrolled reader in paragraphs**;
+- **§11.5 The transcript is a focus-scrolled reader in paragraphs** (followed by paragraph, §4.7a);
   elsewhere it is selectable text a sentence a line.
 - **§11.6 Seeking is by skip only** (§5.3); every other platform has a
   scrubber.
@@ -643,8 +665,7 @@ voices tile; pages opened with no catalog show Try Again.
   calls unreliable on tvOS; pressed on the set 2026-11-04 it held on every page.
 - **Search's browse has only a Genre menu and the decade field**, no network or script
   (`SearchScreen_tvOS` passes `network: nil`).
-- **Library has no Played section**, and Remove from History does not
-  ask first, so focus is left to the engine afterward (§6.4).
+- Remove from History on Library's Up next does not ask first, so focus is left to the engine afterward (§6.4).
 - Search shows a spinner until the typed words are answered (December 2026, F5), and the Plays scope narrows by the words (F4).
 - **Every shared-Core item in `docs/iOS-DESIGN.md` §12** holds here too:
   the queue rule, the resume and "played" windows, the untitled

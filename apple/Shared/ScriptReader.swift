@@ -64,7 +64,7 @@ final class ReaderModel {
             guard prefs != oldValue else { return }
             ReaderStore.save(prefs)
             if prefs.layout == .scroll { scroll.scrollTo(id: script.lines[position].id, anchor: .top) }
-            if prefs.layout != oldValue.layout || prefs.size != oldValue.size || prefs.spacing != oldValue.spacing { relayout() }
+            if prefs.layout != oldValue.layout || prefs.size != oldValue.size || prefs.spacing != oldValue.spacing || prefs.numbers != oldValue.numbers { relayout() }
         }
     }
     /// The line kept through every re-layout: the first showing on the page, or the one last gone to.
@@ -98,7 +98,15 @@ final class ReaderModel {
     var along: AlongModel?
     /// The read room this reader follows (PLAYS-DESIGN §12.5, §12.10): its cursor is the line lit and turned to (the
     /// read-along's seam), its claims or seat ranges are my lines, its bar and Record row are the reader's chrome.
-    var room: RoomReaderModel?
+    var room: RoomReaderModel? {
+        didSet { if (room == nil) != (oldValue == nil) { relayout() } }
+    }
+    /// A reading shows the numbers always, so the leader can say one (§2.7 rule 11a).
+    var showsNumbers: Bool { prefs.numbers || room != nil }
+    var firstNumber: Int { (script.whole.lines.firstIndex { $0.id == script.lines.first?.id } ?? 0) + 1 }
+    /// The names Print sets beside the parts, set by the view that has the store.
+    @ObservationIgnored var printCast: [PartID: String] = [:]
+    func printScript() { ScriptPrinter.print(script, part: part, cast: printCast) }
     /// The room's lines that are mine (any part or range), and the cursor's line index.
     private(set) var roomMine: Set<Int>?
     private(set) var roomCursor: Int?
@@ -110,6 +118,10 @@ final class ReaderModel {
     /// A launch door's sheet and page, each taken once (DEBUG doors only).
     var doorSheet: String?
     @ObservationIgnored private var doorPage: Int?
+    /// Whether the person is past the front (the title and the parts), which line 1 owns with its own words. Set where
+    /// they go, never by a re-layout: beside the front on a wide page, the first page is still the one they were on.
+    @ObservationIgnored private var pastFront = false
+    @ObservationIgnored private var landing = false
     /// How many lines the scroller shows, so a turn in Scroll moves about a screen.
     @ObservationIgnored private var visibleCount = 8
 
@@ -175,6 +187,10 @@ final class ReaderModel {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored let defaults: UserDefaults
+    /// The craft words this script uses (§2.7 rule 11): Contents lists them, and a selected one offers Meaning.
+    @ObservationIgnored let usedWords: [CraftWords.Word]
+    /// The word whose meaning is showing.
+    var meaning: CraftWords.Word?
     /// The play's own cast (`s:<script>`): the Voices sheet edits it and Hear the Cast reads through it (§2.8).
     @ObservationIgnored let voices: VoiceCastModel
 
@@ -186,12 +202,14 @@ final class ReaderModel {
         self.voices = VoiceCastModel(cast: production.map { .production($0, script: script) } ?? .script(script))
         let structure = ScriptStructure(script)
         self.structure = structure
+        usedWords = CraftWords.bundled?.wordsIn(kind: script.kind, lines: script.lines) ?? []
         var prefs = ReaderStore.prefs(defaults)
         if let json = door?.prefs { prefs = ReaderPrefs.decode(json) }
         self.prefs = prefs
         let saved = ReaderStore.position(for: script.id, defaults)
         let index = startLine.flatMap { structure.indexByID[$0] } ?? saved?.line.flatMap { structure.indexByID[$0] } ?? 0
         position = index
+        pastFront = startLine != nil || index > 0
         if door?.resetMarks == true { try? markStore.save(scriptID: script.id, title: nil, []) }
         let placed = MarksCore.place(script, markStore.load(script.id))
         marks = placed.placed
@@ -227,7 +245,7 @@ final class ReaderModel {
     // MARK: Layout
 
     func areaChanged(_ size: CGSize) {
-        guard size != area, size.width > 40, size.height > 40 else { return }
+        guard ReaderMath.resized(area, size), size.width > 40, size.height > 40 else { return }
         area = size
         relayout(delay: layout == nil ? 0 : 0.12)
     }
@@ -242,7 +260,7 @@ final class ReaderModel {
         build?.cancel()
         kick?.cancel()
         let per = ReaderMath.perSpread(area.width)
-        let style = ReaderStyle(base: base, scale: prefs.scale, leading: prefs.lineHeight)
+        let style = ReaderStyle(base: base, scale: prefs.scale, leading: prefs.lineHeight, firstNumber: showsNumbers ? firstNumber : nil)
         let width = min(((area.width - 2 * Self.margin - CGFloat(per - 1) * Self.gutter) / CGFloat(per)).rounded(.down), style.size * 36)
         let keep = studio?.part.roleName
         let foot = keep == nil ? 0 : ReaderLayout.footRoom
@@ -274,12 +292,14 @@ final class ReaderModel {
         peeked = []
         selection = nil
         selectionAnchor = nil
-        var target = ReaderMath.spreadStart(built.landingPage(keep: line, heard: heard, word: heard == nil ? nil : alongWord), per: per) / per
+        var target = ReaderMath.spreadStart(built.landingPage(keep: line, heard: heard, word: heard == nil ? nil : alongWord, pastFront: pastFront), per: per) / per
+        landing = doorPage == nil
         if let page = doorPage {
             doorPage = nil
             target = min(max(0, page), built.pageCount - 1) / per
         }
         withTransaction(Transaction(animation: nil)) { spread = target }
+        landing = false
     }
 
     var spreadCount: Int { layout.map { (max(1, $0.pageCount) + per - 1) / per } ?? 0 }
@@ -307,6 +327,7 @@ final class ReaderModel {
         guard let layout, let s = spread else { return }
         let first = s * per
         let on = first..<(first + per)
+        if !landing { pastFront = first >= layout.opens }
         if layout.starts.indices.contains(position), layout.starts[position] < on.upperBound, layout.ends[position] >= on.lowerBound { return }
         let line = ReaderMath.lineAtPage(starts: layout.starts, ends: layout.ends, page: first)
         if line >= 0 { position = line }
@@ -408,6 +429,7 @@ final class ReaderModel {
         position = index
         peeked = []
         move(toSpread: ReaderMath.spreadStart(layout.followPage(index), per: per) / per)
+        pastFront = true
         persist()
     }
 
@@ -422,8 +444,9 @@ final class ReaderModel {
         if prefs.layout == .scroll {
             scroll.scrollTo(id: script.lines[index].id, anchor: .top)
         } else if let layout {
-            move(toSpread: ReaderMath.spreadStart(layout.starts[index], per: per) / per)
+            move(toSpread: ReaderMath.spreadStart(layout.landingPage(keep: index, heard: nil, word: nil, pastFront: true), per: per) / per)
         }
+        pastFront = true
         persist()
     }
 
@@ -682,7 +705,7 @@ struct ScriptReaderView: View {
                 VStack(spacing: Spacing.s3) {
                     EmptyState("This play could not be opened", systemImage: "wifi.slash")
                     Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
-                }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -783,11 +806,15 @@ private struct ReaderScreen: View {
     /// The reader holds 860 pt: the studio stands beside the script (§2.9 rule 7), measured, never the idiom.
     @State private var wide = false
     @State private var width: CGFloat = 0
+    /// The open Duo partly folded: the two sides meet at the fold, so no pane width is asked for (§2.9 rule 7a).
+    @State private var foldActive = false
 
     var body: some View {
         #if os(macOS)
         Group {
-            if model.room != nil {
+            // No contents column beside the studio, as on iPhone and iPad: with the cast sheet and the inspector it left the
+            // page no width, AppKit never finished the layout, and the app quit as a part opened (macOS-DESIGN §4.7b).
+            if model.room != nil || studio != nil {
                 reader
             } else {
                 NavigationSplitView {
@@ -841,23 +868,29 @@ private struct ReaderScreen: View {
     /// at all in the arrangement (device pass 2026-12-20).
     @ViewBuilder private var arranged: some View {
         if let studio, wide {
-            #if compiler(>=6.4)
-            if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad {
-                ArrangementView { reader } secondary: { pane(studio) }
-                    .arrangementViewStyle(.split.axes(.horizontal))
-            } else {
+            Group {
+                #if compiler(>=6.4)
+                if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad,
+                   ReaderMath.requestedPane(foldActive: foldActive) == nil {
+                    // Only while folded: unsized, the arrangement gave the pane half of the flat Duo (433 of 867).
+                    ArrangementView { reader } secondary: { pane(studio) }
+                        .arrangementViewStyle(.split.axes(.horizontal))
+                } else {
+                    sideBySide(studio)
+                }
+                #else
                 sideBySide(studio)
+                #endif
             }
-            #else
-            sideBySide(studio)
-            #endif
+            .modifier(FoldWatch(active: $foldActive))
         } else if let studio, place == .side {
             HStack(spacing: 0) {
                 reader
-                Divider()
-                ScrollView { StudioDock(model: studio).modifier(AvoidsFold()) }
+                // From under the bar: the title is centered over the page and the dock, and a line up there runs through it.
+                Divider().ignoresSafeArea(.container, edges: .bottom)
+                ScrollView { StudioDock(model: studio, ground: .brandBackground).modifier(AvoidsFold()) }
                     .frame(width: ReaderMath.sideDockWidth)
-                    .background(Color.brandSurface)
+                    .background(Color.brandBackground)
             }
         } else {
             reader
@@ -867,13 +900,14 @@ private struct ReaderScreen: View {
     private func sideBySide(_ studio: StudioModel) -> some View {
         HStack(spacing: 0) {
             reader
-            Divider()
-            pane(studio).frame(width: 360)
+            Divider().ignoresSafeArea(.container, edges: .vertical)
+            pane(studio).frame(width: ReaderMath.paneWidth)
         }
     }
 
     private func pane(_ studio: StudioModel) -> some View {
-        NavigationStack { StudioPanel(model: studio, voices: model.voices, full: true) }
+        StudioPanel(model: studio, voices: model.voices, full: true).modifier(PaneColumn())
+            .modifier(PaneDiag(reader: width, fold: foldActive))
             .modifier(AvoidsFold())
     }
     #endif
@@ -898,6 +932,10 @@ private struct ReaderScreen: View {
             bottomBar
         }
         .background(Color.brandBackground)
+        .sheet(item: Bindable(model).meaning) { WordMeaningSheet(word: $0, dismiss: { model.meaning = nil }) }
+        #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+        .shotsHook("WordMeaningSheet") { model.meaning = CraftWords.bundled?.words?.first }
+        #endif
         .navigationTitle(model.script.title)
         .modifier(ReaderSubtitle(text: model.placeLine))
         #if os(iOS)
@@ -956,6 +994,7 @@ private struct ReaderScreen: View {
         }
         #endif
         .onAppear {
+            model.printCast = ScriptPrinter.cast(for: model.script.whole, plays: plays)
             if app.readerDoor?.studio == true, studio == nil, let part = model.part {
                 app.readerDoor?.studio = false
                 record(part)
@@ -1019,14 +1058,22 @@ private struct ReaderScreen: View {
             }
             if studio == nil, !compact {
                 Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+                ScriptPrintMenu(script: model.script, part: model.part)
             }
             if studio == nil, compact {
                 Menu {
                     Button { sheet = .search } label: { Label("Search", systemImage: "magnifyingglass") }
                     Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
                     Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+                    ScriptPrintMenu(script: model.script, part: model.part)
                 } label: { Label("More", systemImage: "ellipsis.circle") }
                     .accessibilityIdentifier("reader-more")
+            }
+            // Beside the pane there is no bar under the script, so the Duo moves this into its strip (rule 7a).
+            if place == .pane {
+                Toggle(isOn: $model.hide) { Label("Hide My Lines", systemImage: "eye.slash") }
+                    .toggleStyle(.button)
+                    .accessibilityIdentifier("reader-hide")
             }
             if ReaderModel.canDrawInk, model.prefs.layout == .pages {
                 Toggle(isOn: $model.inkMode) { Label("Ink", systemImage: "pencil.tip") }
@@ -1043,6 +1090,7 @@ private struct ReaderScreen: View {
                 .keyboardShortcut("f", modifiers: .command)
             Button { sheet = .text } label: { Label("Text", systemImage: "textformat.size") }
             Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
+            ScriptPrintMenu(script: model.script, part: model.part)
         }
         #endif
     }
@@ -1076,7 +1124,26 @@ private struct ReaderScreen: View {
 
     /// In the studio the bar keeps Hide My Lines and the page count; the dock is the transport, and the Studio button
     /// opens the sheet (on a phone the review hides both so its three buttons fit at 320 pt).
-    private func studioBar(_ studio: StudioModel) -> some View {
+    @ViewBuilder private func studioBar(_ studio: StudioModel) -> some View {
+        #if os(iOS)
+        if place == .pane { folio } else { studioStrip(studio) }
+        #else
+        studioStrip(studio)
+        #endif
+    }
+
+    /// The page count at the foot, on the page's own ground (PLAYS-DESIGN §2.9 rule 7a).
+    private var folio: some View {
+        Text(verbatim: model.pageLabel)
+            .lineLimit(1)
+            .font(TypeRamp.caption.monospacedDigit())
+            .foregroundStyle(Color.brandTextMuted)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.s1)
+            .accessibilityIdentifier("reader-page-label")
+    }
+
+    private func studioStrip(_ studio: StudioModel) -> some View {
         HStack(spacing: Spacing.s3) {
             Toggle(isOn: $model.hide) { Label("Hide My Lines", systemImage: "eye.slash") }
                 .toggleStyle(.button)
@@ -1084,8 +1151,15 @@ private struct ReaderScreen: View {
                 .accessibilityIdentifier("reader-hide")
             #if os(iOS)
             if !wide, !(studio.inReview) {
-                Button { studio.sheet = true } label: { Label("Studio", systemImage: "slider.horizontal.3") }
-                    .accessibilityIdentifier("studio-button")
+                Button { studio.sheet = true } label: {
+                    // Beside the dock the bar is half a phone wide: the icon alone before a broken word.
+                    ViewThatFits(in: .horizontal) {
+                        Label("Studio", systemImage: "slider.horizontal.3").lineLimit(1).fixedSize()
+                        Label("Studio", systemImage: "slider.horizontal.3").labelStyle(.iconOnly)
+                    }
+                }
+                .accessibilityLabel("Studio")
+                .accessibilityIdentifier("studio-button")
             }
             #endif
             Spacer(minLength: 0)
@@ -1101,7 +1175,16 @@ private struct ReaderScreen: View {
         .buttonStyle(.bordered)
         .padding(.horizontal, Spacing.s4)
         .padding(.vertical, Spacing.s2)
-        .background(Color.brandSurface)
+        .background(stripGround)
+    }
+
+    /// Beside the dock the strip stands on the page's ground (PLAYS-DESIGN §2.9 rule 7a).
+    private var stripGround: Color {
+        #if os(iOS)
+        place == .side ? .brandBackground : .brandSurface
+        #else
+        .brandSurface
+        #endif
     }
 
     /// Record (§2.9 rule 1): continue the part where it records, else take it, else a new production; the studio opens.
@@ -1200,7 +1283,9 @@ private struct ReaderScreen: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
+        // Each stop is a spread's own edge. `.paging` counts whole scroll widths, side insets and all, so on a phone held
+        // sideways each page after the first stood further off center.
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $model.spread)
         .onScrollPhaseChange { _, phase in if phase == .interacting { model.userMoved() } }
         .scrollIndicators(.hidden)
@@ -1344,6 +1429,16 @@ private struct ReaderSpread: View {
             .contentShape(Rectangle())
             .onTapGesture(coordinateSpace: .local) { model.tap(at: $0) }
             .modifier(MarkSelecting(model: model, spread: spread))
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsHook("MarkPopover") { 
+                guard model.spread == spread, let line = model.script.lines.first(where: { $0.kind == .speech }) else { return }
+                let marks = MarksCore.fromSelection(model.script, [MarkPiece(line: line.id, start: 0, end: 12)], .highlight,
+                                                    MarkExtra(hue: MarkHue.all.first))
+                guard let mark = marks.first else { return }
+                model.marks = marks
+                model.markTarget = MarkTarget(id: mark.id, spread: spread, rect: CGRect(x: 120, y: 160, width: 90, height: 22))
+             }
+            #endif
             .popover(item: Binding(get: { model.markTarget.flatMap { $0.spread == spread ? $0 : nil } }, set: { model.markTarget = $0 }),
                      attachmentAnchor: .rect(.rect(model.markTarget?.rect ?? .zero)), arrowEdge: .top) { target in
                 MarkPopover(model: model, target: target)
@@ -1493,8 +1588,23 @@ private struct ReaderLineView: View {
     private var gap: CGFloat { size * 0.7 }
 
     var body: some View {
+        if model.showsNumbers {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: String(model.firstNumber + index))
+                    .font(TypeRamp.caption.monospacedDigit())
+                    .foregroundStyle(Color.brandTextMuted)
+                    .frame(width: size * 2.6, alignment: .leading)
+                    .accessibilityLabel("Line \(model.firstNumber + index)")
+                content
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         let line = model.script.lines[index]
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(model.structure.setAside[index] ?? []) { head in
                 heading(head.title, head.level)
             }
@@ -1548,8 +1658,8 @@ private struct ReaderLineView: View {
                 if row.cue {
                     cue(row)
                 } else {
-                    Text(attributed(row, hidden: hidden, color: color, cueFrom: r == sp.rows.count - 1 ? cueFrom : nil,
-                                    word: model.alongLine == index ? model.alongWord : nil))
+                    marked(attributed(row, hidden: hidden, color: color, cueFrom: r == sp.rows.count - 1 ? cueFrom : nil,
+                                      word: model.alongLine == index ? model.alongWord : nil, cued: ScriptReading.micPieces(line)))
                         .lineSpacing(size * (model.prefs.lineHeight - 1.2))
                         .padding(.leading, layout.verse && row.indent ? size * 2.5 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1617,8 +1727,23 @@ private struct ReaderLineView: View {
         .padding(.vertical, size * 0.15)
     }
 
+    /// Stands in the string where a distance cue's microphone glyph goes (private use: no script prints it).
+    private static let micMark = "\u{F8F0}"
+
+    /// The words with each mark drawn as the glyph (an attributed string holds no image).
+    private func marked(_ string: AttributedString) -> Text {
+        var out = Text(verbatim: "")
+        var from = string.startIndex
+        let glyph = Text(Image(systemName: "mic")).font(.system(size: size * 0.75)).foregroundStyle(Color.brandTextMuted)
+        while let mark = string[from...].range(of: Self.micMark) {
+            out = Text("\(out)\(Text(AttributedString(string[from..<mark.lowerBound])))\(glyph) ")
+            from = mark.upperBound
+        }
+        return Text("\(out)\(Text(AttributedString(string[from...])))")
+    }
+
     private func attributed(_ row: PageRow, hidden: Bool, color: Color, cueFrom: (at: Int, color: Color)?,
-                            word: ReadAlong.Word? = nil) -> AttributedString {
+                            word: ReadAlong.Word? = nil, cued: Set<Int> = []) -> AttributedString {
         var out = AttributedString()
         func add(_ text: String, _ font: Font, _ ink: Color, hide: Bool = false, underline: Color? = nil, heard: Bool = false) {
             guard !text.isEmpty else { return }
@@ -1664,6 +1789,7 @@ private struct ReaderLineView: View {
             let open = (n == 0 || row.runs[n - 1].piece != r.piece) && whole.range(of: "^\\s*[(\\[]", options: .regularExpression) == nil
             let close = (n == row.runs.count - 1 || row.runs[n + 1].piece != r.piece)
                 && whole.range(of: "[)\\]][.,;:!?]*\\s*$", options: .regularExpression) == nil
+            if cued.contains(r.piece), n == 0 || row.runs[n - 1].piece != r.piece { add(Self.micMark, serif, Color.brandTextMuted) }
             if open { add("(", serif, Color.brandTextMuted) }
             direction(r.text, italic: r.kind != .plain, names: names, add: { add($0, $1, $2, hide: $3, underline: $4) })
             if close { add(")", serif, Color.brandTextMuted) }
@@ -1731,18 +1857,33 @@ private struct ReaderContents: View {
     var body: some View {
         let contents = model.structure.contents
         let here = model.place
+        let words = model.usedWords
+        let none = Text("This script prints no acts or scenes.")
+            .font(TypeRamp.body)
+            .foregroundStyle(Color.brandTextMuted)
         let content = Group {
-            if contents.isEmpty {
-                Text("This script prints no acts or scenes.")
-                    .font(TypeRamp.body)
-                    .foregroundStyle(Color.brandTextMuted)
+            if contents.isEmpty && words.isEmpty {
+                none
                     .padding(Spacing.s4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 List {
+                    if contents.isEmpty { none }
                     ForEach(contents) { top in
                         row(top.heading, indent: false, current: here.act == top.heading && here.scene == nil)
                         ForEach(top.scenes) { scene in row(scene, indent: true, current: here.scene == scene) }
+                    }
+                    // Words (§2.7 rule 11): only what this script uses; no section when it uses none.
+                    if !words.isEmpty {
+                        Section("Words") {
+                            ForEach(words) { word in
+                                DisclosureGroup {
+                                    WordMeaning(word: word)
+                                } label: {
+                                    Text(verbatim: word.term).font(TypeRamp.bodyStrong)
+                                }
+                            }
+                        }
                     }
                 }
                 .listStyle(.plain)
@@ -1775,6 +1916,50 @@ private struct ReaderContents: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(current ? .isSelected : [])
+    }
+}
+
+/// A word's meaning, quoted, with the book and the page it is printed on.
+private struct WordMeaning: View {
+    let word: CraftWords.Word
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(verbatim: word.text).font(TypeRamp.body).foregroundStyle(Color.brandText)
+            if let words = CraftWords.bundled, let url = URL(string: word.image) {
+                Link(destination: url) {
+                    Text(verbatim: words.citation(word)).font(TypeRamp.caption).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .accessibilityIdentifier("word-meaning")
+    }
+}
+
+private struct WordMeaningSheet: View {
+    let word: CraftWords.Word
+    let dismiss: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                WordMeaning(word: word)
+                    .padding(Spacing.s4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Color.brandBackground)
+            .navigationTitle(word.term)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: dismiss) } }
+        }
+        #if os(macOS)
+        .frame(width: 420, height: 260)
+        #else
+        .presentationDetents([.medium])
+        #endif
     }
 }
 
@@ -1886,6 +2071,8 @@ private struct ReaderTextSettings: View {
                 Text("Scroll").tag(ReaderPrefs.Layout.scroll)
             }
             .pickerStyle(.segmented)
+            Toggle("Line Numbers", isOn: model.room == nil ? $model.prefs.numbers : .constant(true))
+                .disabled(model.room != nil)
         }
         .padding(Spacing.s4)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -1899,6 +2086,7 @@ private struct ReaderTextSettings: View {
 struct ReadButton: View {
     let scriptID: String
     var line: String?
+    var fills: Axis.Set = []
     @Environment(AppStore.self) private var app
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -1906,7 +2094,7 @@ struct ReadButton: View {
 
     var body: some View {
         Button { open() } label: { ActionLabel(title: "Read", systemImage: "book") }
-            .pageAction()
+            .pageAction(fills: fills)
             .accessibilityIdentifier("read-button")
     }
 
@@ -1973,6 +2161,10 @@ struct ReaderCommands_macOS: Commands {
     @FocusedValue(\.reader) private var reader
 
     var body: some Commands {
+        // File > Print (⌘P): the focused reader's script, its sides when a part is chosen.
+        CommandGroup(replacing: .printItem) {
+            Button("Print\u{2026}") { reader?.printScript() }.keyboardShortcut("p", modifiers: .command).disabled(reader == nil)
+        }
         CommandMenu("Reader") {
             Button("Next Page") { reader?.turn(1) }.disabled(reader == nil)
             Button("Previous Page") { reader?.turn(-1) }.disabled(reader == nil)

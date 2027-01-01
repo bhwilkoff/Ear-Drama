@@ -88,6 +88,17 @@ enum Fixture {
         return try block("SCHEMA") + block("INDEXES")
     }
 
+    /// Runs more SQL on a built fixture, before a `CatalogDatabase` opens it.
+    static func run(_ url: URL, _ sql: String) throws {
+        var h: OpaquePointer?
+        try #require(sqlite3_open(url.path, &h) == SQLITE_OK)
+        defer { sqlite3_close(h) }
+        var err: UnsafeMutablePointer<CChar>?
+        guard sqlite3_exec(h, sql, nil, nil, &err) == SQLITE_OK else {
+            throw FixtureError("\(err.map { String(cString: $0) } ?? "") in \(sql)")
+        }
+    }
+
     /// Builds a fixture database; `rightsLines` nil leaves the meta key out.
     static func make(rightsLines: [String: String]? = RightsDisplay.contract,
                      clearNoRecommend: Bool = false, dropLoudness: Bool = false,
@@ -264,29 +275,6 @@ struct CatalogQueryTests {
         #expect(older.series(key: "suspense")?.picture?.grade == nil, "a catalog without the column takes the identity")
         #expect(Artwork.Grade("1.6, 0.1") == Artwork.Grade(k: 1.6, o: 0.1))
         #expect(Artwork.Grade("1.6") == nil && Artwork.Grade(nil) == nil && Artwork.Grade("a,b") == nil)
-    }
-
-    /// Contract §3.3b: the other broadcasts of an air date, by network (unknown last), then series, then id;
-    /// capped; never the episode itself; undated or a partial date has none.
-    @Test func sameDayListsTheOtherBroadcastsOfADate() throws {
-        let day = "1943-05-25"
-        let eps = [
-            Fixture.Ep(id: "suspense|\(day)", series: "suspense", date: day, season: nil, num: nil, title: "A", network: "CBS"),
-            Fixture.Ep(id: "mrsorrowful|\(day)", series: "mrsorrowful", date: day, season: nil, num: nil, title: "B",
-                       rights: "clean", basis: "rec_gov_work", network: "ABC"),
-            Fixture.Ep(id: "speeches|\(day)", series: "speeches", date: day, season: nil, num: nil, title: "C",
-                       rights: "clean", basis: "rec_gov_work"),
-            Fixture.Ep(id: "librivox1|\(day)", series: "librivox1", date: day, season: nil, num: nil, title: "D",
-                       rights: "clean", basis: "rec_librivox", network: "NBC"),
-            Fixture.Ep(id: "suspense|1943-05-26", series: "suspense", date: "1943-05-26", season: nil, num: nil, title: "E",
-                       network: "CBS"),
-        ]
-        let db = try #require(CatalogDatabase(path: try Fixture.make(episodeRows: eps).path))
-        #expect(db.sameDay(date: day, excluding: "suspense|\(day)").map(\.id)
-                == ["mrsorrowful|\(day)", "librivox1|\(day)", "speeches|\(day)"], "by network, unknown last; never itself")
-        #expect(db.sameDay(date: day, excluding: "x", limit: 2).count == 2, "the cap")
-        #expect(db.sameDay(date: nil, excluding: "x").isEmpty, "control: undated has no day")
-        #expect(db.sameDay(date: "1943-05", excluding: "x").isEmpty, "control: a month is not a day")
     }
 
     /// Decision 069, contract §3.3a: the series' face reaches series rows and every
@@ -476,7 +464,7 @@ struct CatalogQueryTests {
         #expect(db.seriesBrowse(sort: .episodes).first?.key == "suspense")
         let old = try catalog(dropColumn: true)
         #expect(old.seriesBrowse(sort: .popular).map(\.key) == old.seriesBrowse(sort: .name).map(\.key))
-        #expect(SeriesSort.allCases.map(\.title) == ["Popular", "A to Z", "Most episodes", "Oldest first"])
+        #expect(SeriesSort.allCases.map(\.title) == ["Most downloaded", "A to Z", "Most episodes", "Oldest first"])
     }
 
     @Test func browseFiltersByGenreNetworkAndDecade() throws {

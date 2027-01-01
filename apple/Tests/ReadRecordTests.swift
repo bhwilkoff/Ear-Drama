@@ -105,7 +105,7 @@ private func play() -> PlayScript {
 
 private func snapshot(_ you: String = "ann", mode: String = "record", cursor: String = "l2", done: [String] = [], receives: Bool = false,
                       leads: Bool = false, kind: String = "adult", claims: [String: String] = ["role:LUCY": "ann", "role:TOM": "host"],
-                      role: String = "reader", production: String? = nil, generation: Int = 1) throws -> ReadSnapshot {
+                      role: String = "reader", production: String? = nil, generation: Int = 1, recorded: Bool = false) throws -> ReadSnapshot {
     var o: [String: Any] = [
         "type": "snapshot", "code": "ABC123", "kind": kind, "mode": mode, "script_id": "gut-1", "script_revision": "r1",
         "cursor": cursor, "cursor_gen": generation, "generation": generation, "locked": false, "ended": false, "leader": "host",
@@ -116,6 +116,7 @@ private func snapshot(_ you: String = "ann", mode: String = "record", cursor: St
                     ["id": "bob", "role": "reader", "name": "Bob", "live": true]],
     ]
     if let production { o["production_id"] = production }
+    if recorded { o["recorded"] = true }
     return try JSONDecoder().decode(ReadSnapshot.self, from: JSONSerialization.data(withJSONObject: o))
 }
 
@@ -284,6 +285,18 @@ struct ReadRecordTests {
         #expect(move["line"] as? String == "l3")
         #expect(await until { r.publishing.uploads.count == 1 }, "a room with a production writes the director's own take")
         #expect(r.publishing.uploads.first?.1.capture == "room")
+    }
+
+    // MEASURES (feature): a line still waiting on a reader's device when the leader leaves Record reaches the leader's recording
+    // IF RED (3): stop the release; the last line read would stay on the reader's device and never be in the recording
+    // SEEN RED: apple/Core/Plays/ReadRecord.swift: `if expecting(s), s.you` -> `if isRecordMode, s.you`
+    @Test func aTakeWaitingWhenTheLeaderLeavesRecordStillArrives() async throws {
+        let r = try rig(snapshot("host", cursor: "l2", receives: true, leads: true))
+        r.recorder.onSnapshot()
+        r.link.snapshot = try snapshot("host", mode: "read", cursor: "l2", receives: true, leads: true, generation: 2, recorded: true)
+        r.recorder.onSnapshot()
+        #expect(r.recorder.receiving, "the pickup is held after leaving Record")
+        r.recorder.detach()
     }
 
     @Test func theReceiverImportsArrivalsAsTheLinesChosenTakes() async throws {

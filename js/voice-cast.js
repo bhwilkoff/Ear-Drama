@@ -90,6 +90,10 @@ const VoiceCast = (() => {
     return cc ? (displayName('region', cc) || cc) : (displayName('language', lc) || tagOf(lang));
   }
 
+  const ADJECTIVE = { US: 'US', UK: 'UK', Australia: 'Australian', India: 'Indian', Ireland: 'Irish', 'South Africa': 'South African' };
+  /** A voice's accent in words: "US English", "Australian English". */
+  const englishOf = (lang) => { const a = accentOf(lang); return `${ADJECTIVE[a] || a} English`; };
+
   /** True when the voice's name says nothing but its locale: "English (United States) 2", "en-US", "United States". */
   function localeNamed(v) {
     const n = squash(v.name).replace(/ \d+$/, '');
@@ -174,8 +178,10 @@ const VoiceCast = (() => {
   function systemVoices(all, language) {
     const lang = tagOf(language || 'en-US').toLowerCase();
     const named = label((all || []).filter(v => v && v.localService && /^en([-_]|$)/i.test(v.lang || '')));
+    // The person's name alone: "Eddy (English (United States))" is "Eddy", and the accent is said beside it (§4.11a).
+    const person = (n) => n.replace(/\s*\(English\b.*$/i, '');
     return named.voices
-      .map(v => ({ engine: 'system', id: v.voiceURI || v.name, name: named.labels.get(v.voiceURI || v.name), lang: v.lang, tier: tierOf(v.name),
+      .map(v => ({ engine: 'system', id: v.voiceURI || v.name, name: person(named.labels.get(v.voiceURI || v.name)), lang: v.lang, tier: tierOf(v.name),
                    gender: genderOf(v), register: registerOf(v), isDefault: !!v.default, offByDefault: isNovelty(v.name), raw: v }))
       .sort((a, b) => {
         if (a.tier !== b.tier) return b.tier - a.tier;
@@ -210,6 +216,7 @@ const VoiceCast = (() => {
     const uses = voices.map(() => 0);
     const pitched = voices.map(() => []);
     const kinds = voices.map(kindOf);
+    const heard = voices.map(() => new Set());
     let last = null;
     const least = (idx) => idx.reduce((m, i) => (uses[i] < uses[m] ? i : m), idx[0]);
     for (const part of parts) {
@@ -218,14 +225,23 @@ const VoiceCast = (() => {
       if (!voices.length) continue;
       const want = part && (part.register === 'high' || part.register === 'low') ? part.register : null;
       const all = voices.map((_, i) => i);
+      const scenes = [...((part && part.scenes) || [])];
+      // Once every voice a part could take is in use: the voice whose parts share the fewest scenes with it (BIBLE C2).
+      const clear = (idx) => {
+        if (idx.some(i => !uses[i])) return idx;
+        const n = idx.map(i => scenes.filter(s => heard[i].has(s)).length);
+        const low = Math.min(...n);
+        return idx.filter((_, j) => n[j] === low);
+      };
       let k;
       if (want) {
         const mine = all.filter(i => kinds[i] === want);
         const none = all.filter(i => kinds[i] === null);
-        k = least(mine.length ? mine : none.length ? none : all);
+        k = least(clear(mine.length ? mine : none.length ? none : all));
       } else {
-        const min = Math.min(...uses);
-        const pool = all.filter(i => uses[i] === min);
+        const free = clear(all);
+        const min = Math.min(...free.map(i => uses[i]));
+        const pool = free.filter(i => uses[i] === min);
         k = pool[0];
         if (last) { const j = pool.find(i => kinds[i] && kinds[i] !== last); if (j !== undefined) k = j; }
       }
@@ -233,6 +249,7 @@ const VoiceCast = (() => {
       const pitch = order.find(p => !pitched[k].includes(p)) ?? PITCHES[pitched[k].length % PITCHES.length];
       pitched[k].push(pitch);
       uses[k] += 1;
+      scenes.forEach(s => heard[k].add(s));
       if (kinds[k]) last = kinds[k];
       out[id] = entryOf(voices[k], pitch, rate);
     }
@@ -409,7 +426,7 @@ const VoiceCast = (() => {
     return api;
   }
 
-  return { label, accentOf, localeNamed, kindOf, KEY, DEFAULTS_KEY, PITCHES, RATE, PITCH, NOT_READ, tierOf, genderOf, systemVoices, autoCast, resolve, normalize,
+  return { label, accentOf, englishOf, localeNamed, kindOf, KEY, DEFAULTS_KEY, PITCHES, RATE, PITCH, NOT_READ, tierOf, genderOf, systemVoices, autoCast, resolve, normalize,
            load, save, forget, productionKey, scriptKey, caster,
            voiceKey, loadDefaults, saveDefaults, normalizeDefaults, usesVoice, ordered, poolOf, move, NOVELTY, isNovelty };
 })();

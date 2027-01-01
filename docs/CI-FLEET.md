@@ -347,13 +347,12 @@ Four more, each paid for by a run that did the wrong thing quietly:
 stay in the cloud."* `tools/localcheck.sh` is that step; `tools/prepush.sh` runs `all-changed` when Swift or
 Kotlin changed (`--no-local` skips it, `--quick` never runs it).
 
-**The guard** (before and after every run it prints load, free memory, free disk, and the xcodebuild, gradle and
-java counts). It refuses with exit 3 and "run it in the cloud instead" when load is over 8, free memory under
-20 percent, free disk under 15 GB, or another xcodebuild (or gradle client) is running; prepush then prints
-`NOT VERIFIED LOCALLY` and goes on. One local build at a time across all agents: a lock directory in the git
-common dir, a 10-minute wait, released by a trap. Nothing is ever killed; Android runs `--no-daemon` and never
-joins the owner's Android Studio daemon. Thresholds can be overridden by env for a measurement
-(`LC_MAX_LOAD`, `LC_MIN_FREE_PCT`, `LC_MIN_DISK_GB`).
+**The guard.** A build runs through `tools/devlease.py build --`, the one build slot for this Mac, which also
+holds its limits and the size of a build (see "Stay within what this computer and GitHub have" in the
+template's `docs/CI-FLEET.md`; `python3 tools/devlease.py machine` says what is left). `localcheck.sh` waits up
+to 10 minutes (`LC_WAIT_SECS`), then exits 3 with "run it in the cloud instead", and prepush prints
+`NOT VERIFIED LOCALLY` and goes on. A build stops after 45 minutes (`LC_MINUTES`), and only what it started is
+stopped. Before and after, it prints load, free memory, free disk, and the build processes.
 
 **What runs** (8-core, 8 GB Mac, Xcode 27.1, no simulator, no signing):
 

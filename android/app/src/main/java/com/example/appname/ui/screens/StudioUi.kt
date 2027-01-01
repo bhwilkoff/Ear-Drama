@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.layout.Spacer
+import com.example.appname.plays.Crowd
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Handler
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,8 +53,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -95,6 +100,7 @@ import com.example.appname.navigation.StudioDoor
 import com.example.appname.plays.AudioInterruption
 import com.example.appname.plays.AudioRoute
 import com.example.appname.plays.CueAudio
+import com.example.appname.plays.TakeCheck
 import com.example.appname.plays.TakeWork
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LineEndDetector
@@ -113,6 +119,7 @@ import com.example.appname.plays.Relay
 import com.example.appname.plays.StandInAudio
 import com.example.appname.plays.StandInVoice
 import com.example.appname.plays.StudioController
+import com.example.appname.plays.ScriptReading
 import com.example.appname.plays.StudioCore
 import com.example.appname.plays.KokoroStandIn
 import com.example.appname.plays.SystemStandInVoice
@@ -415,7 +422,23 @@ fun StudioControls(model: StudioModel, onTakes: (String) -> Unit, onListen: (() 
         was = whole
     }
     StudioStatus(model, phase, mode, run != null, current, whole, onTakes)
+    StudioVoices(model, phase, run != null, current)
     StudioTransport(model, phase, mode, run != null, current, whole, onListen, onDone)
+}
+
+/** A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a): under the status row on a group part's recorded line. */
+@Composable
+private fun StudioVoices(model: StudioModel, phase: Phase, running: Boolean, current: String?) {
+    val production by model.session.production.collectAsState()
+    if (running || current == null || (phase !is Phase.Idle && phase !is Phase.Review)) return
+    val take = production.chosen[current]?.let(production::take)?.takeIf { it.part.isGroup } ?: return
+    val n = take.voices.size
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+        if (n > 1) Text("$n voices", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        if (n < Crowd.MAX_VOICES) OutlinedButton(onClick = { model.launch { model.session.addVoice(current) } }) { Text("Add a voice") }
+        if (n > 1) TextButton(onClick = { model.session.removeVoice(current) }) { Text("Remove last voice") }
+    }
 }
 
 private val ModeLabels = listOf(Mode.Run to "Run through", Mode.Lines to "Line by line", Mode.Step to "Step")
@@ -540,65 +563,72 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
     }
     LaunchedEffect(phase) { if (!listening) model.announcing = false }
     val notice by session.notice.collectAsState()
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
-        when {
-            phase is Phase.Failed -> Text(phase.message, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
-            model.announcing && !listening -> Text(
-                "Your line", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            listening -> {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(record))
-                Text(
-                    "Recording ${clock(seconds)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = record,
-                    modifier = Modifier.semantics { contentDescription = "Recording ${clock(seconds)}" },
+    // What my current line's distance cue asks (PLAYS-DESIGN §2.9 rule 6a), in ink.
+    val act = model.script.lines.firstOrNull { it.id == current }?.let(ScriptReading::lineAct)
+    // It keeps its own line: beside the meter, a notice or Again it was squeezed out of a phone's row.
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+            when {
+                phase is Phase.Failed -> Text(phase.message, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
+                model.announcing && !listening -> Text(
+                    "Your line", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                LevelMeter(levels.toList(), record, Modifier.weight(1f))
-            }
-            phase is Phase.Cue -> {
-                val line = model.script.lines.firstOrNull { it.id == phase.lineID }
-                val hue = line?.let { com.example.appname.ui.theme.genreColor(model.script.partHue(it.part), OnAir.colors.dark) }
-                Text(
-                    line?.part?.title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = hue ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                if (phase.deviceVoice) Text("Device voice", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            else -> {
-                val place = model.studio.place
-                val said = notice
-                if (said != null) {
+                listening -> {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(record))
                     Text(
-                        said, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        "Recording ${clock(seconds)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = record,
+                        modifier = Modifier.semantics { contentDescription = "Recording ${clock(seconds)}" },
                     )
-                } else if (whole) {
-                    val recorded = "${model.part.title} recorded"
-                    Text(
-                        "${place.second} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = recorded },
-                    )
-                } else {
-                    Text("Line ${place.first} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LevelMeter(levels.toList(), record, Modifier.weight(1f))
                 }
-                val state = current?.let { model.studio.lineState(it) }
-                // Run through's round control runs on from here; a line gone back to is re-taken alone.
-                if (mode == Mode.Run && !running && current != null && state != null && state.state != StudioCore.LineState.Kind.None) {
-                    OutlinedButton(
-                        onClick = { model.launch { model.again(current) } },
-                        enabled = !session.isBusy,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = record),
-                        contentPadding = ButtonDefaults.TextButtonContentPadding,
-                        modifier = Modifier.heightIn(min = 40.dp),
-                    ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(record))
-                        Text("Again", Modifier.padding(start = Spacing.S2.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                phase is Phase.Cue -> {
+                    val line = model.script.lines.firstOrNull { it.id == phase.lineID }
+                    val hue = line?.let { com.example.appname.ui.theme.genreColor(model.script.partHue(it.part), OnAir.colors.dark) }
+                    Text(
+                        line?.part?.title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = hue ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (phase.deviceVoice) Text("Device voice", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                else -> {
+                    val place = model.studio.place
+                    val said = notice
+                    if (said != null) {
+                        Text(
+                            said, style = MaterialTheme.typography.bodySmall,
+                            color = if (TakeCheck.isFault(said)) MaterialTheme.colorScheme.onSurface else AppSemantics.colors.error,
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    } else if (whole) {
+                        val recorded = "${model.part.title} recorded"
+                        Text(
+                            "${place.second} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = recorded },
+                        )
+                    } else {
+                        Text("Line ${place.first} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    val state = current?.let { model.studio.lineState(it) }
+                    // Run through's round control runs on from here; a line gone back to is re-taken alone.
+                    if (mode == Mode.Run && !running && current != null && state != null && state.state != StudioCore.LineState.Kind.None) {
+                        OutlinedButton(
+                            onClick = { model.launch { model.again(current) } },
+                            enabled = !session.isBusy,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = record),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                            modifier = Modifier.heightIn(min = 40.dp),
+                        ) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(record))
+                            Text("Again", Modifier.padding(start = Spacing.S2.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if (said == null) Box(Modifier.weight(1f))
+                    if (state != null) TakesButton(state, model, onClick = { onTakes(current) })
                 }
-                Box(Modifier.weight(1f))
-                if (state != null) TakesButton(state, model, onClick = { onTakes(current) })
             }
         }
+        if (act != null && phase !is Phase.Failed) Text(act, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -749,7 +779,7 @@ private fun inkColors() = ButtonDefaults.buttonColors(containerColor = OnAir.col
 
 /** The round record control, 52 dp: Record (From here in Run through), Stop while the microphone is open, Cancel in ink while a cue plays, Pause during a run. */
 @Composable
-internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit, pulse: Boolean = false) {
+internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit, pulse: Boolean = false, description: String = label) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
@@ -757,8 +787,8 @@ internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vect
                 .size(52.dp)
                 .clip(CircleShape)
                 .background(if (enabled) container else container.copy(alpha = 0.4f))
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
-                .semantics { contentDescription = label },
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
+                .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
@@ -793,6 +823,17 @@ fun StudioSheet(model: StudioModel, handle: CastHandle?, muted: Boolean, onPickV
     }
 }
 
+/** The pane is the page's other column: the page's own ground, behind a hairline (PLAYS-DESIGN §2.9 rule 7a). */
+@Composable
+fun StudioColumn(divided: Boolean, content: @Composable () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Row {
+            if (divided) VerticalDivider()
+            Box(Modifier.weight(1f)) { content() }
+        }
+    }
+}
+
 /**
  * Takes for the current line, the cast, Listen from here, Delete unused takes and the keys. [full] (the pane, below the
  * hinge) adds the mode, status and transport, since there is no dock there; [onDone] is that transport's Done.
@@ -824,14 +865,15 @@ fun StudioPanel(
     val unused = studio.unused
     val keyboard = hasKeyboard()
 
-    LazyColumn(modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S4.dp)) {
+    // The page's Scaffold already holds the pane above the system's bar; twice, the list was cut short over bare ground.
+    LazyColumn(modifier.fillMaxWidth().then(if (full) Modifier else Modifier.navigationBarsPadding()), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S4.dp)) {
         item(key = "head") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).padding(top = (if (full) Spacing.S4 else Spacing.S2).dp, bottom = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     model.part.title, style = MaterialTheme.typography.headlineSmall, color = hue, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                Text("${studio.kept} of ${studio.mine.size}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${studio.kept} of ${studio.mine.size} recorded", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (full) {
@@ -890,6 +932,8 @@ fun StudioPanel(
             }
         }
         item(key = "actions") {
+            // On the column's inset (rule 7a), as a text button that starts a row does (ANDROID-DESIGN R18a).
+            val onInset = androidx.compose.foundation.layout.PaddingValues(vertical = Spacing.S2.dp)
             Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
                 HorizontalDivider()
                 if (handle != null) {
@@ -898,19 +942,19 @@ fun StudioPanel(
                             if (container.playback.state.value.isPlaying) container.playback.togglePlay()
                             model.listenFromHere(scope, handle, container.plays.store, muted, onFollow) { p, plan -> container.plays.listenCues(p, model.script, plan, muted) }
                         },
-                        enabled = !session.isBusy,
+                        enabled = !session.isBusy, contentPadding = onInset,
                     ) {
                         Icon(if (model.listen != null) Icons.Filled.Stop else Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(if (model.listen != null) "Stop listening" else "Listen from here", Modifier.padding(start = Spacing.S2.dp))
                     }
                 }
                 if (unused.isNotEmpty()) {
-                    TextButton(onClick = { model.confirmingUnused = true }, enabled = !studio.locked, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    TextButton(onClick = { model.confirmingUnused = true }, enabled = !studio.locked, contentPadding = onInset, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text("Delete unused takes", Modifier.padding(start = Spacing.S2.dp))
                     }
                 }
-                TextButton(onClick = { model.session.end(); model.mic.reset() }, enabled = !studio.locked) {
+                TextButton(onClick = { model.session.end(); model.mic.reset() }, enabled = !studio.locked, contentPadding = onInset) {
                     Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text("Microphone", Modifier.padding(start = Spacing.S2.dp))
                 }
@@ -990,6 +1034,7 @@ private fun TakeRow(model: StudioModel, take: Take, number: Int, chosen: Boolean
                 Text("Take $number", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
                     Text(seconds(take), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (take.layers != null) Text("${take.voices.size} voices", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (com.example.appname.plays.OwnScripts.wordsChanged(model.script, take)) {
                         Text("Words changed", style = MaterialTheme.typography.labelMedium, color = AppSemantics.colors.warning)
                     }

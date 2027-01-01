@@ -15,7 +15,7 @@ rsync -a --exclude='/.git' --exclude='/.github' --exclude='/.claude' --exclude='
   --exclude='/worker' --exclude='/build' --exclude='/EarDrama.xcodeproj' --exclude='node_modules' --exclude='/built' --exclude='/live' --exclude='/vendor' --exclude="/$(basename "$out")" ./ "$out/"
 cp -R "$web" "$out/data"
 mkdir -p "$out/data/plays"
-cp catalog/plays/castable-scripts.json "$out/data/plays/"
+cp catalog/plays/castable-scripts.json catalog/plays/craft-words.json "$out/data/plays/"
 # The full play library (Decision 075): index.json + scripts/<id>.json. A run that built one uses it;
 # every other run downloads the newest dated asset of the `plays-library` Release
 # (tools/refresh_play_library.sh uploads it). Either way it must pass the shape check, or the build stops:
@@ -55,7 +55,7 @@ for f in index.html 404.html CNAME manifest.json css/styles.css js/app.js \
          data/manifest.json data/index/series.json data/plays/castable-scripts.json data/plays/library/index.json \
          data/plays/library/phonemes-report.json data/kokoro/manifest.json \
          vendor/onnxruntime-web/ort.webgpu.min.js vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm \
-         .well-known/security.txt privacy/index.html support/index.html schools/index.html security/index.html; do
+         .well-known/security.txt privacy/index.html support/index.html schools/index.html craft/index.html security/index.html; do
   test -s "$out/$f" || { echo "::error::$out/$f is missing or empty; not deploying"; exit 1; }
 done
 echo "site files: $(find "$out" -type f | wc -l); data files: $(find "$out/data" -type f | wc -l); $(du -sh "$out" | cut -f1)"

@@ -108,7 +108,7 @@ async function appRouter() {
     window: { addEventListener: (t, fn) => { if (t === 'popstate') onPop = fn; } },
     $: (id) => (id === 'main-content' ? main : { querySelector: () => heading }) });
   run(ctx, [read('js/route-core.js'),
-    'let firstRoute = false, pendingHeading = null, pendingFocus = null, pendingPlace = null, pagedShown = 0, placeToken = 0, stampTimer = null;',
+    'let firstRoute = false, litTab = "home", pendingHeading = null, pendingFocus = null, pendingPlace = null, pagedShown = 0, placeToken = 0, stampTimer = null;',
     'const route = (mode = "nav") => moveAfterRoute("search", mode);',
     cut('js/app.js', 'function holdScroll('), cut('js/app.js', 'function moveAfterRoute('), cut('js/app.js', 'function stampPlace('),
     cut('js/app.js', "$('main-content').addEventListener('scroll'"), cut('js/app.js', 'function navigate('),

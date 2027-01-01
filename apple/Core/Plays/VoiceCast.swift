@@ -165,14 +165,22 @@ nonisolated enum VoiceCasting {
     /// where voices report a gender the next of the other one. A voice used again takes the next pitch not yet used on
     /// it. Directions and sound are Not read. Reads nothing of a part but its place in the list and its register.
     static func autoCast(_ parts: [PartID], _ voices: [CastVoice], rate: Double = 1,
-                         registers: [PartID: String] = [:]) -> [PartID: VoiceCastEntry] {
+                         registers: [PartID: String] = [:], scenes: [PartID: Set<Int>] = [:]) -> [PartID: VoiceCastEntry] {
         var out: [PartID: VoiceCastEntry] = [:]
         var uses = Array(repeating: 0, count: voices.count)
         var pitched = Array(repeating: [Double](), count: voices.count)
         let kinds = voices.map(kind)
         let all = Array(voices.indices)
+        var heard = Array(repeating: Set<Int>(), count: voices.count)
         var last: String?
         func least(_ idx: [Int]) -> Int { idx.dropFirst().reduce(idx[0]) { uses[$1] < uses[$0] ? $1 : $0 } }
+        // Once every voice a part could take is in use: the voice whose parts share the fewest scenes with it (BIBLE C2).
+        func clear(_ idx: [Int], _ mine: Set<Int>) -> [Int] {
+            if idx.contains(where: { uses[$0] == 0 }) { return idx }
+            let n = idx.map { heard[$0].intersection(mine).count }
+            let low = n.min() ?? 0
+            return zip(idx, n).filter { $0.1 == low }.map(\.0)
+        }
         for part in parts {
             guard part.isSpeaking else {
                 out[part] = .notRead
@@ -180,14 +188,16 @@ nonisolated enum VoiceCasting {
             }
             guard !voices.isEmpty else { continue }
             let want = registers[part].flatMap { $0 == "high" || $0 == "low" ? $0 : nil }
+            let mineScenes = scenes[part] ?? []
             var k: Int
             if let want {
                 let mine = all.filter { kinds[$0] == want }
                 let none = all.filter { kinds[$0] == nil }
-                k = least(!mine.isEmpty ? mine : !none.isEmpty ? none : all)
+                k = least(clear(!mine.isEmpty ? mine : !none.isEmpty ? none : all, mineScenes))
             } else {
-                let low = uses.min() ?? 0
-                let pool = all.filter { uses[$0] == low }
+                let free = clear(all, mineScenes)
+                let low = free.map { uses[$0] }.min() ?? 0
+                let pool = free.filter { uses[$0] == low }
                 k = pool[0]
                 if let last, let j = pool.first(where: { kinds[$0] != nil && kinds[$0] != last }) { k = j }
             }
@@ -195,6 +205,7 @@ nonisolated enum VoiceCasting {
             let pitch = order.first { !pitched[k].contains($0) } ?? pitches[pitched[k].count % pitches.count]
             pitched[k].append(pitch)
             uses[k] += 1
+            heard[k].formUnion(mineScenes)
             if let g = kinds[k] { last = g }
             out[part] = entry(voices[k], pitch: pitch, rate: clamp(rate, rateRange, 1))
         }
@@ -363,6 +374,8 @@ nonisolated final class VoiceCast: Sendable {
     let parts: [PartID]
     /// Each part's stand-in register where the catalog publishes one (catalog DECISIONS 049): auto-cast only, never shown.
     let registers: [PartID: String]
+    /// The scenes each part speaks in (§2.8 rule 4): auto-cast only.
+    let scenes: [PartID: Set<Int>]
     /// The play whose published phonemes a Kokoro voice reads (contract §4.1).
     let playID: String?
     private let seed: String?
@@ -373,6 +386,7 @@ nonisolated final class VoiceCast: Sendable {
 
     /// `voices` are the device's own; `downloaded` the Kokoro voices when the model is here. The Default pool is both.
     init(key: String, seed: String? = nil, playID: String? = nil, parts: [PartID], registers: [PartID: String] = [:],
+         scenes: [PartID: Set<Int>] = [:],
          voices: @escaping @Sendable () -> [CastVoice], downloaded: @escaping @Sendable () -> [CastVoice] = { [] },
          defaults: @escaping @Sendable () -> VoiceDefaults = { VoiceDefaultsStore.load() },
          storage: CastStorage = .defaults()) {
@@ -381,6 +395,7 @@ nonisolated final class VoiceCast: Sendable {
         self.playID = playID
         self.parts = parts
         self.registers = registers
+        self.scenes = scenes
         self.voicesNow = voices
         self.downloadedNow = downloaded
         self.defaultsNow = defaults
@@ -399,7 +414,8 @@ nonisolated final class VoiceCast: Sendable {
     /// A production's cast, starting from its play's. The voices are this device's (`DeviceVoices`).
     static func production(_ id: String, script: PlayScript) -> VoiceCast {
         VoiceCast(key: VoiceCastBook.productionKey(id), seed: VoiceCastBook.scriptKey(script.id), playID: script.id,
-                  parts: script.castParts.map(\.id), registers: script.registers, voices: { DeviceVoices.castable() },
+                  parts: script.castParts.map(\.id), registers: script.registers, scenes: ScriptReading.partScenes(script),
+                  voices: { DeviceVoices.castable() },
                   downloaded: downloaded(for: script))
     }
 
@@ -412,7 +428,8 @@ nonisolated final class VoiceCast: Sendable {
     /// A play's own cast, the reader's (Hear the cast).
     static func script(_ script: PlayScript) -> VoiceCast {
         VoiceCast(key: VoiceCastBook.scriptKey(script.id), playID: script.id, parts: script.castParts.map(\.id),
-                  registers: script.registers, voices: { DeviceVoices.castable() }, downloaded: downloaded(for: script))
+                  registers: script.registers, scenes: ScriptReading.partScenes(script), voices: { DeviceVoices.castable() },
+                  downloaded: downloaded(for: script))
     }
 
     /// The device's own voices.
@@ -433,7 +450,7 @@ nonisolated final class VoiceCast: Sendable {
     /// Every part's Default now: auto-cast over the defaults' pool (downloaded first), at the defaults' speed.
     private func auto() -> [PartID: VoiceCastEntry] {
         let d = defaultsNow()
-        return VoiceCasting.autoCast(parts, VoiceCasting.pool(downloadedNow() + voicesNow(), d), rate: d.rate, registers: registers)
+        return VoiceCasting.autoCast(parts, VoiceCasting.pool(downloadedNow() + voicesNow(), d), rate: d.rate, registers: registers, scenes: scenes)
     }
 
     func resolve(_ part: PartID) -> ResolvedVoice {
@@ -448,7 +465,7 @@ nonisolated final class VoiceCast: Sendable {
         guard r.read, let voice = r.voice, voice.engine == .kokoro else { return r }
         let v = voicesNow()
         let d = defaultsNow()
-        let a = VoiceCasting.autoCast(parts, VoiceCasting.pool(v, d), rate: d.rate, registers: registers)[part]
+        let a = VoiceCasting.autoCast(parts, VoiceCasting.pool(v, d), rate: d.rate, registers: registers, scenes: scenes)[part]
         guard let fb = v.first(where: { $0.id == a?.voice }) ?? v.first else { return .notRead(r.entry, none: true) }
         return ResolvedVoice(read: true, entry: r.entry, voice: fb, rate: r.rate, pitch: a?.pitch ?? 1, missing: nil, none: false,
                              isDefault: r.isDefault)
@@ -516,8 +533,68 @@ nonisolated struct SpeechSetting: Equatable, Sendable {
 // MARK: - The device's voices
 
 nonisolated enum DeviceVoices {
-    /// English, local, never a Personal Voice or a novelty voice; best first.
+    /// Posted on the main thread when the list below has been read.
+    static let loaded = Notification.Name("DeviceVoices.loaded")
+
+    private static let store = Store()
+
+    /// The device's voices, kept. Listing them can take over 5 s on a cold speech service, so the main thread never does
+    /// it: it gets an empty list and `loaded` follows.
     static func castable() -> [CastVoice] {
+        if let kept = store.voices { return kept }
+        if !Thread.isMainThread { return store.keep(list()) }
+        preload()
+        return []
+    }
+
+    /// False until the voices have been read once; a screen says nothing about voices until then.
+    static var isLoaded: Bool { store.voices != nil }
+
+    /// Reads the voices off the main thread (launch, and when the device's voices change).
+    static func preload() {
+        store.watch()
+        guard store.claim() else { return }
+        Task.detached(priority: .userInitiated) {
+            _ = store.keep(list())
+            await MainActor.run { NotificationCenter.default.post(name: loaded, object: nil) }
+        }
+    }
+
+    private final class Store: @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: [CastVoice]?
+        private var reading = false
+        private var observer: NSObjectProtocol?
+
+        var voices: [CastVoice]? { lock.withLock { kept } }
+
+        func keep(_ list: [CastVoice]) -> [CastVoice] {
+            lock.withLock { kept = list; reading = false }
+            return list
+        }
+
+        /// True for the one caller that should read.
+        func claim() -> Bool {
+            lock.withLock {
+                if reading { return false }
+                reading = true
+                return true
+            }
+        }
+
+        /// A voice downloaded in Settings: read again, keeping the old list until the new one is in.
+        func watch() {
+            lock.withLock {
+                guard observer == nil else { return }
+                observer = NotificationCenter.default.addObserver(
+                    forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: nil
+                ) { _ in DeviceVoices.preload() }
+            }
+        }
+    }
+
+    /// English, local, never a Personal Voice or a novelty voice; best first.
+    private static func list() -> [CastVoice] {
         let english = AVSpeechSynthesisVoice.speechVoices().filter {
             $0.language.hasPrefix("en")
                 && !$0.voiceTraits.contains(.isPersonalVoice)

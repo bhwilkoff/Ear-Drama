@@ -25,12 +25,20 @@ nonisolated enum TakeNotice: Equatable, Sendable {
     case lost(MicLoss)
     /// Another part's session on this device holds the microphone (§2.13 rule 3).
     case held(PartID)
+    /// The take was kept, and was clipped or faint (PLAYS-DESIGN §4.7 rule 8).
+    case tooLoud
+    case tooQuiet
+
+    /// Advice about a kept take, shown in ink: not a refusal, and gone at the next take.
+    var isFault: Bool { self == .tooLoud || self == .tooQuiet }
 
     var text: String {
         switch self {
         case .heardNothing: "The microphone heard nothing."
         case let .lost(loss): loss.text
         case let .held(part): "\(part.title) is still recording."
+        case .tooLoud: "Too loud. Move back."
+        case .tooQuiet: "Too quiet. Move closer."
         }
     }
 }

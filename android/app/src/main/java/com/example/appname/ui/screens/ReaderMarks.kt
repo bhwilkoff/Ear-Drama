@@ -213,16 +213,18 @@ internal class MarksModel(
 // MARK: The floating toolbar: the system's own, with six more actions after Copy
 
 private const val ACTION_COPY = 100
+private const val ACTION_MEANING = 99
 
-/** The system's floating text toolbar over a selection, after Copy the six mark actions (and H U / P B N when a keyboard has them). */
+/** The system's floating text toolbar over a selection, after Copy the six mark actions (and H U / P B N when a keyboard has them),
+ *  and Meaning when the selection is one of the script's craft words (PLAYS-DESIGN §2.7 rule 11). */
 @Composable
-internal fun SelectionToolbar(active: Boolean, rect: Rect?, onAction: (String) -> Unit, onGone: () -> Unit) {
+internal fun SelectionToolbar(active: Boolean, rect: Rect?, meaning: Boolean, onAction: (String) -> Unit, onGone: () -> Unit) {
     val view = LocalView.current
     val latestRect by rememberUpdatedState(rect)
     val act by rememberUpdatedState(onAction)
     val gone by rememberUpdatedState(onGone)
     val holder = remember { arrayOfNulls<ActionMode>(1) }
-    DisposableEffect(active, view) {
+    DisposableEffect(active, meaning, view) {
         if (!active) return@DisposableEffect onDispose { }
         var finishing = false
         val callback = object : ActionMode.Callback2() {
@@ -233,13 +235,20 @@ internal fun SelectionToolbar(active: Boolean, rect: Rect?, onAction: (String) -
                         .setAlphabeticShortcut(MARK_KEY.getValue(kind))
                         .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                 }
+                if (meaning) menu.add(Menu.NONE, ACTION_MEANING, 1 + MarksCore.KINDS.size, "Meaning").setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                 return true
             }
 
             override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
 
             override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-                act(if (item.itemId == ACTION_COPY) "copy" else MarksCore.KINDS[item.itemId - 101])
+                act(
+                    when (item.itemId) {
+                        ACTION_COPY -> "copy"
+                        ACTION_MEANING -> "meaning"
+                        else -> MarksCore.KINDS[item.itemId - 101]
+                    },
+                )
                 return true
             }
 

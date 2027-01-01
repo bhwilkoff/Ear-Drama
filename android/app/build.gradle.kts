@@ -1,4 +1,7 @@
+import java.net.URI
 import java.util.Properties
+import java.util.zip.Inflater
+import java.util.zip.InflaterInputStream
 
 // :app — composition root. Manifest, R8 config, all features.
 // Modular split (core/* + feature/*) is the next step as the app grows.
@@ -59,12 +62,12 @@ abstract class CopyCastableScripts : DefaultTask() {
         val dir = outDir.get().asFile
         dir.deleteRecursively()
         dir.mkdirs()
-        scripts.files.firstOrNull { it.isFile }?.copyTo(File(dir, "castable-scripts.json"), overwrite = true)
+        scripts.files.filter { it.isFile }.forEach { it.copyTo(File(dir, it.name), overwrite = true) }
     }
 }
 
 val copyCastableScripts = tasks.register<CopyCastableScripts>("copyCastableScripts") {
-    scripts.from(listOf(rootProject.file("../catalog/plays/castable-scripts.json")).filter { it.isFile })
+    scripts.from(listOf("castable-scripts.json", "craft-words.json").map { rootProject.file("../catalog/plays/$it") }.filter { it.isFile })
 }
 
 // The period radios (docs/RADIOS-DESIGN.md §2.8): `design-radios.json` and the tiles in `art/radios/`, bundled as
@@ -115,10 +118,49 @@ val copyRadios = tasks.register<CopyRadios>("copyRadios") {
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyCatalogSeed, CopyCatalogSeed::outDir)
+        if (variant.buildType == "shots") {
+            variant.sources.assets?.addGeneratedSourceDirectory(fetchShotsSeed, FetchShotsSeed::outDir)
+        } else {
+            variant.sources.assets?.addGeneratedSourceDirectory(copyCatalogSeed, CopyCatalogSeed::outDir)
+        }
         variant.sources.assets?.addGeneratedSourceDirectory(copyCastableScripts, CopyCastableScripts::outDir)
         variant.sources.assets?.addGeneratedSourceDirectory(copyRadios, CopyRadios::outDir)
     }
+}
+
+// The screen capture build's catalog: the published one, bundled while it is built, because that build cannot reach a server
+// at all (src/shots). The same as apple's tools/shots_prepare.sh. A local seed, when there is one, is used instead.
+abstract class FetchShotsSeed : DefaultTask() {
+    @get:Input
+    abstract val local: Property<String>
+
+    @get:OutputDirectory
+    abstract val outDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val dir = outDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        val seed = File(dir, "ear-drama-seed.sqlite")
+        val here = File(local.get())
+        if (here.isFile) {
+            here.copyTo(seed)
+            return
+        }
+        val from = URI("https://github.com/bhwilkoff/Ear-Drama/releases/download/catalog-latest/ear-drama.sqlite.zz").toURL()
+        val connection = from.openConnection().apply {
+            connectTimeout = 30_000
+            readTimeout = 60_000
+        }
+        connection.getInputStream().use { raw ->
+            InflaterInputStream(raw, Inflater(true)).use { input -> seed.outputStream().use { input.copyTo(it) } }
+        }
+    }
+}
+
+val fetchShotsSeed = tasks.register<FetchShotsSeed>("fetchShotsSeed") {
+    local.set(file(catalogSeedPath).path)
 }
 
 /** The one marketing version, shared with the Apple targets. Fails loudly rather
@@ -139,7 +181,7 @@ android {
         targetSdk = 36                         // bump to 37 when Android 17 ships + Play forces
         // Play rejects ANY previously-uploaded versionCode — bump +1 before
         // every Play upload, even if that upload was never released.
-        versionCode = 41
+        versionCode = 43
         // READ from AppVersion.xcconfig rather than copied, because copying is
         // what goes wrong: a literal here drifted 88 patch versions behind the
         // Apple apps in a shipped app, so an Android user reporting a problem
@@ -200,6 +242,17 @@ android {
             // Kokoro voices (Decision 078); the engine itself is the on-demand :kokoro module.
             buildConfigField("boolean", "KOKORO_VOICES", "true")
             isDebuggable = true
+        }
+        // Screen pictures (tools/shots.json): another app (.shots), with no INTERNET permission and no real server's
+        // address. src/shots answers every request. Debuggable, so the launch doors work.
+        create("shots") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".shots"
+            versionNameSuffix = "-shots"
+            buildConfigField("String", "WORKER_BASE_URL", "\"https://shots.invalid\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"shots.apps.googleusercontent.com\"")
+            buildConfigField("String", "APPLE_SERVICES_ID", "\"shots.signin\"")
+            buildConfigField("String", "APPLE_RETURN_URL", "\"https://shots.invalid/auth/apple/\"")
         }
         release {
             // R8 always on for release — single highest-impact perf knob.

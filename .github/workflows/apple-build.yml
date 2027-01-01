@@ -1,8 +1,9 @@
 name: Apple build check
 
-# Compiles the iOS, macOS and tvOS app on a cloud runner for a pull request (and a direct push to main), so agents verify Swift changes
-# here instead of on the owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?").
-# No signing, no upload: the store build stays appstore-build-x27.yml (dispatch-only).
+# Compiles the iOS, macOS and tvOS app on a cloud runner for a pull request (and a direct push to main). Agents also compile on the
+# owner's Mac before a push, but only while `mac-runner` is on; while it is off, this run is where a Swift error is found
+# (owner 2026-12-25: "Only when runner is on").
+# No signing, no upload: the store build stays appstore-build.yml (dispatch-only).
 
 on:
   pull_request:
@@ -25,6 +26,8 @@ concurrency:
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+    with:
+      local: true   # an unsigned compile: it may run on the owner's Mac (mac-runner)
 
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
@@ -44,17 +47,13 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
       - name: Build iOS, macOS, and tvOS
+        run: bash tools/apple_compiles.sh
+
+      # The pictures are taken from another build (tools/shots.json), with code no other build compiles: compile it here,
+      # so a mistake in it is found before the merge, not by a failed capture run.
+      - name: The screen capture build compiles for iPhone and Mac
         run: |
           set -o pipefail
-          failed=""
-          warned=""
-          for platform in iOS macOS tvOS; do
-            echo "== $platform"
-            xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" \
-              CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60 \
-              || failed="$failed $platform"
-            # A warning in this app's own Swift is a defect: all of them, not only the last lines shown above.
-            if grep -E '/apple/[^:]+:[0-9]+:[0-9]+: warning:' build.log | sort -u; then warned="$warned $platform"; fi
+          for platform in iOS macOS; do
+            xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" -derivedDataPath "$RUNNER_TEMP/shots-compile" CODE_SIGNING_ALLOWED=NO APP_ID_SUFFIX=.shots SWIFT_ACTIVE_COMPILATION_CONDITIONS='DEBUG SHOTS' 2>&1 | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -40
           done
-          [ -z "$failed" ] || { echo "::error::Build failed for:$failed"; exit 1; }
-          [ -z "$warned" ] || { echo "::error::Compiler warnings in apple/ for:$warned"; exit 1; }

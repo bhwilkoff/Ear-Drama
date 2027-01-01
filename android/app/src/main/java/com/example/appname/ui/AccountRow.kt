@@ -94,7 +94,8 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
     var signingOut by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val plays = LocalAppContainer.current.plays
+    val container = LocalAppContainer.current
+    val plays = container.plays
     val device = rememberDeviceWork(com.example.appname.ui.screens.rememberMarkedScripts(), !television, 0)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -154,7 +155,7 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
             text = {
                 Column {
                     TextButton(onClick = { signingOut = false; accounts.signOut(keep = true) }, modifier = Modifier.fillMaxWidth()) { Text("Keep on this device") }
-                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = false); scope.launch { plays.clearDevice() } }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = false); scope.launch { container.playback.forget(); plays.clearDevice(container.user) } }, modifier = Modifier.fillMaxWidth()) {
                         Text("Clear this device", color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -167,7 +168,7 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
             onDismissRequest = { clearing = false },
             text = { Text("Clear this device? " + DeviceWork.confirmation(device.counts)) },
             confirmButton = {
-                TextButton(onClick = { clearing = false; scope.launch { plays.clearDevice() } }) { Text("Clear this device", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { clearing = false; scope.launch { container.playback.forget(); plays.clearDevice(container.user) } }) { Text("Clear this device", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { clearing = false }) { Text("Cancel") } },
         )

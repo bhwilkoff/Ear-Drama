@@ -1,6 +1,21 @@
 #if os(iOS) || os(macOS)
 import SwiftUI
 
+/// The one-tap notes beside a typed one (PLAYS-DESIGN §12.4): a chip puts its word in the note.
+struct NoteChips: View {
+    @Binding var note: String
+
+    var body: some View {
+        FlowLayout(spacing: Spacing.s2) {
+            ForEach(ReadCore.noteWords, id: \.self) { word in
+                Button(word) { note = ReadCore.addNote(note, word) }
+            }
+        }
+        .buttonStyle(.bordered)
+        .font(TypeRamp.caption)
+    }
+}
+
 /// One take waiting for the teacher on the class page (PLAYS-DESIGN §12.4 Review, §12.11): the seat, the part, the play, the
 /// line's words, then Play (when the take passed through to this device), Approve and Again. The note is optional and goes
 /// with Again only. Stateless but for the note, so a render can draw it.
@@ -30,6 +45,7 @@ struct ClassReviewRow: View {
             }
             .buttonStyle(.bordered)
             .font(TypeRamp.caption)
+            NoteChips(note: $note)
             TextField("Note to \(seatLabel)", text: $note, axis: .vertical)
                 .lineLimit(1...3)
                 .font(TypeRamp.caption)

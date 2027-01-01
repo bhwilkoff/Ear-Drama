@@ -2076,3 +2076,16 @@ from another item.
 a format we do not serve (FLAC, WMA), or is an upload itself still stands. Do not drop them earlier: the first
 build did, and SF68 (South African, hidden by 006) surfaced with 39 episodes, because half its files naming
 Springbok Radio had been counted with the leftovers among them. That share counting every file is fragile.
+
+## 057 — An uploader's source note is not part of a title; a sponsor the series' own record sets right is set right
+
+**Rule**: a bracketed note about a log, a date doubt, a reel or tape, list bookkeeping or a re-upload comes off the title
+(`display_text.strip_log_notes`). An audition or rehearsal label beside such a note goes with it, and stays as
+`recording_kind`; a label standing alone stays, since no client shows `recording_kind` yet. What a listener needs before
+pressing play (skips, a damaged disc, "incomplete") and a repeat of a dated broadcast stay. "C. I. A." on Hello
+Americans is the Office of the Coordinator of Inter-American Affairs, as the series' about text says.
+
+**Why**: a Big Town episode showed "(REHEARSAL) (RGI's log claims last show of season". Raw upload text never shows.
+
+**How to apply**: a new note kind goes in `LOG_NOTE` with a test; a garbled sponsor goes in `sponsors.CORRECTED` only
+when the record itself names the right one.

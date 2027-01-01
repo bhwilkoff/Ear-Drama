@@ -91,6 +91,23 @@ class FindCoreTest {
         assertTrue("the TV has no scenes", FindCore.rails(rows, collections, withScenes = false).none { it.kind == FindCore.RailKind.Scenes })
     }
 
+    // MEASURES (function): a person sees the Published in 1931 shelf on Record only from January to March, from 2027
+    // IF RED (2): hold the merge; a play would be offered as new to the public domain before or after it is
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/FindCore.kt: `today.monthValue <= 3 && it` -> `it`
+    @Test fun `new to the public domain waits for January 2027`() {
+        val dated = rows.mapIndexed { i, r -> if (i < 2) r.copy(year = 1931) else r }
+        fun first(y: Int, m: Int, d: Int, list: List<PlayRow> = dated) =
+            FindCore.rails(list, collections, today = java.time.LocalDate.of(y, m, d)).first()
+        assertTrue("December 31, 2026: no shelf", first(2026, 12, 31).id != "published-1931")
+        assertTrue("no shelf before 2027, whatever the rows say", first(2026, 1, 15, rows.map { it.copy(year = 1930) }).id != "published-1930")
+        val jan = first(2027, 1, 1)
+        assertEquals("Published in 1931" to 2, jan.title to jan.count)
+        assertTrue("March yes, April no", first(2027, 3, 31).id == "published-1931" && first(2027, 4, 1).id != "published-1931")
+        assertTrue("no play of the year: absent", first(2028, 1, 1).id != "published-1932")
+        assertTrue("no date (the TVs): no shelf", FindCore.rails(dated, collections).none { it.id == "published-1931" })
+        assertEquals(2, FindCore.collection(dated, collections, "published-1931")?.second?.size)
+    }
+
     @Test fun `a collection keeps its order and the plays neighbors`() {
         assertEquals(listOf("a", "f"), FindCore.collection(rows, collections, "ten-minutes")?.second?.map { it.id })
         assertNull(FindCore.collection(rows, collections, "nope"))

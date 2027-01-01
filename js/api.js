@@ -237,6 +237,15 @@ const API = (() => {
     return { x: left / a, y: top, w: s / a, h: s };
   }
 
+  /** A portrait that fills a phone's page head (§6.4g): where the square sits down an upright picture with a
+      face, 0 at the top to 1 at the bottom; null when the picture is not cropped. */
+  function headCrop(art) {
+    const a = artAspect(art);
+    const f = art && Array.isArray(art.face) && art.face.length === 4 ? art.face : null;
+    if (a === null || a >= 1 || !f) return null;
+    return Math.min(1, Math.max(0, (f[1] + f[3] / 2 - a / 2) / (1 - a)));
+  }
+
   /* ---- The grammar's decisions (WEB-DESIGN §6.4b, catalog-experience-design rule 11) ----
      The same rules and golden cases on Apple (Grammar.swift) and Android (Grammar.kt). */
 
@@ -360,7 +369,7 @@ const API = (() => {
     if (!mo) return m[1];
     if (mo > 12 || mo < 1) return iso;
     if (!day) return `${MON_ABBR[mo - 1]} ${m[1]}`;
-    if (new Date(Date.UTC(+m[1], mo - 1, day)).getUTCMonth() !== mo - 1) return iso;
+    if (new Date(Date.UTC(+m[1], mo - 1, day)).getUTCMonth() !== mo - 1) return `${MON_ABBR[mo - 1]} ${m[1]}`;
     return `${MON_ABBR[mo - 1]} ${day}, ${m[1]}`;
   }
 
@@ -392,9 +401,9 @@ const API = (() => {
   }
   /** The line under the name: "Best copy · 128 kbps · 29 min". `length` arrives formatted. A copy whose
       name already is its kbps and length (`named` false) does not say them twice. */
-  function recordingFacts(rec, isBest, length, variantLines, partialLine, named = true) {
+  function recordingFacts(rec, isBest, length, variantLines, partialLine, named = true, kind = null) {
     return [isBest ? 'Best copy' : null, named && rec.kbps ? `${rec.kbps} kbps` : null, named ? length : null,
-            (variantLines && variantLines[rec.variant]) || rec.variant || null, rec.partial ? partialLine : null]
+            kindLine(kind), (variantLines && variantLines[rec.variant]) || rec.variant || null, rec.partial ? partialLine : null]
       .filter(Boolean).join(' · ');
   }
 
@@ -417,13 +426,51 @@ const API = (() => {
     return [dates || 'Undated', s.network, s.star ? `with ${s.star}` : null, count].filter(x => x && String(x).trim());
   }
 
-  /** The facts of an episode's event line: its date (or Undated), network, sponsor, length, season,
-      and its number when the title does not already say it. `date` and `length` arrive formatted. */
+  /** A run's or an episode's published hour ("20:00", always Eastern: contract §3.1a) as "8:00 PM ET", or null. */
+  function hourET(t) {
+    const m = /^(\d\d):(\d\d)$/.exec(t || '');
+    return m ? `${+m[1] % 12 || 12}:${m[2]} ${+m[1] < 12 ? 'AM' : 'PM'} ET` : null;
+  }
+  /** The facts of an episode's event line: its date (or Undated), hour, network, sponsor or "Sustaining",
+      length, season, and its number when the title does not already say it. `date` and `length` arrive
+      formatted. A catalog older than the hour and `sustaining` names neither. */
   function episodeFacts(d, date, length) {
-    return [date || 'Undated', d.network, d.sponsor, length, d.season ? `Season ${d.season}` : null,
+    return [date || 'Undated', date ? hourET(d.airTime) : null, d.network, d.sponsor || (d.sustaining ? 'Sustaining' : null),
+            length, d.season ? `Season ${d.season}` : null,
             d.title && d.num !== null && d.num !== undefined ? `No. ${d.num}` : null]
       .filter(x => x !== null && x !== undefined && String(x).trim() !== '');
   }
+  const RUN_DAYS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'];
+  const DAY_NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+  function dayPhrase(days) {
+    const at = RUN_DAYS.map((d, i) => ((days || []).includes(d) ? i : -1)).filter(i => i >= 0);
+    const names = at.map(i => DAY_NAMES[i]);
+    if (names.length < 3) return names.join(' and ');
+    if (at[at.length - 1] - at[0] === at.length - 1) return `${names[0]} to ${names[names.length - 1]}`;
+    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+  }
+  /** One row of a show's Broadcast history (`series.runs`): years, network, day and hour, who paid. */
+  function runLine(r) {
+    const from = String(r.start || '').slice(0, 4), to = String(r.end || '').slice(0, 4);
+    return [to && to !== from ? `${from} to ${to}` : from, r.network,
+            [dayPhrase(r.days), hourET(r.time)].filter(Boolean).join(', '),
+            r.sponsor || (r.sustaining ? 'Sustaining' : null)].filter(Boolean).join(' \u00b7 ');
+  }
+  /** The episodes of one history row (contract §3.1a): a full air date from start through end (a run with
+      no end covers its first day) on one of its days. A row the catalog gave no count opens nothing. */
+  const RUN_WEEK = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];   // getUTCDay order
+  function runEpisodes(run, episodes) {
+    if (!(run.count > 0)) return [];
+    const end = run.end || run.start;
+    const unaired = new Set(run.unaired || []);   // auditions and rehearsals the pipeline found inside the run
+    return episodes.filter(e => {
+      const d = e.date || '';
+      return !unaired.has(e.id) && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= run.start && d <= end
+        && (run.days || []).includes(RUN_WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()]);
+    });
+  }
+  /** "Audition" or "Rehearsal" (`recordingKind`), a label beside the copy's others, or null. */
+  const kindLine = (kind) => ({ audition: 'Audition', rehearsal: 'Rehearsal' })[kind] || null;
 
   /* ---- Home and Browse (WEB-DESIGN §6.4c): the rules every platform mirrors ---- */
 
@@ -669,12 +716,16 @@ const API = (() => {
     return recs.filter(Boolean);
   }
 
+  const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  /** A missing value goes last. */
+  const lastIfNone = (a, b) => (a === b ? 0 : !a ? 1 : !b ? -1 : byText(a, b));
+
   /**
-   * "That night on the radio" (contract §3.3b): the other surviving broadcasts on an air date, the
-   * year's `search/dates` rows for that day, capped, by series then id (the date rows carry no
-   * network, so the web cannot order by it), then read as episodes. Only a full YYYY-MM-DD has a day.
+   * "That night on the radio" (contract §3.3b): every surviving broadcast of an air date, this episode
+   * among them, by hour, then network, then show name; a broadcast with no hour follows. Read from the
+   * year's `search/dates` rows. Only a full YYYY-MM-DD has a day, and a night of one is no schedule.
    */
-  async function sameDay(date, id, limit = 12, get = getJSON) {
+  async function sameDay(date, id, get = getJSON) {
     if (typeof date !== 'string' || date.length !== 10) return [];
     let file;
     try {
@@ -683,13 +734,22 @@ const API = (() => {
       if (e.kind === 'missing') return [];
       throw e;
     }
-    const ids = rowsOf(file.fields, file.rows).filter(r => r.date === date && r.id !== id)
-      .sort((a, b) => byText(a.series, b.series) || byText(a.id, b.id)).slice(0, limit).map(r => r.id);
-    if (!ids.length) return [];
-    const eps = await episodesByIds(ids, get);
-    return ids.map(i => eps.find(e => e.id === i)).filter(Boolean);
+    const index = await get('index/series.json');
+    const names = new Map(rowsOf(index.fields, index.rows).map(r => [r.key, r.name]));
+    const rows = rowsOf(file.fields, file.rows).filter(r => r.date === date)
+      .map(r => ({ id: r.id, series: r.series, seriesName: names.get(r.series) || r.series, title: r.title,
+        date: r.date, network: r.network || null, airTime: r.airTime || null }))
+      .sort((a, b) => lastIfNone(a.airTime, b.airTime) || lastIfNone(a.network, b.network)
+        || byText(a.seriesName, b.seriesName) || byText(a.id, b.id));
+    return rows.length > 1 && rows.some(r => r.id === id) ? rows : [];
   }
-  const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const NIGHT_CAP = 12;
+  /** The first view of a long night: 12 rows in order, moved down only as far as this episode needs. */
+  function nightWindow(rows, id, cap = NIGHT_CAP) {
+    const at = rows.findIndex(r => r.id === id);
+    const from = at < cap ? 0 : at - cap + 1;
+    return { from, shown: rows.slice(from, from + cap), more: rows.length > cap };
+  }
 
   /**
    * Listen's shelves (contract §5.1): the manifest's `listenShelves`, in order. onThisDay runs
@@ -749,6 +809,30 @@ const API = (() => {
       return { episode: ep, left: length ? length - p.t : null };
     }
     return null;
+  }
+  /**
+   * What Home's Resume row holds (WEB-DESIGN §4.2 item 3; catalog/tests/golden/home_started.json): the most recently
+   * heard episodes still half heard, from different shows, at most `count`. `count` is 1 under 700 wide, else 2.
+   */
+  function homeStarted(history, positions, count) {
+    const out = [], shows = new Set();
+    for (const ep of history || []) {
+      if (out.length >= count) break;
+      const card = resumeCard([ep], positions);
+      const show = ep && (ep.series || String(ep.id || '').split('|')[0]);
+      if (!card || shows.has(show)) continue;
+      shows.add(show);
+      out.push(card);
+    }
+    return out;
+  }
+  /** Where a box `box` (width over height) sits down a picture taller than it, 0 (top) to 1, to keep its face. */
+  function faceFocus(art, box) {
+    const f = art && art.face;
+    if (!f || !(art.width > 0 && art.height > 0)) return 0.5;
+    const seen = art.width / art.height / box;
+    if (seen >= 1) return 0.5;
+    return Math.min(1, Math.max(0, (f.y + f.h / 2 - seen / 2) / (1 - seen)));
   }
   /** "42 min left", "1 hr 5 min left", "Under a minute left". */
   function resumeLeft(seconds) {
@@ -1391,6 +1475,14 @@ const API = (() => {
   async function castableScripts() {
     const d = await getJSON('plays/castable-scripts.json', 30000);
     return Array.isArray(d.scripts) ? d.scripts : [];
+  }
+
+  /** The quoted craft passages and words (bible B7, B8), shipped beside the castable plays; none when the file is not there. */
+  async function craftWords(get = getJSON) {
+    try { return await get('plays/craft-words.json', 30000); } catch (e) {
+      if (e.kind !== 'missing') console.warn('craft words:', e.message);
+      return null;
+    }
   }
 
   /**
@@ -2089,13 +2181,13 @@ const API = (() => {
 
   return {
     rooms, read, plays, isOffline, offlineLine,
-    DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
+    DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, headCrop, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, runEpisodes, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, homeStarted, faceFocus, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,
-    sounds, transcript, transcriptCues, cuesURL, transcriptLines, transcriptLabel, transcriptSnippet, saidWords, searchSaidNumbers,
+    craftWords, sounds, transcript, transcriptCues, cuesURL, transcriptLines, transcriptLabel, transcriptSnippet, saidWords, searchSaidNumbers,
     dateQuery, dateLabel, searchAired,
     localDate, tonight, tonightFile, onAir, stations, onNow, ahead, castableScripts, radios, radioArt, playLibrary, playIndex, playCollections, playCharacters, playSaid, playLines, playScriptOnce, playScript, playWindowPicture, account,
   };

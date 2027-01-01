@@ -13,6 +13,7 @@
 const Store = (() => {
   'use strict';
 
+  let erased = false;
   const KEYS = { positions: 'ed.positions', history: 'ed.history', queue: 'ed.queue', follows: 'ed.follows',
                  rate: 'ed.rate', stamps: 'ed.stamps', recMode: 'ed.recmode' };
   const MAX_HISTORY = 200;
@@ -63,6 +64,7 @@ const Store = (() => {
   /* ---- Resume positions ---- */
   function position(id) { return read(KEYS.positions, {})[id] || null; }
   function savePosition(id, t, d) {
+    if (erased) return;
     const all = read(KEYS.positions, {});
     all[id] = { t: Math.floor(t), d: Math.floor(d || 0), at: Date.now() };
     const ids = Object.keys(all);
@@ -396,6 +398,9 @@ const Store = (() => {
     saveStamps({ h: {}, f: {}, q: null });
   }
 
+  /** Clear this device: the same, and the player's last save as the page reloads writes nothing back. */
+  function eraseListening() { clearListening(); erased = true; }
+
   /** Signed out or deleted: the listening stays here, and every row counts as unsent again. */
   function forgetSync() {
     const s = stamps();
@@ -407,5 +412,5 @@ const Store = (() => {
 
   return { position, positions, savePosition, resumeAt, progress, history, addHistory, removeHistory, clearHistory, inProgress,
            queue, enqueue, dequeue, moveInQueue, inQueue, follows, isFollowing, toggleFollow, rate, setRate, recorderMode, setRecorderMode,
-           onChange, card, syncUpload, markSynced, yieldQueue, hasPending, applyRemote, stubs, markGone, listed, fillCards, forgetSync, clearListening, forward };
+           onChange, card, syncUpload, markSynced, yieldQueue, hasPending, applyRemote, stubs, markGone, listed, fillCards, forgetSync, clearListening, eraseListening, forward };
 })();

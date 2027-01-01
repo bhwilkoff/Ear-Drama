@@ -160,7 +160,7 @@ nonisolated enum OwnText {
         }
     }
 
-    static let sample = "ANNA: Who is there.\n(A knock.)\nBEN: Only me."
+    static let sample = "ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me."
     static let kept = "Kept on this device"
     static let addedByYou = "Added by you"
     static let cannotPublish = "This script can\u{2019}t be published."
@@ -281,6 +281,12 @@ nonisolated enum OwnBuild {
     private static func shape(_ rec: OwnRecord) -> OwnJSON { OwnScript.toScript(OwnScript.done(rec.doc, keepOpen: rec.ear != nil), rec.meta) }
 
     static func refusal(_ rec: OwnRecord) -> OwnRefusal? { OwnScript.refusalOf(shape(rec)) }
+
+    /// The parts page's facts (§13): read from the script as it would be made, whether or not it can be yet.
+    static func facts(_ rec: OwnRecord) -> [String] {
+        guard let made = try? JSONDecoder().decode(PlayScript.self, from: Data(OwnScript.canonicalBytes(OwnScript.seal(shape(rec))))) else { return [] }
+        return ScriptReading.writerFacts(made)
+    }
 
     static func script(_ rec: OwnRecord, was: PlayScript?, taken: Set<String>, at: Date) -> (script: PlayScript?, refusal: OwnRefusal?) {
         let built = shape(rec)

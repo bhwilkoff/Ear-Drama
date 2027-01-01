@@ -7,6 +7,11 @@ import SwiftUI
 // same board as Home's On the air: the window at tier L across the board's top on a phone and a 320 pt column beside the
 // words from 560 pt, the words in the same order, then the strip. A picture keeps its own shape.
 
+extension EnvironmentValues {
+    /// The window's full height on an iPhone or iPad, set at the root; what a page head's height cap is measured from.
+    @Entry var pageHeight: CGFloat = .infinity
+}
+
 struct ItemHeadBoard: View {
     var kicker: AnyView? = nil
     let name: String
@@ -29,6 +34,11 @@ struct ItemHeadBoard: View {
     var customWindow: ((CGFloat) -> AnyView)? = nil
     @State private var failed = false
     @State private var loaded = false
+    @Environment(\.pageHeight) private var pageHeight
+    @Environment(AudioPlayer.self) private var player: AudioPlayer?
+
+    /// The mini player stands over the tab bar while something is loaded, so the head gives up its height too.
+    private var cap: CGFloat { ItemLead.headCap(screenHeight: pageHeight - (player?.item == nil ? 0 : 70)) }
 
     private var shown: Artwork? { failed ? nil : ItemLead.shown(art) }
     private var hasMark: Bool { cast != nil || first != nil || last != nil || !(years ?? []).isEmpty }
@@ -36,7 +46,7 @@ struct ItemHeadBoard: View {
     var body: some View {
         let ink = Color.onBoard(genre)
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            ItemHeadLayout(art: customWindow == nil ? shown : nil) {
+            ItemHeadLayout(art: customWindow == nil ? shown : nil, maxHeight: cap) {
                 window
                 words(ink)
                 if hasMark { mark }
@@ -119,6 +129,7 @@ struct ItemHeadBoard: View {
 /// strip. Measured from the proposal in one pass, so the board is the same height whenever it is drawn.
 private struct ItemHeadLayout: Layout {
     let art: Artwork?
+    let maxHeight: CGFloat
 
     private struct Frame {
         let window: CGSize
@@ -130,7 +141,7 @@ private struct ItemHeadLayout: Layout {
     }
 
     private func frame(_ width: CGFloat, _ subviews: Subviews) -> (Frame, CGFloat) {
-        let win = ItemLead.window(art: art, width: width)
+        let win = ItemLead.window(art: art, width: width, maxHeight: maxHeight)
         let beside = width >= ItemLead.besideFrom
         let pad = beside ? Spacing.s6 : Spacing.s4
         let sideBySide = beside && !win.plate
@@ -150,8 +161,10 @@ private struct ItemHeadLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let (f, height) = frame(bounds.width, subviews)
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(f.window))
         let sideBySide = f.beside && !f.plate
+        // A window narrower than the board it stands over is centered: a strip on one side reads as a mistake.
+        let inset = sideBySide ? 0 : max(bounds.width - f.window.width, 0) / 2
+        subviews[0].place(at: CGPoint(x: bounds.minX + inset, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(f.window))
         let x = bounds.minX + f.pad + (sideBySide ? f.window.width : 0)
         let wordsWidth = max(bounds.width - 2 * f.pad - (sideBySide ? f.window.width : 0), 1)
         let top = bounds.minY + (sideBySide ? 0 : f.window.height) + f.pad
@@ -163,7 +176,7 @@ private struct ItemHeadLayout: Layout {
     }
 }
 
-/// A head picture at its own shape, never cropped, graded as everywhere; a failure is reported so the board falls back to the label.
+/// A head picture at its own shape (a phone's portrait with a face fills a square, cropped toward it), graded as everywhere; a failure is reported so the board falls back to the label.
 private struct HeadPicture: View {
     let art: Artwork
     let size: CGSize
@@ -172,8 +185,12 @@ private struct HeadPicture: View {
     @Environment(\.displayScale) private var scale
 
     var body: some View {
+        let top = abs(size.width - size.height) < 0.5 ? ItemLead.headCrop(art) : nil
+        let height = top == nil ? size.height : size.width / art.drawnAspect
         GradedImage(url: art.url(pixels: Double(size.width * scale)), grade: Grammar.gradeOf(art), onFail: onFail, onLoad: onLoad)
-            .frame(width: size.width, height: size.height)
+            .frame(width: size.width, height: height)
+            .offset(y: -(top ?? 0) * (height - size.height))
+            .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .accessibilityHidden(true)
     }

@@ -16,6 +16,7 @@ import build_projection as B
 import genres as G
 import art_policy as AP
 import sponsors as SP
+import broadcast as BR
 from sort_name import sort_name
 
 ran = failed = 0
@@ -27,6 +28,11 @@ def check(name, got, want):
     if got != want:
         failed += 1
         print(f"FAIL {name}: got {got!r}, want {want!r}")
+
+
+check("a real day is kept", B.real_date("1944-02-29"), "1944-02-29")
+check("a day the calendar lacks is no date", B.real_date("1939-02-29"), None)
+check("no date stays none", B.real_date(None), None)
 
 
 def fixture(path):
@@ -87,6 +93,11 @@ def fixture(path):
         ("suspense", "1", "Autolite", "1948-01-01", "", "x"),
         ("suspense", "1", "Sustained", "1949-01-01", "1949-12-31", "x"),
         ("suspense", "1", "Undated Soap", "", "", "x")])
+    d.execute("CREATE TABLE program_runs (series_key, otrr_idp, network, country, start, end, day, time, "
+              "length_min, sponsor, source)")
+    d.executemany("INSERT INTO program_runs VALUES (?,?,?,?,?,?,?,?,?,?,?)", [
+        ("suspense", "1", "CBS", "USA", "1943-01-01", "1943-12-31", "Tu", "10:00 PM", 30, "Roma Wines", "x"),
+        ("suspense", "1", "CBS", "USA", "1949-01-01", "1949-12-31", "Th", "9:00 PM", 30, "Sustained", "x")])
     d.commit()
     d.close()
 
@@ -169,6 +180,11 @@ CONTRACT = {
     "gain_db stays empty (the target lives in clients)": "SELECT COUNT(*) FROM episodes WHERE gain_db IS NOT NULL",
     "a sponsor needs a full air date and is never a non-sponsor marker": "SELECT COUNT(*) FROM episodes WHERE "
         "sponsor IS NOT NULL AND (LENGTH(air_date) != 10 OR LOWER(sponsor) IN ('sustained','multi','syndicated','unknown','none'))",
+    "an hour needs a full air date and is HH:MM; sustaining is 1 and unsponsored": "SELECT COUNT(*) FROM episodes "
+        "WHERE (air_time IS NOT NULL AND (LENGTH(air_date) != 10 OR air_time NOT GLOB '[0-2][0-9]:[0-5][0-9]')) OR "
+        "(air_minutes IS NOT NULL AND air_time IS NULL) OR "
+        "(sustaining IS NOT NULL AND (sustaining != 1 OR sponsor IS NOT NULL OR LENGTH(air_date) != 10)) OR "
+        "(recording_kind IS NOT NULL AND recording_kind NOT IN ('audition','rehearsal'))",
     "a genre is one of the eight and names the source that placed it": "SELECT COUNT(*) FROM series WHERE "
         "(genre IS NULL) != (genre_source IS NULL) OR genre NOT IN ('drama','mystery','scifi','western','comedy',"
         "'news','documentary','serial')",
@@ -209,6 +225,15 @@ check("sponsor_for: a title naming another sponsor of the series shows none",
       (SP.sponsor_for(jb, "j", "1934-10-14", "First show for Jell-O - part 1"), SP.sponsor_for(jb, "j", "1934-10-14", "Grocery Store Owner")),
       (None, "General Tire"))
 check("control: a title naming the run's own sponsor keeps it", SP.sponsor_for(jb, "j", "1934-06-01", "The General Tire Hour"), "General Tire")
+# MEASURES (truth): a garbled sponsor the series' own record sets right is never shown; another series keeps its own
+# IF RED (2): fix before the next publish
+_sp = sqlite3.connect(":memory:")
+_sp.executescript("""CREATE TABLE sponsors (series_key, sponsor, start, end);
+INSERT INTO sponsors VALUES ('helloamericans', 'C. I. A.', '1942-11-15', '1943-01-31'), ('other', 'C. I. A.', '1942-11-15', '1943-01-31');""")
+_got = SP.load(_sp)
+check("sponsor: the garbled name is set right for its series",
+      SP.sponsor_for(_got, "helloamericans", "1942-12-06"), "Office of the Coordinator of Inter-American Affairs")
+check("control: the same letters on another series stay", SP.sponsor_for(_got, "other", "1942-12-06"), "C. I. A.")
 check("grade: a picture spanning 0.02-0.42 is stretched to the cap and centered",
       tuple(round(v, 3) for v in AP.grade_levels(0.02, 0.42)), (1.6, 0.148))
 check("grade: a range of 0.1-0.9 stretches by 0.92 / 0.8 and puts the black point at 0.04",
@@ -229,6 +254,103 @@ check("genre: a LibriVox work is drama", G.genre_of(None, None, librivox=True), 
 check("control: an unmapped label is no genre", G.genre_of(["Music", "Other"], "OTR-Miscellaneous"), (None, None))
 check("control: every mapped value is one of the eight",
       set(G.OTRR.values()) | set(G.RADIOECHOES.values()) <= set(G.GENRES), True)
+
+
+def run(**kw):
+    return {"start": "1943-01-01", "end": "1943-12-31", "days": ("Tu",), "time": "20:00", "network": "CBS",
+            "us": True, "minutes": 30, "sponsor": "Sustained", **kw}
+
+
+def facts(runs, date="1943-05-25", network="CBS", titles=("Sorry, Wrong Number",), sponsor_runs=None):
+    return BR.episode_facts(runs, sponsor_runs or {}, "s", date, network, titles)
+
+
+# Contract §3.1a. 1943-05-25 was a Tuesday. A fact only when the source supports it.
+check("night: one US run with the right weekday gives hour, length, sustaining", facts([run()]), ("20:00", 30, 1))
+check("night: a sponsored run is not sustaining", facts([run(sponsor="Roma Wines")]), ("20:00", 30, None))
+check("control: a wrong weekday gives nothing", facts([run(days=("W",))]), (None, None, None))
+check("control: two covering runs give nothing", facts([run(), run(time="21:00")]), (None, None, None))
+check("control: a UK run gives nothing", facts([run(us=False)]), (None, None, None))
+check("control: a UK run beside a US one gives nothing", facts([run(), run(us=False, network="BBC")]),
+      (None, None, None))
+check("control: a syndicated run has no one hour", facts([run(network="Syndicated")], network=None), (None, None, None))
+check("control: a month-only date gives nothing", facts([run()], date="1943-05"), (None, None, None))
+check("control: a date after the run gives nothing", facts([run()], date="1944-05-23"), (None, None, None))
+check("control: a run with no end is known only for its first day",
+      (facts([run(end=None)])[0], facts([run(start="1943-05-25", end=None)])[0]), (None, "20:00"))
+check("control: another network's witness gives nothing", facts([run()], network="NBC"), (None, None, None))
+check("night: NBC Blue and Blue are one network", facts([run(network="NBC Blue")], network="Blue")[0], "20:00")
+check("control: an audition never aired", facts([run()], titles=("Sorry, Wrong Number (audition)",)),
+      (None, None, None))
+check("control: a sponsor the dated sponsor runs name means not sustaining",
+      facts([run()], sponsor_runs={"s": [("1943-01-01", "1943-12-31", False, "Roma Wines")]}), ("20:00", 30, None))
+check("control: a title naming a sponsor of the series means not sustaining",
+      facts([run()], titles=("The Roma Wines Show",),
+            sponsor_runs={"s": [("1950-01-01", "1950-12-31", False, "Roma Wines")]}), ("20:00", 30, None))
+check("kind: labels", [BR.recording_kind(t) for t in
+      ("Dead of Night (Audition)", "Aunt Jemima -- Audition Program", "The Railroad (rehearsal)",
+       "Contests - Dress Rehearsal", "Carolyn_Day_-_Audition_3", "Secret Word - Air - Audition -")],
+      ["audition", "audition", "rehearsal", "rehearsal", "audition", "audition"])
+check("control: kind is never read from a plot", [BR.recording_kind(t) for t in
+      ("The Audition", "Audition", "Jane's Phone Calls Interrupt Rehearsals", "A Rocky Rehearsal",
+       "Jane Gets Johnny Ready for an Audition", "Pre-Audition Jitters", "Unrehearsed Courtroom", None)],
+      [None] * 8)
+check("clock", [BR.clock(t) for t in ("8:00 PM", "12:00 PM", "12:15 AM", "6:35 PM", "8 PM", None)],
+      ["20:00", "12:00", "00:15", "18:35", None, None])
+# MEASURES (copy): a listener is never told an evening broadcast aired in the morning ("8:00 AM ET")
+# IF RED (2): fix before the publish
+# SEEN RED: catalog/tools/broadcast.py: `if not t or t < "06:00" or (t < "12:00" and any((r["time"] or "") >= "17:00" for r in runs)):` -> `if not t:`
+_mistyped = run(time="08:00")
+check("night: a morning hour beside the series' evening run is an AM for PM typo and gives no hour",
+      facts([_mistyped, run(start="1940-01-01", end="1940-12-31", days=("M",), time="21:00")]), (None, None, 1))
+check("night: a morning series keeps its hour", facts([run(time="09:30")])[0], "09:30")
+check("control: no network program before 6 AM", facts([run(time="05:15")])[0], None)
+check("history: an untrusted hour is no row",
+      [r["time"] for r in BR.series_runs([_mistyped, run(start="1944-01-01", end="1944-12-31", time="21:00")], [])],
+      ["21:00"])
+_sp = [("1943-01-01", "1943-12-31", False, "Roma Wines"), ("1943-01-01", "1943-12-31", False, "Multi")]
+check("history: sustaining, sponsor, and neither when mixed or stale",
+      [{k: r[k] for k in ("sponsor", "sustaining") if k in r} for r in BR.series_runs(
+          [run(), run(start="1943-02-01", sponsor="Roma Wines"), run(start="1943-03-01", sponsor="Sustained; Roma Wines"),
+           run(start="1950-01-01", end="1950-12-31", sponsor="Roma Wines"), run(start="1943-04-01", sponsor="Multi")], _sp)],
+      [{"sustaining": True}, {"sponsor": "Roma Wines"}, {}, {}, {}])
+check("history: US national runs with a day and a time only", BR.series_runs(
+    [run(us=False), run(network="Syndicated"), run(days=()), run(time=None)], []), [])
+_nbc = dict(network="NBC", days=("Su",), start="1936-10-04", end="1942-05-31")
+check("history: one network at two hours on the same days is neither",
+      BR.series_runs([run(time="18:00", **_nbc), run(time="19:00", **{**_nbc, "network": "NBC Red", "start": "1936-10-11"})], []), [])
+check("history: a time change, another day, and another network all stay",
+      [r["time"] for r in BR.series_runs(
+          [run(time="18:00", **_nbc), run(time="19:00", **{**_nbc, "start": "1942-05-31", "end": "1944-01-01"}),
+           run(time="20:00", **{**_nbc, "days": ("F",)}), run(time="21:00", **{**_nbc, "network": "CBS"})], [])],
+      ["20:00", "18:00", "21:00", "19:00"])
+check("history: a series that shared its name keeps only runs covering its own broadcasts",
+      [r["start"] for r in BR.series_runs([run(), run(start="1950-01-01", end="1950-12-31")], [], ["1943-05-25"])],
+      ["1943-01-01"])
+
+# MEASURES (feature): pressing a run in a show's history opens the broadcasts of that run, and the count beside it
+# is the number of rows it opens; an undated episode is in no run
+# IF RED (2): fix before the publish; the history would count one thing and list another
+# SEEN RED: catalog/tools/broadcast.py `series_runs`: `if not off and in_run(row, air)` -> `if in_run(row, air)`
+# SEEN RED: catalog/tools/broadcast.py `in_run`: `return bool(covering([row], air_date)) and day in row["days"]` ->
+# `return bool(covering([row], air_date))`
+with open(os.path.join(os.path.dirname(__file__), "golden", "broadcast_facts.json"), encoding="utf-8") as f:
+    _golden = json.load(f)["runEpisodes"]
+for case in _golden:
+    eps = [(e["id"], e["date"], BR.unaired([e.get("title")])) for e in case["episodes"]]
+    built = BR.series_runs([run(start=r["start"], end=r["end"], days=tuple(r["days"]), network=r["network"]) for r in case["runs"]],
+                           [], None, eps)
+    check(f"run episodes: {case['name']}",
+          [[eid for eid, d, off in eps if not off and BR.in_run(r, d)] for r in case["runs"]], case["want"])
+    check(f"run count and unaired: {case['name']}",
+          [(x["count"], x.get("unaired")) for x in sorted(built, key=lambda x: x["start"])],
+          [(len(w), r.get("unaired")) for r, w in zip(case["runs"], case["want"])])
+_two = BR.series_runs([run(end="1943-12-31"), run(start="1944-01-01", end="1944-12-31", days=("Su",)),
+                       run(start="1950-01-01", end="1950-12-31")], [], None,
+                      [("late", "1943-06-01", False), ("early", "1943-05-25", False), ("sun", "1944-01-02", False),
+                       ("und", None, False), ("aud", "1943-05-18", True)])
+check("history: each run counts its own broadcasts and names the earliest; a run with none names nothing",
+      [(r["count"], r.get("first")) for r in _two], [(2, "early"), (1, "sun"), (0, None)])
 
 
 def violations(db):
@@ -323,6 +445,18 @@ with tempfile.TemporaryDirectory() as tmp:
         "SELECT sponsor FROM episodes WHERE id = 'suspense|1943-05-25'").fetchone()[0], "Roma Wines")
     check("control: 'Sustained' is not a sponsor, and an undated run never covers", c.execute(
         "SELECT sponsor FROM episodes WHERE id = 'suspense|1949-09-15'").fetchone()[0], None)
+    night = "SELECT air_time, air_minutes, sustaining, recording_kind FROM episodes WHERE id = ?"
+    check("night: the covering run gives the hour, not sustaining beside a sponsor",
+          c.execute(night, ("suspense|1943-05-25",)).fetchone(), ("22:00", 30, None, None))
+    check("night: a sustaining run", c.execute(night, ("suspense|1949-09-15",)).fetchone(), ("21:00", 30, 1, None))
+    check("history: the series carries its runs, oldest first", json.loads(c.execute(
+        "SELECT runs FROM series WHERE key = 'suspense'").fetchone()[0]), [
+        {"start": "1943-01-01", "end": "1943-12-31", "days": ["Tu"], "time": "22:00", "network": "CBS",
+         "sponsor": "Roma Wines", "count": 1, "first": "suspense|1943-05-25"},
+        {"start": "1949-01-01", "end": "1949-12-31", "days": ["Th"], "time": "21:00", "network": "CBS",
+         "sustaining": True, "count": 1, "first": "suspense|1949-09-15"}])
+    check("control: a series with no runs has none", c.execute(
+        "SELECT runs FROM series WHERE key = 'bare'").fetchone()[0], None)
     c.close()
     check("contract holds on the fixture", violations(dst), {})
     clean = os.path.join(tmp, "clean.sqlite")

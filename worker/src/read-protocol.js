@@ -52,6 +52,13 @@ export const KINDS = ["adult", "class"];
 export const ROLES = ["reader", "screen"];
 export const MAX_SEATS = 64;
 
+/** The Sound seat (PLAYS-DESIGN §12.2): pads a scene at most, and how long the room keeps a press for a polling screen. */
+export const MAX_PADS = 12;
+export const HEARD_MS = 10 * 1000;
+export const MAX_HEARD = 8;
+/** A sound pack cue id (`doors-door-open`). A person's own sounds and takes never travel. */
+const CUE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
 const SEAT_ID = /^[A-Za-z0-9_-]{1,32}$/;
 /** An adult reader's own name on join (optional): "Waiting for Ann" (T5). A class's names are its seats. */
 export const NAME_MAX = 40;
@@ -178,6 +185,43 @@ export function cleanAssignments(raw, cast, seats) {
 }
 
 /**
+ * GROUP PARTS (PLAYS-DESIGN §2.9 rule 11a): the speaking parts that are several people. The lists are
+ * held to catalog/tests/golden/group_parts.json, as every client's are.
+ */
+export const GROUP_FIRST = ["all", "both"];
+export const GROUP_WHOLE = ["everyone", "everybody", "omnes", "crowd", "mob", "chorus", "company", "together"];
+export const GROUP_LAST = ["attendants", "boys", "children", "citizens", "courtiers", "girls", "guards", "guests", "men", "neighbors",
+  "others", "peasants", "people", "sailors", "servants", "soldiers", "townspeople", "villagers", "voices", "women"];
+
+export function groupPart(name) {
+  const words = String(name || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ");
+  if (words[0] === "the") words.shift();
+  if (!words.length || !words[0]) return false;
+  if (GROUP_FIRST.includes(words[0])) return true;
+  if (words.length === 1 && GROUP_WHOLE.includes(words[0])) return true;
+  return !words.includes("of") && GROUP_LAST.includes(words[words.length - 1]);
+}
+
+/**
+ * EVERYONE (PLAYS-DESIGN §12.3 mode 0). A group part the leader marked is every reader's while the room
+ * reads or rehearses; while it records, the receiving device's.
+ */
+export function isEveryone(room, part) {
+  return (room.everyone || []).includes(part);
+}
+
+function markEveryone(room, cast, memberId, msg, now) {
+  if (!canLead(room, memberId)) return { error: "leader_only" };
+  if (room.mode === "record") return { error: "not_while_recording" };
+  if (!msg || typeof msg.on !== "boolean" || typeof msg.part !== "string") return { error: "bad_message" };
+  if (!partSet(cast).has(msg.part)) return { error: "no_such_part" };
+  if (!msg.part.startsWith("role:") || !groupPart(msg.part.slice(5))) return { error: "not_a_group_part" };
+  if (isEveryone(room, msg.part) === msg.on) return { room, changed: false };
+  const everyone = msg.on ? [...(room.everyone || []), msg.part].sort() : room.everyone.filter((p) => p !== msg.part);
+  return { room: { ...room, everyone, generation: room.generation + 1, touched_at: now }, changed: true };
+}
+
+/**
  * A new room. `input` is `{ code, kind, script_id, script_revision, mode?,
  * production_id?, class_id?, seats?, assignments? }`; the transport has
  * already checked the cast against the castable manifest. The creator is the
@@ -263,6 +307,12 @@ export function whoReads(room, cast, members, lineId, now) {
   const i = indexOf(cast, lineId);
   if (i < 0) return null;
   const part = cast[i][1];
+  if (isEveryone(room, part)) {
+    // Held by no one; in Record the receiving device reads it.
+    const by = room.mode === "record" ? receiverOf(room) : null;
+    const ids = liveMembers(members, now).filter((m) => (by ? m.id === by : m.role === "reader")).map((m) => m.id);
+    return { part, seat: null, holder: by, members: ids, everyone: true };
+  }
   if (room.kind === "class") {
     const a = assignmentFor(room, cast, i);
     const seat = a ? a.seat : null;
@@ -276,6 +326,7 @@ export function whoReads(room, cast, members, lineId, now) {
 
 function holds(room, cast, member, i) {
   if (!member) return false;
+  if (isEveryone(room, cast[i][1])) return room.mode === "record" ? member.id === receiverOf(room) : member.role === "reader";
   if (room.kind === "class") {
     const a = assignmentFor(room, cast, i);
     return !!a && !!member.seat && a.seat === member.seat;
@@ -284,6 +335,7 @@ function holds(room, cast, member, i) {
 }
 
 function held(room, cast, i) {
+  if (isEveryone(room, cast[i][1])) return true;
   return room.kind === "class" ? !!assignmentFor(room, cast, i) : !!room.claims[cast[i][1]];
 }
 
@@ -358,8 +410,10 @@ export function applyCursor(room, cast, memberId, msg, now) {
   if (!msg || typeof msg.line !== "string" || indexOf(cast, msg.line) < 0) return { error: "no_such_line" };
   if (msg.line === room.cursor) return { room, changed: false };
   if (msg.base !== room.cursor_gen) return { error: "stale", detail: room.cursor_gen };
+  // `read_at`: when this table read's first line turned (PLAYS-DESIGN §12.3); a change of mode drops it.
+  const read_at = room.mode === "read" && !room.read_at ? { read_at: now } : {};
   return {
-    room: { ...room, cursor: msg.line, cursor_gen: room.cursor_gen + 1, generation: room.generation + 1, touched_at: now },
+    room: { ...room, ...read_at, cursor: msg.line, cursor_gen: room.cursor_gen + 1, generation: room.generation + 1, touched_at: now },
     changed: true,
   };
 }
@@ -372,14 +426,15 @@ export function applyCursor(room, cast, memberId, msg, now) {
  * its line is marked done and the cursor stays where the leader put it, so
  * the line does not open a microphone again when the cursor comes back (T7c:
  * the leader's press racing a take reopened the line, two takes of one line).
- * The leader's Again reopens a done line on purpose.
+ * The leader's Again reopens a done line on purpose. A take that was waiting when
+ * the leader left Record is done the same way, and the cursor stays.
  */
 function lineDone(room, cast, members, member, msg, now) {
-  if (room.mode !== "record") return { error: "not_recording" };
+  if (room.mode !== "record" && !room.recorded) return { error: "not_recording" };
   const i = msg ? indexOf(cast, msg.line) : -1;
   if (i < 0) return { error: "no_such_line" };
   if (!holds(room, cast, member, i)) return { error: "not_your_line" };
-  if (msg.line !== room.cursor) {
+  if (msg.line !== room.cursor || room.mode !== "record") {
     if (room.done.includes(msg.line)) return { room, changed: false };
     return { room: { ...room, done: [...room.done, msg.line], generation: room.generation + 1, touched_at: now }, changed: true };
   }
@@ -455,14 +510,82 @@ export function takeSeat(room, members, memberId, seat, move, now) {
 }
 
 /**
+ * THE SOUND SEAT (PLAYS-DESIGN §12.2). A scene's pads: the cues the production places in it, in script
+ * order, then the ones the holder added; pack cues only, each once, MAX_PADS at most.
+ */
+export function scenePads(placed, added) {
+  const out = [];
+  for (const id of [...placed, ...added]) {
+    if (typeof id !== "string" || !CUE_ID.test(id) || out.includes(id)) continue;
+    out.push(id);
+    if (out.length === MAX_PADS) break;
+  }
+  return out;
+}
+
+export function screenHere(members, now) {
+  return liveMembers(members, now).some((m) => m.role === "screen");
+}
+
+/** Whether a member may take Sound now: a refusal or null. A holder gone MEMBER_GONE_MS has given it up. */
+export function soundRefusal(room, members, memberId, now) {
+  if (room.ended) return "room_ended";
+  if (room.mode === "record") return "not_while_recording";
+  const me = members.find((m) => m.id === memberId);
+  if (!me || me.role !== "reader") return "readers_only";
+  if (room.sound_by && room.sound_by !== memberId && isLive(members.find((m) => m.id === room.sound_by), now)) return "sound_taken";
+  return null;
+}
+
+/** Whether a press is heard: the holder, not in Record, a screen in the room, a cue the screen was given (null is Stop). */
+export function pressRefusal(room, members, memberId, cue, now) {
+  if (room.ended) return "room_ended";
+  if (room.mode === "record") return "not_while_recording";
+  if (!memberId || room.sound_by !== memberId) return "sound_holder_only";
+  if (!screenHere(members, now)) return "no_screen";
+  if (cue !== null && !(room.pads || []).includes(cue)) return "bad_pads";
+  return null;
+}
+
+/** The presses a screen has not played yet: those after number `seen`. */
+export function soundsAfter(heard, seen) {
+  return (heard || []).filter((h) => h.n > seen);
+}
+
+function soundSeat(room, members, memberId, msg, now) {
+  const bump = (patch) => ({ room: { ...room, ...patch, generation: room.generation + 1, touched_at: now }, changed: true });
+  if (msg.type === "sound") {
+    if (typeof msg.take !== "boolean") return { error: "bad_message" };
+    if (!msg.take) return room.sound_by === memberId ? bump({ sound_by: null, pads: [] }) : { room, changed: false };
+    const no = soundRefusal(room, members, memberId, now);
+    if (no) return { error: no };
+    return room.sound_by === memberId ? { room, changed: false } : bump({ sound_by: memberId, pads: [] });
+  }
+  if (msg.type === "pads") {
+    if (room.sound_by !== memberId) return { error: "sound_holder_only" };
+    if (room.mode === "record") return { error: "not_while_recording" };
+    const c = msg.cues;
+    if (!Array.isArray(c) || c.length > MAX_PADS || scenePads(c, []).length !== c.length) return { error: "bad_pads" };
+    return JSON.stringify(c) === JSON.stringify(room.pads || []) ? { room, changed: false } : bump({ pads: c.slice() });
+  }
+  const cue = msg.cue === undefined ? null : msg.cue;
+  const no = pressRefusal(room, members, memberId, cue, now);
+  if (no) return { error: no };
+  const n = (room.sound_n || 0) + 1;
+  const heard = [...(room.heard || []).filter((h) => now - h.at <= HEARD_MS), { n, cue, at: now }].slice(-MAX_HEARD);
+  return bump({ sound_n: n, heard });
+}
+
+/**
  * A member out of the room: their row and so their key, and the parts they claimed, which open again. A class's
  * lead comes back to its teacher; an adult room's passes on in `settle`.
  */
 function without(room, members, id, now) {
   const claims = Object.fromEntries(Object.entries(room.claims).filter(([, holder]) => holder !== id));
   const leader = room.kind === "class" && room.leader === id ? room.owner : room.leader;
+  const sound = room.sound_by === id ? { sound_by: null, pads: [] } : {};
   return {
-    room: { ...room, claims, leader, generation: room.generation + 1, touched_at: now },
+    room: { ...room, ...sound, claims, leader, generation: room.generation + 1, touched_at: now },
     members: members.filter((m) => m.id !== id),
     changed: true,
   };
@@ -520,7 +643,15 @@ export function applyMessage(world, memberId, msg, now) {
       if (!canLead(room, memberId)) return { error: "leader_only" };
       if (!MODES.includes(msg.mode)) return { error: "bad_mode" };
       if (msg.mode === room.mode) return out({});
-      return out({ room: { ...room, mode: msg.mode, generation: room.generation + 1, touched_at: now }, changed: true });
+      // `recorded`: the room has left Record, so a take may still be waiting on a reader's device (recordRefusal).
+      // Never during a take: entering Record silences what a screen still has to play.
+      return out({ room: { ...room, mode: msg.mode, read_at: undefined, ...(room.mode === "record" ? { recorded: true } : {}), ...(msg.mode === "record" && room.heard ? { heard: [] } : {}), generation: room.generation + 1, touched_at: now }, changed: true });
+    case "sound":
+    case "pads":
+    case "pad":
+      return out(soundSeat(room, seen, memberId, msg, now));
+    case "everyone":
+      return out(markEveryone(room, cast, memberId, msg, now));
     case "claim":
       return out(claimInRoom(room, cast, me, msg.part));
     case "release": {
@@ -570,8 +701,11 @@ export function settle(room, members, now) {
   const keep = members.filter(
     (m) => now - m.seen_at <= MEMBER_FORGET_MS || m.id === g.leader || m.id === room.owner || claimed.has(m.id),
   );
+  // A forgotten device's Sound seat is free again.
+  const lost = !!room.sound_by && !keep.some((m) => m.id === room.sound_by);
   const changed = g.leader !== room.leader || keep.length !== members.length;
-  const next = g.leader !== room.leader ? { ...room, leader: g.leader, generation: room.generation + 1 } : room;
+  const freed = lost ? { ...room, sound_by: null, pads: [] } : room;
+  const next = g.leader !== room.leader ? { ...freed, leader: g.leader, generation: room.generation + 1 } : lost ? { ...freed, generation: room.generation + 1 } : room;
   return { room: next, members: keep, waiting: g.waiting, changed };
 }
 
@@ -606,14 +740,15 @@ export function receiverOf(room) {
 
 /**
  * Whether a member may send a take of a line now: a refusal string or null.
- * Only in Record mode, only a reader, and only a line they hold (an adult's
- * claimed part, a seat's assignment with its range). Any held line, not only
+ * Only in Record mode, or after it (a take still waiting on the reader's device
+ * when the leader leaves Record is still the room's), only a reader, and only a
+ * line they hold (an adult's claimed part, a seat's assignment with its range). Any held line, not only
  * the cursor's: a line passed while a device was away records later (§12.6).
  * The receiver's own device records into itself and sends nothing.
  */
 export function recordRefusal(room, cast, member, lineId) {
   if (room.ended) return "room_ended";
-  if (room.mode !== "record") return "not_recording";
+  if (room.mode !== "record" && !room.recorded) return "not_recording";
   if (!member || member.role !== "reader") return "readers_only";
   const i = indexOf(cast, lineId);
   if (i < 0) return "no_such_line";
@@ -644,6 +779,8 @@ export function joinSnapshot(room, cast, members, memberId, now) {
     leader: room.leader,
     leader_name: leaderName(room, members),
     read_open: !!room.read_open,
+    ...(room.recorded ? { recorded: true } : {}),
+    ...(room.read_at ? { read_at: room.read_at } : {}),
     waiting_for_leader: leaderGone(room, members, now).waiting,
     you: me
       ? { id: me.id, role: me.role, seat: me.seat, name: me.name || null, leads: canLead(room, me.id), owner: room.owner === me.id, receives: receiverOf(room) === me.id, parts: partsOf(room, me) }
@@ -657,6 +794,9 @@ export function joinSnapshot(room, cast, members, memberId, now) {
     seats: room.seats,
     assignments: room.assignments,
     done: room.done,
+    ...((room.everyone || []).length ? { everyone: room.everyone } : {}),
+    ...(room.sound_by ? { sound_by: room.sound_by, pads: room.pads || [] } : {}),
+    ...((room.heard || []).some((h) => now - h.at <= HEARD_MS) ? { heard: room.heard.filter((h) => now - h.at <= HEARD_MS) } : {}),
     server_time: now,
   };
 }

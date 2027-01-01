@@ -24,7 +24,7 @@ mapping below is the whole policy:
 
 The Duo set (IPHONE_DUO_PROFILE) shows the iOS 27.1 SDK's layout, which a
 store build made with an earlier SDK does not have (store-submission-playbook,
-"iPhone Duo"). It is staged since 2026-11-16: appstore-build-x27.yml selects
+"iPhone Duo"). It is staged since 2026-11-16: appstore-build.yml selects
 Xcode 27.2 (run 43644228466), so store builds carry the 27.1+ SDK. Capture it
 on the real Duo with the same SDK (devicectl --display-unique-id picks the outer
 1398x2034 or inner 2007x2853 display).

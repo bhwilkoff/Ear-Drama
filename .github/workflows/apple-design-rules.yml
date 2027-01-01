@@ -1,16 +1,20 @@
 # Apple design rules: the static checks in tools/test_apple_design_rules.py
-# on every push that touches Swift. Kept out of appstore-build.yml, whose
+# before a merge that touches Swift, and after it. Kept out of appstore-build.yml, whose
 # edited copy GitHub held as "may be malicious" (2026-11-09).
 name: Apple design rules
 on:
-  push:
-    branches: [main]
-    paths:
+  pull_request:
+    paths: &paths
       - 'apple/**'
       - 'project.yml'
       - 'tools/test_apple_design_rules.py'
       - 'tools/test_built_info_plist.py'
       - 'tools/test_no_model_in_bundle.py'
+      - 'tools/studio_pane_check.py'
+      - 'tools/test_studio_pane_check.py'
+  push:
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,3 +32,4 @@ jobs:
       - run: python3 tools/test_apple_design_rules.py
       - run: python3 tools/test_built_info_plist.py --source
       - run: python3 tools/test_no_model_in_bundle.py
+      - run: python3 tools/test_studio_pane_check.py

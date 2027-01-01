@@ -11,6 +11,9 @@ The owner, December 22, 2026: "There is no perfect version that can be used for 
 1. Look at the drawn screen, at phone size and one large size, in light and dark. Code is not a screen. If you have no picture, say which screens you did not see, and do not pass them.
 2. Look at `docs/images/judge/control.png` first and answer the questions for it. It is a screen made wrong on purpose. Whoever asked for the review checks those answers against `docs/images/judge/control-answers.md`, which the reader does not open. If the reader missed any, the review does not count.
 
+The fleet plugin does the same by itself for layout. Its readers (`layout.py`) first judge two pages of the plugin's own, one
+right and one with its words against its cards, and when they get either wrong, no answer of theirs counts.
+
 ## The questions
 
 Each is yes, no, or could not see. A no needs all three: **where** (the screen and element, or the file and line), **the expectation** (the document and its words, quoted), and **the fix** in one sentence.
@@ -31,5 +34,24 @@ Each is yes, no, or could not see. A no needs all three: **where** (the screen a
 An app's own design document wins over the shared ones. A skill named here is in `.claude/skills/` or in the plugin of the same name.
 
 ## After judging
+
+The report ends with a table: the screen, its files, the picture that was opened, and Pass, Finding, or Later. The fleet's
+merge step reads the table from a comment under `Screens at <commit>` and checks it against the pictures that were opened.
+
+"Not seen" is a failure, not a footnote. `grid.py` in the fleet plugin lists every screen from the code on every device the
+app is built for, and a pair passes when a picture of it, made since the code last changed it, has no plain layout fault, and
+newcomers know what the screen is for. Readers that did not build the screen look for words and buttons against an edge,
+things cut off or covered, columns that do not line up, large empty bands, and faint words. A second look has to see the
+fault too. `merge.py` holds a pull request until what it changed has passed on each device, the ship guard holds a store
+submission until every pair has, and an audit of the app is not finished before that. They judge what is plainly wrong on
+the picture they are given. Taste, motion, larger text, a state with no picture, and whether a row of the record is true are
+still the reviewer's work.
+
+What the screen is mainly for, and where a person would tap for everything else, is asked of readers who know what a
+newcomer knows (`purpose.py` in the fleet plugin), against the screen's section in `docs/SCREENS.md`. Read that section as
+the reviewer: is each row true, is each goal what that person would say, and is `From` the real way here? A quiet control
+with a plain name or a standard symbol, in the platform's place for it, is not a finding. Neither is one that needs its own
+next screen to explain it. A line of explanation added to a screen is one, unless it is a refusal, a warning, or a fact the
+person cannot find by looking.
 
 A no at level 2 or 3 holds the merge. When the same no comes back twice, it becomes a measured test with an `EXPECTS:` line, so nobody has to notice it a third time.

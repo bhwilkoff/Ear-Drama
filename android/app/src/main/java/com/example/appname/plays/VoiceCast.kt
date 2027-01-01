@@ -247,6 +247,7 @@ object VoiceCasting {
         voices: List<CastVoice>,
         rate: Double = 1.0,
         registers: Map<PartID, String> = emptyMap(),
+        scenes: Map<PartID, Set<Int>> = emptyMap(),
     ): Map<PartID, VoiceCastEntry> {
         val out = LinkedHashMap<PartID, VoiceCastEntry>()
         val uses = IntArray(voices.size)
@@ -254,18 +255,28 @@ object VoiceCasting {
         val kinds = voices.map(::kindOf)
         val all = voices.indices.toList()
         var last: String? = null
+        val heard = List(voices.size) { HashSet<Int>() }
         fun least(idx: List<Int>): Int = idx.drop(1).fold(idx[0]) { m, i -> if (uses[i] < uses[m]) i else m }
+        // Once every voice a part could take is in use: the voice whose parts share the fewest scenes with it (BIBLE C2).
+        fun clear(idx: List<Int>, mine: Set<Int>): List<Int> {
+            if (idx.any { uses[it] == 0 }) return idx
+            val n = idx.associateWith { i -> mine.count { it in heard[i] } }
+            val low = n.values.min()
+            return idx.filter { n[it] == low }
+        }
         for (id in parts) {
             if (!id.isSpeaking) { out[id] = VoiceCastEntry.NOT_READ; continue }
             if (voices.isEmpty()) continue
             val want = registers[id]?.takeIf { it == HIGH || it == LOW }
+            val mineScenes = scenes[id].orEmpty()
             val k = if (want != null) {
                 val mine = all.filter { kinds[it] == want }
                 val none = all.filter { kinds[it] == null }
-                least(mine.ifEmpty { none.ifEmpty { all } })
+                least(clear(mine.ifEmpty { none.ifEmpty { all } }, mineScenes))
             } else {
-                val low = uses.min()
-                val pool = all.filter { uses[it] == low }
+                val free = clear(all, mineScenes)
+                val low = free.minOf { uses[it] }
+                val pool = free.filter { uses[it] == low }
                 val prev = last
                 (if (prev != null) pool.firstOrNull { kinds[it] != null && kinds[it] != prev } else null) ?: pool[0]
             }
@@ -277,6 +288,7 @@ object VoiceCasting {
             val pitch = order.firstOrNull { it !in pitched[k] } ?: PITCHES[pitched[k].size % PITCHES.size]
             pitched[k].add(pitch)
             uses[k] += 1
+            heard[k].addAll(mineScenes)
             kinds[k]?.let { last = it }
             out[id] = entryOf(voices[k], pitch, clamp(rate, RATE, 1.0))
         }
@@ -373,6 +385,8 @@ class VoiceCast(
     private val defaults: () -> VoiceDefaults = { VoiceDefaults() },
     /** Each part's stand-in register where the catalog publishes one (catalog DECISIONS 049): auto-cast only, never shown. */
     val registers: Map<PartID, String> = emptyMap(),
+    /** The scenes each part speaks in (§2.8 rule 4): auto-cast only. */
+    val scenes: Map<PartID, Set<Int>> = emptyMap(),
 ) {
     fun voices(): List<CastVoice> = voices.invoke()
 
@@ -389,7 +403,7 @@ class VoiceCast(
     /** Every part's Default now: auto-cast over the defaults' pool (downloaded first), at the defaults' speed. */
     private fun auto(): Map<PartID, VoiceCastEntry> {
         val d = defaults()
-        return VoiceCasting.autoCast(parts, VoiceCasting.pool(downloadedVoices() + voices(), d), d.rate, registers)
+        return VoiceCasting.autoCast(parts, VoiceCasting.pool(downloadedVoices() + voices(), d), d.rate, registers, scenes)
     }
 
     /** How [part] is read now. */
@@ -406,7 +420,7 @@ class VoiceCast(
         if (voice.engine == VoiceCastEntry.SYSTEM) return r
         val v = voices()
         val d = defaults()
-        val a = VoiceCasting.autoCast(parts, VoiceCasting.pool(v, d), d.rate, registers)[part]
+        val a = VoiceCasting.autoCast(parts, VoiceCasting.pool(v, d), d.rate, registers, scenes)[part]
         val fb = v.firstOrNull { it.id == a?.voice } ?: v.firstOrNull() ?: return null
         return Resolved(true, r.entry, fb, r.rate, a?.pitch ?: 1.0, isDefault = r.isDefault)
     }

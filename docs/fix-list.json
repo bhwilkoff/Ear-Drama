@@ -1,0 +1,138 @@
+[
+ {
+  "screen": "dialog board in class-ui.js, 2",
+  "device": "TV web",
+  "what": "Finding (level 2): in \"Show code\", the code ABCD 2345 is tiny, smaller than the address above it, though it is what a room has to read. The class page's dialog (dialog-board-in-class-ui-js-3-0ed9af/tv-web.webp) is the same.",
+  "look": "45e0d64733cea38c",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "dialog roomBar in read-ui.js",
+  "device": "TV web",
+  "what": "Finding (level 2): behind the dialog, the script text and line numbers are far under the 24 px TV floor that tv.css states, and cannot be read from a couch. The \"Here\" dialog's code 7K3 M9Q is also small.",
+  "look": "eb26732811ea29ca",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "dialog roomBar in read-ui.js, 4",
+  "device": "TV web",
+  "what": "Finding (level 2): behind the dialog, the script text and line numbers are far under the 24 px TV floor that tv.css states, and cannot be read from a couch. The \"Here\" dialog's code 7K3 M9Q is also small.",
+  "look": "7da225da6280629d",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "page cast",
+  "device": "web, 1440 wide",
+  "what": "The screen is black with only a small ring and a credit line, so nothing says what it is for or whether a show was received (the whole screen above \"EARDRAMA.ORG\")",
+  "look": "8388a6b1e04d08bd",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "page cast",
+  "device": "web, 375 wide",
+  "what": "The screen is black with only a small ring and a credit line, so nothing says what it is for or whether a show was received (the whole screen above \"EARDRAMA.ORG\")",
+  "look": "8388a6b1e04d08bd",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view class",
+  "device": "TV web",
+  "what": "The drop-down arrow nearly touches the right border of its box, while the words on the left are set well in (\"Pick a play\" menu, arrow at the right side)",
+  "look": "5866d46faa59baa4",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view class",
+  "device": "web, 1440 wide",
+  "what": "The drop-down arrow nearly touches the right border of its box, while the words on the left are set well in (\"Pick a play\" menu, arrow at the right side)",
+  "look": "b6dfecdbde630072",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view class",
+  "device": "web, 375 wide",
+  "what": "The drop-down arrow sits almost against the right border of its box, while the words on the left are set well in (\"Pick a play\" menu, arrow at the right side)",
+  "look": "b6dfecdbde630072",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view class",
+  "device": "TV web",
+  "what": "Finding (level 2): the Table read, Rehearse, and Record radio buttons are tiny dots crowded against each other's labels at TV distance. It is also in the before picture.",
+  "look": "5866d46faa59baa4",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view drama",
+  "device": "TV web",
+  "what": "Finding (level 2): the drama page is shown scrolled, with the top of its head cut off. It is also in the before picture. The picture cannot show where focus landed, so check that with the app's focus trace.",
+  "look": "5d2279d18e325b2a",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view episode",
+  "device": "TV web",
+  "what": "The names nearly touch, with only about a word space between them, so the second line reads across as \"Lund Butterfield 'Herb'\" (On the air, the names under the second and third voices, \"Herb Butterfield\" and \"Herbert 'Herb' Butterfield\")",
+  "look": "d4004effb7425b85",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view episode",
+  "device": "TV web",
+  "what": "Finding (level 2): the voice names run into each other and read as \"Lund Butterfield 'Herb'\". It is also in the before picture.",
+  "look": "d4004effb7425b85",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view invite",
+  "device": "TV web",
+  "what": "Finding (level 2): each card's part name (EBEN, CLAP) is the smallest text on the card, about 20 px by its drawn height. tv.css says \"nothing is drawn under the 24 px floor\". It is also in the before picture.",
+  "look": "fc162adbf287ea3d",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view listen",
+  "device": "TV web",
+  "what": "Finding (level 2): the live show's name, STUDIO ONE, is smaller than the \"Start a show\" heading. tv.css says what \"the lead card is about is the largest thing on it\". `data-step` is always set (js/app.js:1143), so `.home-live-name[data-step]` (tv.css:168) also matches step 0 and overrides the larger",
+  "look": "756c85696c2921a1",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "view person",
+  "device": "TV web",
+  "what": "Finding (level 2): the top edge of the focus ring on the first card is clipped off. It is also in the before picture.",
+  "look": "2b4dbcd6383e5e2e",
+  "seen": "2026-12-30",
+  "pr": 103
+ },
+ {
+  "screen": "ListenScreen",
+  "device": "Android phone",
+  "what": "Finding (level 2): show label art runs into the name. In PictureWindow (ui/Grammar.kt) the label art is taller than its window, so its frame line runs through \"Jack Benny Program\" and the art is cut off at the top.",
+  "look": "35ec1e918f5b8ca1",
+  "seen": "2027-01-01",
+  "pr": 114
+ },
+ {
+  "screen": "ListenScreen",
+  "device": "Android tablet",
+  "what": "Finding (level 2): show label art runs into the name. In PictureWindow (ui/Grammar.kt) the label art is taller than its window, so its frame line runs through \"Jack Benny Program\" and the art is cut off at the top.",
+  "look": "35ec1e918f5b8ca1",
+  "seen": "2027-01-01",
+  "pr": 114
+ }
+]

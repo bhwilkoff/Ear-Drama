@@ -188,7 +188,9 @@ def main():
             if ev(engine): bad('the engine scripts loaded while the model is absent')
             if not ev(fits): bad('Voices is wider than the screen (not downloaded)')
             first = ev("document.querySelector('.vs-row .vc-name').textContent")
-            if first != 'Ava (Premium)': bad(f'the best device voice is not first: {first!r}')
+            if first != 'Ava': bad(f'the best device voice is not first: {first!r}')
+            said = ev("document.querySelector('.vs-row .vc-lang').textContent")
+            if said != 'Premium · US English': bad(f'the row does not say its tier and accent in words: {said!r}')
             shot('absent')
             # Move Samantha up: the order changes and is kept.
             ev("[...document.querySelectorAll('.vs-row')].find(r => r.querySelector('.vc-name').textContent === 'Samantha').querySelector('[aria-label=\"Move Samantha up\"]').click()")
@@ -261,7 +263,7 @@ def main():
             go(f'{lib}#fit=unsupported')
             if not wait("document.querySelector('.vs-hifi[data-state=unsupported] .refusal')", 'the refusal without WebGPU'): return
             ref = ev("document.querySelector('.vs-hifi .refusal').textContent")
-            if ref != 'This browser can’t run Kokoro voices.': bad(f'the refusal reads {ref!r}')
+            if ref != 'This browser can’t run Better voices.': bad(f'the refusal reads {ref!r}')
             if ev(engine): bad('the engine scripts loaded without WebGPU')
             shot('unsupported')
             # 7. Better voices at first launch (WEB-DESIGN 4.11b, PLAYS-DESIGN 2.8 rule 13): never at launch (I017), once at the first cast or record, Not now kept, then never; low storage said; never where the browser cannot run them.

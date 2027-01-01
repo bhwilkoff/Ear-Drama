@@ -26,9 +26,11 @@ if (typeof window === 'undefined' && typeof API === 'undefined') {
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
-function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
+// Named so a red run says an assertion failed (tools/testproof.py reads the name).
+function failed(msg) { const e = new Error(msg); e.name = 'AssertionError'; return e; }
+function assert(cond, msg) { if (!cond) throw failed(msg || 'assertion failed'); }
 function assertEq(a, b, msg) {
-  if (a !== b) throw new Error(msg || `expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+  if (a !== b) throw failed(msg || `expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 }
 
 // --- TESTS -----------------------------------------------------------
@@ -133,6 +135,17 @@ test('browse and rows: A to Z letters, the histogram strip, the bare undated row
   assertEq(API.undatedBare({ date: '1943-05-25', num: null }), false, 'control: a date keeps its block');
 });
 
+// MEASURES (design): a phone's page head crops a portrait toward the face, and leaves one with no face whole
+// IF RED (2): fix before merging; the crop would cut a face or leave a strip of board
+// SEEN RED: js/api.js: `(f[1] + f[3] / 2 - a / 2) / (1 - a)` -> `0.2`
+// EXPECTS: docs/WEB-DESIGN.md "cropped toward the face"
+test('a phone head crops a portrait toward its face', () => {
+  assertEq(API.headCrop({ width: 800, height: 1000, face: [0.3, 0.8, 0.4, 0.2] }), 1, 'a low face moves the crop to the bottom');
+  assertEq(API.headCrop({ width: 800, height: 1000, face: [0.3, 0.1, 0.4, 0.2] }), 0, 'a high face keeps the top');
+  assertEq(API.headCrop({ width: 800, height: 1000 }), null, 'control: no face, no crop');
+  assertEq(API.headCrop({ width: 1200, height: 1000, face: [0.3, 0.1, 0.4, 0.2] }), null, 'control: a wide picture is not cropped');
+});
+
 test('item pages: the series lead, the pictures row, the play lead (WEB-DESIGN §6.4g golden cases)', () => {
   const pic = (u, w = 600, h = 800, ev = `https://commons.wikimedia.org/wiki/File:${u}`) => [u, w, h, null, ev, null, null];
   assertEq(API.seriesLead({ hero: pic('h', 1200, 600), picture: API.artRow(pic('p')) }).url, 'h', 'a wide hero leads');
@@ -205,6 +218,22 @@ test('home and browse: the show line, the day by year, the night, the decade fie
   assertEq(API.fieldSide(1, 98), 6, 'a one-show cell keeps the floor');
   assertEq(API.fieldSide(0, 98), 0, 'control: an empty cell draws nothing');
   assertEq(API.fieldSide(49, 98), 23, 'area carries the count (the square root)');
+});
+
+// EXPECTS: docs/WEB-DESIGN.md "It never wraps, scrolls, or grows."
+// MEASURES (design): a person sees one Resume card on a phone and two on a wide screen or TV, from two shows
+// IF RED (2): hold the merge; old listening comes back above the shelves
+// SEEN RED: js/api.js: `!card || shows.has(show)` -> `!card`
+test('home: the Resume row, over the cases every stack runs (catalog/tests/golden/home_started.json, Decision 105)', () => {
+  const fs = require('node:fs');
+  const { cases } = JSON.parse(fs.readFileSync(__dirname + '/../catalog/tests/golden/home_started.json', 'utf-8'));
+  assert(cases.length > 8, 'the golden cases');
+  for (const c of cases) {
+    const history = c.started.map(x => ({ id: x.id, series: x.show, length: x.length }));
+    const positions = Object.fromEntries(c.started.map(x => [x.id, { t: x.position, d: x.length, f: x.finished }]));
+    const got = API.homeStarted(history, positions, c.tv || c.width >= 700 ? 2 : 1).map(x => x.episode.id);
+    assertEq(got.join(), c.cards.join(), c.name);
+  }
 });
 
 test('transcript fetches the URL once, as text, and never caches a failure (DECISIONS 058)', async () => {
@@ -634,29 +663,38 @@ test('searchSaidNumbers and searchAired read search/said and search/dates', asyn
   assertEq(await API.searchAired('sorry wrong', get), null, 'control: no date named, no section');
 });
 
-test('sameDay lists the other broadcasts of an air date, by series then id, capped (contract §3.3b)', async () => {
+// MEASURES (feature): an episode's night reads in the order it aired, with this episode in its place
+// IF RED (2): fix before merging; the schedule would be out of order or name the wrong night
+// SEEN RED: js/api.js: `lastIfNone(a.airTime, b.airTime) || ` -> ``
+test('that night is ordered by hour, network, then show, this episode among them (contract §3.3b)', async () => {
+  if (typeof require === 'undefined') return;
+  const g = JSON.parse(require('node:fs').readFileSync(__dirname + '/../catalog/tests/golden/that_night.json', 'utf-8'));
+  const all = [...g.episodes, { ...g.alone, title: 'Alone', network: 'NBC', airTime: '20:00' }];
   const files = {
-    'manifest.json': { shard: { mask: 0 }, fields: { detail: ['date', 'title', 'series', 'network', 'length', 'recordings'], recording: ['url'] } },
-    'index/series.json': { fields: ['key', 'name'], rows: [['b', 'Bee'], ['a', 'Ay']] },
-    'search/dates/1943.json': { fields: ['id', 'title', 'date', 'series', 'doc'], rows: [
-      ['b|1943-05-25', 'T1', '1943-05-25', 'b', 1], ['a|1943-05-25', 'T2', '1943-05-25', 'a', 2],
-      ['c|1943-05-26', 'T3', '1943-05-26', 'a', 3], ['a2|1943-05-25', 'T4', '1943-05-25', 'a', 4]] },
-    'episodes/000.json': {},
+    'index/series.json': { fields: ['key', 'name'], rows: g.episodes.map(e => [e.series, e.name]) },
+    'search/dates/1948.json': { fields: ['id', 'title', 'date', 'series', 'doc', 'network', 'airTime'],
+      rows: all.map((e, i) => [e.id, e.title, e.date || g.date, e.series, i, e.network, e.airTime]) },
   };
-  for (const [id, series] of [['b|1943-05-25', 'b'], ['a|1943-05-25', 'a'], ['a2|1943-05-25', 'a']]) {
-    files['episodes/000.json'][id] = ['1943-05-25', id, series, 'NBC', 1800, [['https://x/' + id]]];
-  }
   const get = async (p) => {
     if (p in files) return files[p];
     throw Object.assign(new Error(p), { kind: 'missing' });
   };
-  const rows = await API.sameDay('1943-05-25', 'a2|1943-05-25', 12, get);
-  assertEq(rows.map(r => r.id).join(','), 'a|1943-05-25,b|1943-05-25', 'series then id, the episode itself left out, other days left out');
-  assertEq(rows[0].network, 'NBC');
-  assertEq((await API.sameDay('1943-05-25', 'x', 1, get)).length, 1, 'the cap');
-  assertEq((await API.sameDay('1943-05', 'x', 12, get)).length, 0, 'control: a month is not a day');
-  assertEq((await API.sameDay(null, 'x', 12, get)).length, 0, 'control: undated has none');
-  assertEq((await API.sameDay('1950-01-01', 'x', 12, get)).length, 0, 'control: a year with no file');
+  const rows = await API.sameDay(g.date, g.self, get);
+  assertEq(rows.map(r => r.id).join(','), g.order.join(','), 'hour, network, name; no hour last');
+  assertEq(rows.map(r => API.hourET(r.airTime)).join(','), g.hours.join(','), 'an hour only where the data has one');
+  assertEq(rows.filter(r => r.id === g.self).length, 1, 'this episode once');
+  assertEq((await API.sameDay(g.alone.date, g.alone.id, get)).length, 0, 'control: a night of one is drawn nowhere');
+  assertEq((await API.sameDay(g.date, 'x', get)).length, 0, 'control: an episode that is not on the date');
+  assertEq((await API.sameDay('1948-11', g.self, get)).length, 0, 'control: a month is not a day');
+  assertEq((await API.sameDay(null, g.self, get)).length, 0, 'control: undated has none');
+  assertEq((await API.sameDay('1950-01-01', g.self, get)).length, 0, 'control: a year with no file');
+  for (const w of g.windows) {
+    const list = Array.from({ length: w.count }, (_, i) => ({ id: String(i) }));
+    const got = API.nightWindow(list, String(w.self));
+    assertEq(got.from, w.from, `window of ${w.count} with this one at ${w.self}`);
+    assertEq(got.shown.some(r => r.id === String(w.self)), true, 'this episode is in the first view');
+    assertEq(got.more, w.count > 12);
+  }
 });
 
 // Plain JS has no compiler: every API.x a script calls must be exported.
@@ -733,6 +771,7 @@ test('dates: no ISO date reaches the screen, and the catalog precision stays (ow
   assertEq(API.mediumDate('1949'), '1949', 'a year stays a year');
   assertEq(API.mediumDate(null), '', 'no date is nothing');
   assertEq(API.mediumDate('1947-13-40'), '1947-13-40', 'a date that is no day is shown as stored, never invented');
+  assertEq(API.mediumDate('1939-02-29'), 'Feb 1939', 'a day the month does not have is not shown, raw or otherwise');
   assertEq(API.titleDates('Abbott & Costello (1947-04-14)'), 'Abbott & Costello (Apr 14, 1947)', 'a title that carries an ISO date');
 });
 
@@ -875,6 +914,34 @@ test('stale tab: past the last slot refetches the stations once, and dropCatalog
 
 // --- RUNNER ----------------------------------------------------------
 
+// MEASURES (feature): a listener sees the date, the hour in ET, the network, and who paid, the same on every platform
+// IF RED (2): fix before merging; an episode page would state the night wrongly
+// SEEN RED: js/api.js: `'AM' : 'PM'} ET` -> `'AM' : 'PM'}`
+test('broadcast facts hold to catalog/tests/golden/broadcast_facts.json (bible B12); an older row names no hour', () => {
+  const g = JSON.parse(require('node:fs').readFileSync(__dirname + '/../catalog/tests/golden/broadcast_facts.json', 'utf-8'));
+  for (const c of g.facts) {
+    assertEq(JSON.stringify(API.episodeFacts(c, c.date, c.length)), JSON.stringify(c.want), c.name);
+  }
+  for (const c of g.history) assertEq(API.runLine(c.run), c.want, c.name);
+  for (const c of g.kinds) assertEq(API.kindLine(c.kind), c.want, `kind ${c.kind}`);
+  assertEq(API.recordingFacts({ variant: 'AFRS' }, false, null, { AFRS: 'Armed Forces Radio rebroadcast' }, 'Partial', true, 'audition'),
+           'Audition \u00b7 Armed Forces Radio rebroadcast', 'the kind joins the copy labels');
+  assertEq(JSON.stringify(API.episodeFacts({ network: 'CBS' }, 'May 25, 1943', '30 min')), JSON.stringify(['May 25, 1943', 'CBS', '30 min']), 'control: a catalog without the fields');
+});
+
+// MEASURES (feature): pressing a run in a show's history opens that run's broadcasts and no others; a row the
+// catalog gave no count opens nothing
+// IF RED (2): fix before merging; the count beside a row would not be the list it opens
+// SEEN RED: js/api.js: `!unaired.has(e.id) && ` -> ``
+// SEEN RED: js/api.js: `&& (run.days || []).includes(RUN_WEEK[` -> `;`
+test('a history run holds the episodes of its own days (golden runEpisodes, bible B25)', () => {
+  const g = JSON.parse(require('node:fs').readFileSync(__dirname + '/../catalog/tests/golden/broadcast_facts.json', 'utf-8'));
+  for (const c of g.runEpisodes) {
+    c.runs.forEach((run, i) => assertEq(JSON.stringify(API.runEpisodes({ ...run, count: c.want[i].length }, c.episodes).map(e => e.id)), JSON.stringify(c.want[i]), c.name));
+    assertEq(API.runEpisodes(c.runs[0], c.episodes).length, 0, 'control: a catalog without count');
+  }
+});
+
 async function run() {
   let passed = 0, failed = 0;
   for (const { name, fn } of tests) {
@@ -883,7 +950,7 @@ async function run() {
       console.log(`✓ ${name}`);
       passed++;
     } catch (e) {
-      console.error(`✗ ${name}: ${e.message}`);
+      console.error(`✗ ${name}: ${e.name}: ${e.message}`);
       failed++;
     }
   }

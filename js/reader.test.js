@@ -464,6 +464,44 @@ test('the string a voice is given is exactly what the mapper maps (over real scr
   ok(n > 1000, `lines checked (${n})`);
 });
 
+// EXPECTS: docs/PLAYS-DESIGN.md "A distance or radio cue"
+// MEASURES (design): a distance or radio cue ("(off)", "OFF", "filter") is marked as one, and only those, with the act the studio will say
+// IF RED (2): hold the merge; a stray word would read as a performance cue, or the studio would tell the reader to step back for nothing
+// SEEN RED: js/plays-core.js: `if (k !== 'mic' && k !== 'direction') return null;` -> `if (k !== 'mic') return null;`
+test('distance and radio cues: the golden cases every stack runs', () => {
+  const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'tests', 'golden', 'mic_acts.json'), 'utf8'));
+  ok(g.cases.length > 30, 'the golden file has its cases');
+  for (const c of g.cases) eq(C.micAct(c.piece), c.expect, JSON.stringify(c.piece));
+  eq(C.lineAct({ kind: 'speech', parts: [{ direction: 'laughing' }, { mic: 'FILTER' }, { direction: 'off' }, { mic: 'fading' }] }), 'Step back.', 'the first act in the line');
+  eq(C.lineAct({ kind: 'speech', parts: [{ say: 'off' }] }), null, 'said words are never a cue');
+  eq(C.lineAct({ kind: 'direction', source: 'off' }), null, 'a stage direction of its own is not one');
+});
+
+// EXPECTS: docs/PLAYS-DESIGN.md "Contents ends with a Words"
+// MEASURES (function): a script lists only the craft words it prints outside what characters say, and a selection is only one of those
+// IF RED (2): hold the merge; a word would be listed for the wrong script, or "exit" in a line of dialogue would be taught as a stage direction
+// SEEN RED: js/reader-core.js: `if (key !== 'say') cues.push` -> `cues.push`
+test('script words: the golden cases every stack runs', () => {
+  const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'tests', 'golden', 'script_words.json'), 'utf8'));
+  ok(g.cases.length > 8, 'the golden file has its cases');
+  for (const c of g.cases) eq(R.wordsIn(g.words, { kind: c.kind, lines: c.lines }).map(w => w.id), c.expect, c.name);
+  const used = g.words.filter(w => g.selections_use.includes(w.id));
+  for (const c of g.selections) eq((R.wordFor(used, c.selected) || {}).id || null, c.expect, JSON.stringify(c.selected));
+});
+
+// EXPECTS: docs/CATALOG-CONTRACT.md "`words` (bible B8"
+// MEASURES (function): the words that ship join to their books and cite a page
+// IF RED (2): fix the file; a word would show with no source
+// SEEN RED: js/reader-core.js: `books.has(w.book)` -> `!books.has(w.book)`
+test('script words: the shipped words join their books', () => {
+  const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8'));
+  const words = R.readWords(json);
+  eq(words.length, json.words.length, 'every row has its book');
+  const exeunt = R.wordsIn(words, { kind: 'stage', lines: [{ kind: 'direction', source: 'Exeunt.' }] });
+  eq(exeunt.map(w => w.id), ['exeunt'], 'the real list finds it');
+  ok(/1898, p\. \d+$/.test(R.wordCitation(exeunt[0])), R.wordCitation(exeunt[0]));
+});
+
 (async () => {
   for (const [name, fn] of later) {
     try { await fn(); passes += 1; console.log(`  ok    ${name}`); } catch (e) { failures += 1; console.log(`  FAIL  ${name}\n        ${e.message}`); }

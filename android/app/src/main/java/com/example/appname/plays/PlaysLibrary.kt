@@ -1,7 +1,9 @@
 package com.example.appname.plays
 
+import com.example.appname.data.UserStore
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -19,7 +21,7 @@ import kotlinx.coroutines.withContext
  * this device. It opens no audio and asks for nothing; the microphone is asked
  * for only when a performer starts recording (§2.3).
  */
-class PlaysLibrary(private val context: Context, transport: LibraryTransport? = null, soundFetch: SoundFetch? = null) {
+class PlaysLibrary(private val context: Context, transport: LibraryTransport? = null, private val soundFetch: SoundFetch? = null) {
     sealed interface State {
         data object Loading : State
         data class Ready(val scripts: List<PlayScript>) : State
@@ -79,11 +81,11 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         }
     }
 
-    /** Clear this device (Decision 099): every ear drama, reading and take, and the scripts, sounds, marks and notes the last person left. */
-    suspend fun clearDevice() = withContext(Dispatchers.IO) {
+    /** Clear this device (Decision 099): every ear drama, reading and take, the scripts, sounds, marks and notes the last person left, and what they listened to. */
+    suspend fun clearDevice(listening: UserStore) = withContext(Dispatchers.IO) {
         own.list().forEach { deleteOwn(it.id) }
         store.all().forEach { VoiceCasting.forget(VoiceCasting.productionKey(it.id), PrefsCastStore(context)) }
-        DeviceWork.eraseAll(store)
+        DeviceWork.eraseAll(store, listening)
         cast.clear()
         ownSounds.list().forEach { ownSounds.remove(it.id) }
         val marks = MarksDatabase.get(context).marks()
@@ -176,11 +178,62 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         file
     }
 
+    class DramaMix(val file: File, val starts: List<Pair<Long, String>>, val missing: List<String>)
+
+    /** The pack's rows, for the sounds a publish carries; throws when the pack cannot be reached. */
+    suspend fun packRows(): Map<String, SoundCore.PackCue> = withContext(Dispatchers.IO) {
+        val pack = (soundPack.manifest() as? SoundPack.State.Ready)?.pack ?: throw PlaysException("sounds_unreachable")
+        pack.cues.associateBy { it.id }
+    }
+
+    /**
+     * A finished ear drama with sound (PLAYS-DESIGN §11.5a): its files and cues mixed on this device as the maker's were.
+     * [starts] is where each line begins, in milliseconds. Kept in the cache, which the system may clear.
+     */
+    suspend fun dramaMix(drama: FinishedPlay, script: PlayScript): DramaMix = withContext(Dispatchers.IO) {
+        val (cut, production) = PublishedSound.production(script, drama) ?: error("no sound to mix")
+        val item = ArchivePick.itemId(drama.archiveUrl) ?: error("no item")
+        val folder = File(context.cacheDir, "drama/${drama.id}").apply { mkdirs() }
+        for (take in production.takes) {
+            val dest = File(folder, take.file)
+            if (dest.isFile) continue
+            val bytes = soundFetch?.get(ArchivePick.url(item, take.file)) ?: throw java.io.IOException("take")
+            val partial = File(folder, "${take.file}.partial")
+            partial.writeBytes(bytes)
+            check(partial.renameTo(dest))
+        }
+        val pack = (soundPack.manifest() as? SoundPack.State.Ready)?.pack
+        if (pack != null) {
+            val used = drama.sound?.slots.orEmpty().flatMap { it.sounds }.mapNotNull { it.src.cue }.toSet()
+            for (category in pack.cues.filter { it.id in used }.map { it.category }.toSet()) {
+                try { soundPack.download(pack, category) } catch (e: java.io.IOException) { /* named as not heard */ }
+            }
+        }
+        val resolver = soundResolver()
+        val timeline = MixTimeline.build(cut, production, resolveSound = resolver::info, withoutMissing = true)
+        val out = File(folder, "mix.m4a")
+        val partial = File(folder, ".mix.m4a")
+        val sink = AacMixSink(partial)
+        try {
+            MixRenderer.render(timeline, folder, sink, resolver::samples)
+            sink.finish()
+        } catch (e: Throwable) {
+            sink.abandon()
+            throw e
+        }
+        out.delete()
+        check(partial.renameTo(out))
+        val starts = timeline.placements.map { it.start * 1000L / TakeAudio.SAMPLE_RATE to it.lineID }
+        DramaMix(out, starts, PublishedSound.missingNames(timeline.left, drama))
+    }
+
     /** The live cues for a listen plan (B32 4.4), or null when the production has no sound. A sound this device lacks plays nothing. */
     suspend fun listenCues(production: Production, script: PlayScript, plan: List<Relay.ListenEntry>, muted: Boolean = false): ListenCues? {
         if (!MixSound.hasSound(production)) return null
         val pack = withContext(Dispatchers.IO) { (soundPack.manifest() as? SoundPack.State.Ready)?.pack }
-        return ListenCues(SoundCore.listenCues(script, production, plan), { src ->
+        // Music to the mix is a pack cue of kind music, as [SoundResolver] tells it.
+        val isMusic = { src: SoundSource -> src.pack != null && pack?.cues?.firstOrNull { it.id == src.cue }?.kind == "music" }
+        return ListenCues(SoundCore.listenCues(script, production, plan, isMusic), { src ->
             when {
                 src.take != null -> production.take(src.take)?.let { store.takeFile(production, it) }
                 src.own != null -> ownSounds.file(src.own).takeIf { it.isFile }
@@ -215,6 +268,17 @@ private class ProgressSink(private val inner: MixSink, private val total: Long, 
     override fun abandon() = inner.abandon()
 }
 
+private class BytesSource(private val bytes: ByteArray) : MediaDataSource() {
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position >= bytes.size) return -1
+        val n = minOf(size, bytes.size - position.toInt())
+        bytes.copyInto(buffer, offset, position.toInt(), position.toInt() + n)
+        return n
+    }
+    override fun getSize(): Long = bytes.size.toLong()
+    override fun close() {}
+}
+
 /** Plays a rendered mix on this device; a seek forward means the listen was not all the way through. */
 class MixPlayback {
     private var player: MediaPlayer? = null
@@ -237,7 +301,8 @@ class MixPlayback {
     val positionMs: Int get() = player?.currentPosition ?: 0
     val isLoaded: Boolean get() = player != null
 
-    fun load(file: File) {
+    /** [gain] is linear. MediaPlayer's volume stops at 1 and a quiet take needs more, so it is applied to the samples in memory. */
+    fun load(file: File, gain: Float = 1f) {
         stop()
         skipped = false
         player = MediaPlayer().apply {
@@ -245,7 +310,8 @@ class MixPlayback {
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
             )
-            setDataSource(file.path)
+            val scaled = if (gain == 1f) null else runCatching { TakeAudio.scaled(file, gain) }.getOrNull()
+            if (scaled == null) setDataSource(file.path) else setDataSource(BytesSource(scaled))
             if (muted) setVolume(0f, 0f)
             setOnCompletionListener { onEnded?.invoke() }
             prepare()

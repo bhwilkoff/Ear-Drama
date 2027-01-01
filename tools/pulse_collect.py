@@ -643,8 +643,10 @@ def play_vitals(state):
     pkg = need("playPackage", "play.package")
     svc = _reporting()
     got, errs, notes = {}, [], []
-    for res, metric, mset in (("crashrate", "crashRate", "crashRateMetricSet"),
-                              ("anrrate", "anrRate", "anrRateMetricSet")):
+    # Google's published limits (1.09% crashes, 0.47% ANRs) are for the USER-PERCEIVED rates only.
+    for res, metric, mset, perceived in (
+            ("crashrate", "crashRate", "crashRateMetricSet", "userPerceivedCrashRate"),
+            ("anrrate", "anrRate", "anrRateMetricSet", "userPerceivedAnrRate")):
         api = getattr(svc.vitals(), res)()
         name = f"apps/{pkg}/{mset}"
         try:
@@ -655,17 +657,18 @@ def play_vitals(state):
         if not end:
             notes.append(f"{metric}: Play reports no daily window yet")
             continue
-        body = {"timelineSpec": _timeline(end - dt.timedelta(days=27), end), "metrics": [metric]}
+        body = {"timelineSpec": _timeline(end - dt.timedelta(days=27), end), "metrics": [metric, perceived]}
         try:
             d = api.query(name=name, body=body).execute()
-            vals = [float(m["decimalValue"]["value"])
-                    for r in d.get("rows", []) for m in r.get("metrics", [])
-                    if m.get("metric") == metric and m.get("decimalValue")]
-            if vals:
-                got[metric] = round(sum(vals) / len(vals), 5)
-                got[metric + "Days"] = len(vals)
-            else:
-                notes.append(f"{metric}: too few users for Play to publish a rate")
+            for name_ in (metric, perceived):
+                vals = [float(m["decimalValue"]["value"])
+                        for r in d.get("rows", []) for m in r.get("metrics", [])
+                        if m.get("metric") == name_ and m.get("decimalValue")]
+                if vals:
+                    got[name_] = round(sum(vals) / len(vals), 5)
+                    got[name_ + "Days"] = len(vals)
+                else:
+                    notes.append(f"{name_}: too few users for Play to publish a rate")
         except Exception as e:                         # noqa: BLE001
             errs.append(f"{metric}: {str(e)[:90]}")
     state["health"]["playVitals"] = got
@@ -2466,6 +2469,55 @@ def degraded(sources: dict, ran: set) -> tuple[int, int, bool]:
     return dark, len(rows), bool(rows) and dark * 3 >= len(rows)
 
 
+# ─────────────────────────────────────────────────────── what may be published
+
+# The reading is committed and served to anyone. It never says who wrote a review, on what
+# device, or from where, and never links into a private console (a console link can carry
+# the account's own number).
+CONSOLE_LINK = re.compile(
+    r"https?://(?:appstoreconnect\.apple\.com|play\.google\.com/console|developer\.amazon\.com(?!/docs)"
+    r"|developer\.roku\.com|seller\.lgappstv\.com|seller\.samsungapps\.com|search\.google\.com/search-console"
+    r"|partner\.microsoft\.com|console\.cloud\.google\.com|console\.firebase\.google\.com|dash\.cloudflare\.com)"
+    r"[^\s\"'<>)]*")
+# The Play reports bucket is named after the account's number.
+REPORTS_BUCKET = re.compile(r"(?:gs://)?pubsite_prod_(?:rev_)?\d+")
+EMAIL_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def _without_console_links(node):
+    if isinstance(node, dict):
+        return {k: _without_console_links(v) for k, v in node.items()
+                if not (isinstance(v, str) and CONSOLE_LINK.fullmatch(v))}
+    if isinstance(node, list):
+        return [_without_console_links(v) for v in node]
+    if isinstance(node, str):
+        return REPORTS_BUCKET.sub("[reports bucket]", CONSOLE_LINK.sub("[console link]", node))
+    return node
+
+
+def publishable(state: dict) -> dict:
+    """The whole reading, including what was carried over from an older one, as it may be published."""
+    out = dict(state)
+    out["reviews"] = [{k: v for k, v in r.items() if k not in ("author", "territory", "device")}
+                      for r in state.get("reviews") or []]
+    for key in ("asks", "loves"):
+        out[key] = [{k: v for k, v in r.items() if not (k == "who" and r.get("kind") == "review")}
+                    for r in state.get(key) or []]
+    health = dict(state.get("health") or {})
+    if health.get("playCrashes"):
+        # The page routes to a cluster by the id in its console address, so keep the id alone.
+        rows = []
+        for c in health["playCrashes"]:
+            m = re.search(r"/(?:crashes|anrs|errors)/([0-9a-f]+)", c.get("url") or "", re.I)
+            rows.append({**c, **({"id": m.group(1)} if m else {})})
+        health["playCrashes"] = rows
+    out["health"] = health
+    out["sources"] = {k: {**v, "note": EMAIL_ADDRESS.sub("[address removed]", v["note"])}
+                      if isinstance(v.get("note"), str) else v
+                      for k, v in (state.get("sources") or {}).items()}
+    return _without_console_links(out)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true", help="write ops/pulse.json")
@@ -2625,7 +2677,7 @@ def main() -> int:
         return 0
     if a.apply:
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        out.write_text(json.dumps(publishable(state), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {out} ({out.stat().st_size // 1024} KB, {len(state['history'])} history row(s))")
     else:
         print("(dry run — pass --apply to write)")

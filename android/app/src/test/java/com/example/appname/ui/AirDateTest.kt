@@ -7,11 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
-/** The episode page's date: a full day in the long format, anything less precise as the catalog states it (R1). */
+/** The episode page's date: a full day with its weekday, anything less precise as the catalog states it (R1). */
 class AirDateTest {
-    @Test fun `a full day reads in the long format`() {
-        assertEquals("May 25, 1943", formatAirDateLong("1943-05-25", Locale.US))
-        assertEquals("25 May 1943", formatAirDateLong("1943-05-25", Locale.UK))
+    // MEASURES (copy): the episode page tells the weekday of a broadcast, so a date reads as a night
+    // IF RED (2): fix it before merging; Android would show less than web and Apple
+    // EXPECTS: docs/ANDROID-DESIGN.md "A full date on the episode page carries its weekday."
+    // SEEN RED: android/app/src/main/java/com/example/appname/ui/Components.kt: `FormatStyle.FULL, "LLLL y"` -> `FormatStyle.LONG, "LLLL y"`
+    @Test fun `a full day carries its weekday`() {
+        assertEquals("Tuesday, May 25, 1943", formatAirDateLong("1943-05-25", Locale.US))
+        val uk = formatAirDateLong("1943-05-25", Locale.UK)!!
+        assertTrue(uk, uk.startsWith("Tuesday") && uk.endsWith("25 May 1943"))
     }
 
     @Test fun `a year or a month stays as precise as the catalog is`() {

@@ -150,6 +150,17 @@ test('golden: voice_register_cast (every stack)', () => {
   for (const c of REG_GOLDEN.cases) eq(runRegisterCase(c), [], c.name);
 });
 
+// MEASURES (feature): a person holding two parts is told the scene both speak in, and nothing where they never meet or the play is one scene
+// IF RED (2): fix before merging; the cast sheet would name a wrong scene or warn where no scene is shared
+// SEEN RED: js/plays-core.js: `if (sceneUse(script).all.size < 2) return [];` -> `if (sceneUse(script).all.size < 1) return [];`
+test('golden: shared_scenes, the fact beside a second part (every stack)', () => {
+  const g = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'shared_scenes.json'), 'utf8'));
+  for (const c of g.cases) {
+    const got = Object.fromEntries(C.doubledFacts(g.scripts[c.script], c.holds).map(d => [d.part, d.line]));
+    eq(got, c.facts, c.name);
+  }
+});
+
 test('castParts carries the register the catalog publishes, and only a published one', () => {
   const script = fixtureScript();
   script.roles = [{ name: 'MOLLY', lines: 6, words: 6, register: 'high' }, { name: 'FIBBER', lines: 3, words: 3, register: 'low' },

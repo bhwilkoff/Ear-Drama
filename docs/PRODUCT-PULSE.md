@@ -1,5 +1,7 @@
 # Product Pulse
 
+Since December 24, 2026, Ear Drama's numbers are on the fleet page, <https://fleet.humanshaped.org/#/app/ear-drama>, and `/pulse/` forwards there. The collector still writes `ops/pulse.json`, which that page reads. What this document says about the page files under `pulse/` is history.
+
 `pulse/` is a daily page that reads every channel a shipped app has and
 tells you how it is doing: the stores, search, the app's own server, the
 open web, and the CI fleet. `tools/pulse_collect.py` fills one file,

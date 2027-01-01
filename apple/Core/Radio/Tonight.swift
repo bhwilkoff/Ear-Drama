@@ -202,6 +202,13 @@ nonisolated enum RadioClock {
         slot.withheld || slot.episode != nil ? "Not in the catalog" : "Not surviving"
     }
 
+    /// A genre station whose slot on now has no recording: when it is next on, or that it is off the air (§4.9).
+    static func stationGap(_ slots: [RadioSlot], at now: Date) -> String {
+        guard let next = slots.first(where: { $0.utcStart > now && $0.playableEpisode != nil }),
+              let series = next.playableEpisode?.series else { return "Off the air" }
+        return "Next at \(clock(next.utcStart)) \u{00B7} \(series)"
+    }
+
     /// One line of an evening: a slot that plays or stands alone, or a run of consecutive slots
     /// with no recording, drawn as one quiet line (a run of two or more).
     enum Entry: Hashable, Sendable {

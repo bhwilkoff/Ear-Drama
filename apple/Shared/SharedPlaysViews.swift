@@ -402,8 +402,16 @@ struct SharedPartRow: View {
                 }
             }
             if mine { fact }
+            if let both { Text(verbatim: both).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
         }
         .disabled(shared.busy.contains(production.id))
+    }
+
+    /// A scene this part of mine shares with another of mine (BIBLE C2).
+    private var both: String? {
+        let me = shared.userID
+        let holds = script.castParts.filter { PlaysShare.isMine(rec, $0.id, me) }.map { ScriptReading.Holding(part: $0.id, holder: me ?? "") }
+        return ScriptReading.doubledFacts(script, holds).first { $0.part == part.id }?.line
     }
 
     /// Under my card: what has not reached the director yet, or that nothing can.
@@ -656,7 +664,7 @@ struct ClassDoors: View {
 extension View {
     /// Make a Class and its account sheet, hung on the page, not on the toolbar button. Make opens the new class's
     /// page. Signed out, the button asks for the account with its reason. The account-based Join a Class is retired
-    /// (December 2026 audit A4): it gave no seat; a student joins at the Join field.
+    /// (December 2026 audit A4): it gave no seat; a student types the class code under Join With a Code.
     func makeClassSheets(making: Binding<Bool>, asking: Binding<Bool>) -> some View {
         modifier(MakeClassSheets(making: making, asking: asking))
     }

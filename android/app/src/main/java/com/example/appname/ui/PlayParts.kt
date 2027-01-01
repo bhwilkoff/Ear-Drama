@@ -380,6 +380,7 @@ fun PartCard(
     recorded: Boolean,
     modifier: Modifier = Modifier,
     who: String? = null,
+    note: String? = null,
     highlight: Boolean = false,
     whoSlot: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
@@ -388,7 +389,7 @@ fun PartCard(
     Surface(
         modifier
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(part.title, partCountText(part), who).joinToString(", ")
+                contentDescription = listOfNotNull(part.title, partCountText(part), who, note).joinToString(", ")
             },
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -407,6 +408,7 @@ fun PartCard(
             Text(partCountText(part), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             PresenceStrip(script, part.id)
             if (whoSlot != null) whoSlot() else if (who != null) Text(who, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (actions != null) {
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) { actions() }

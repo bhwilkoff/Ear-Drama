@@ -29,7 +29,8 @@ extension ListenSpeaker {
 
 /// Plays one human take from its file, to its end.
 protocol ListenTakePlayer: AnyObject {
-    func play(_ url: URL) async
+    /// `gain` is linear, the one the export gives this take (`MixTimeline.gain`).
+    func play(_ url: URL, gain: Float) async
     func stop()
     /// The read-along's speed (PLAYS-DESIGN §2.11 rule 7), pitch kept; applies to the take playing at once.
     func setRate(_ rate: Double)
@@ -57,6 +58,8 @@ final class LiveListenThrough {
     @ObservationIgnored private let speaker: ListenSpeaker
     @ObservationIgnored private let player: ListenTakePlayer
     @ObservationIgnored private var stopped = false
+    /// The pause an establishing bed is heard alone in; a seam so a test can see it without waiting.
+    @ObservationIgnored var wait: (Double) async -> Void = { ms in try? await Task.sleep(for: .milliseconds(ms)) }
 
     init(speaker: ListenSpeaker, player: ListenTakePlayer) {
         self.speaker = speaker
@@ -100,7 +103,19 @@ final class LiveListenThrough {
                     if let h = cues.player.start(c, url: cues.url(c.sound.src)) { await h.done() }
                     guard !stopped else { return }
                 }
-                for c in at.under { if let h = cues.player.start(c, url: cues.url(c.sound.src)) { running.append(h) } }
+                // An establishing bed is heard alone first (PLAYS-DESIGN §4.2): it starts, the line and its other sounds wait.
+                let alone = at.under.filter { ($0.sound.establishMs ?? 0) > 0 }
+                for c in alone { if let h = cues.player.start(c, url: cues.url(c.sound.src)) { running.append(h) } }
+                var left = alone.compactMap(\.sound.establishMs).max() ?? 0
+                // In short steps, so a stop is not held up by the wait.
+                while left > 0, !stopped {
+                    await wait(min(left, 100))
+                    left -= 100
+                }
+                guard !stopped else { break }
+                for c in at.under where (c.sound.establishMs ?? 0) <= 0 {
+                    if let h = cues.player.start(c, url: cues.url(c.sound.src)) { running.append(h) }
+                }
             }
             word = nil
             index = i
@@ -109,7 +124,7 @@ final class LiveListenThrough {
             switch entry {
             case let .take(_, _, take):
                 player.setRate(speed)
-                await player.play(takeURL(take))
+                await player.play(takeURL(take), gain: MixTimeline.gain(loudness: take.loudness, peak: take.peak))
             case let .voice(_, part, text):
                 await speaker.speakAlong(text, part: part, personalVoice: usesPersonalVoice, speed: speed) { [weak self] w in
                     guard let self, !self.stopped, self.index == i else { return }
@@ -262,8 +277,8 @@ final class SystemTakePlayer: NSObject, ListenTakePlayer, AVAudioPlayerDelegate 
         player?.rate = self.rate
     }
 
-    func play(_ url: URL) async {
-        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
+    func play(_ url: URL, gain: Float) async {
+        guard let player = Self.audio(url, gain: gain) else { return }
         player.volume = SpeechMute.volume
         player.enableRate = true
         player.rate = rate
@@ -279,6 +294,30 @@ final class SystemTakePlayer: NSObject, ListenTakePlayer, AVAudioPlayerDelegate 
         player?.stop()
         player = nil
         resume()
+    }
+
+    /// AVAudioPlayer's volume stops at 1, and a quiet take needs more: the gain is applied to the samples, held in memory.
+    private static func audio(_ url: URL, gain: Float) -> AVAudioPlayer? {
+        if gain != 1, let data = scaled(url, by: gain), let player = try? AVAudioPlayer(data: data) { return player }
+        return try? AVAudioPlayer(contentsOf: url)
+    }
+
+    /// The file's samples times `gain` as a 16-bit mono WAV; nil when it cannot be read.
+    nonisolated static func scaled(_ url: URL, by gain: Float) -> Data? {
+        guard let file = try? AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false),
+              file.length > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil, let channel = buffer.floatChannelData?[0] else { return nil }
+        let n = Int(buffer.frameLength)
+        let rate = UInt32(file.processingFormat.sampleRate)
+        var d = Data(capacity: 44 + n * 2)
+        func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+        func u16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+        d.append(contentsOf: Array("RIFF".utf8)); u32(UInt32(36 + n * 2)); d.append(contentsOf: Array("WAVE".utf8))
+        d.append(contentsOf: Array("fmt ".utf8)); u32(16); u16(1); u16(1); u32(rate); u32(rate * 2); u16(2); u16(16)
+        d.append(contentsOf: Array("data".utf8)); u32(UInt32(n * 2))
+        for i in 0..<n { u16(UInt16(bitPattern: Int16(max(-1, min(1, channel[i] * gain)) * 32_767))) }
+        return d
     }
 
     private func resume() {

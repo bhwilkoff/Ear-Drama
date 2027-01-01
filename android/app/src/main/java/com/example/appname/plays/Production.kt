@@ -1,6 +1,8 @@
 package com.example.appname.plays
 
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -12,6 +14,10 @@ object ReferenceDate {
     private const val UNIX_OFFSET_S = 978_307_200.0
     fun now(): Double = System.currentTimeMillis() / 1000.0 - UNIX_OFFSET_S
 }
+
+/** One voice of a layered take (PLAYS-DESIGN §2.9 rule 11a): its own file, kept on this device. */
+@Serializable
+data class TakeLayer(val file: String, val bleed: Boolean)
 
 /**
  * One take: the performer's line window only, never the stand-in around it
@@ -41,7 +47,13 @@ data class Take(
     val member: String? = null,
     /** A performed cue (B32 §3.1 item 6): the slot this Sound part take belongs to. It is the slot's, never its line's take. */
     val cue: String? = null,
+    /** The voices summed into [file], when there are more than one (§2.9 rule 11a); never sent. */
+    val layers: List<TakeLayer>? = null,
 ) {
+    val voices: List<TakeLayer> get() = layers ?: listOf(TakeLayer(file, bleed))
+    /** The files a deleted take leaves behind: its own and each voice's. */
+    val files: Set<String> get() = voices.map { it.file }.toSet() + file
+
     @Serializable
     enum class Capture {
         /** Headphones on, the microphone as the performance source gives it. */
@@ -82,6 +94,7 @@ data class SoundSlot(
 
 /** One cue: where it comes from, where it sits against its line, and how it is shaped. */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class SoundCue(
     val id: String,
     val src: SoundSource,
@@ -93,6 +106,8 @@ data class SoundCue(
     val fadeOutMs: Double = 0.0,
     val loop: Boolean = false,
     val duckDb: Double? = null,
+    /** A bed heard alone this long before its line (PLAYS-DESIGN §4.2); null is Off and is never written, so older records fingerprint as before. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val establishMs: Double? = null,
 )
 
 /** A pack cue (`pack`, `cue`), the person's own file (`own`), or a take they performed (`take`). */
@@ -220,6 +235,11 @@ data class Production(
     /** A new take becomes the line's chosen one; the older takes stay. */
     fun add(take: Take): Production =
         copy(takes = takes + take, chosen = chosen + (take.lineID to take.id), listenedThrough = false)
+
+    /** [take] in [oldID]'s place, as its line's chosen take: a line keeps one take however many voices are in it. */
+    fun replace(oldID: String, take: Take): Production =
+        if (takes.none { it.id == oldID }) add(take)
+        else copy(takes = takes.map { if (it.id == oldID) take else it }, chosen = chosen + (take.lineID to take.id), listenedThrough = false)
 
     fun choose(takeID: String): Production {
         val take = take(takeID) ?: return this

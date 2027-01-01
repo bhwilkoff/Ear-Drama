@@ -226,6 +226,8 @@ const Marks = (() => {
       if (st.detached) return;
       const sel = window.getSelection();
       const pieces = sel && sel.rangeCount ? piecesOf(sel.getRangeAt(0)) : null;
+      // A selection that is one of the script's words offers Meaning (PLAYS-DESIGN §2.7 rule 11).
+      st.word = pieces && api.wordFor ? api.wordFor(sel.toString()) : null;
       if (pieces && st.sel && !bar.hidden && JSON.stringify(st.sel) === JSON.stringify(pieces)) return;
       if (pieces) { const fresh = !st.sel; st.sel = pieces; st.editing = null; st.undo = null; st.added = null; paintBar(); if (fresh) say('Mark bar'); if (st.focusBar) { st.focusBar = false; const first = bar.querySelector('button'); if (first) first.focus(); } return; }
       st.sel = null;
@@ -262,6 +264,7 @@ const Marks = (() => {
         row.append(
           btn({ 'aria-label': `${LABEL.highlight} (H)`, title: `${LABEL.highlight} (H)`, onclick: () => make('highlight') }, el('span', { class: 'mk-swatch', dataset: { hue: st.hue } })),
           ...['underline', 'breath', 'pause', 'beat', 'note'].map(k => btn({ 'aria-label': `${LABEL[k]} (${KEY_OF[k]})`, title: `${LABEL[k]} (${KEY_OF[k]})`, onclick: () => make(k) }, icon(k))));
+        if (st.word) { const w = st.word; row.append(btn({ class: 'mk-btn mk-text', onclick: () => api.meaning(w) }, 'Meaning')); }
       } else if (st.undo) {
         row.append(btn({ class: 'mk-btn mk-text', onclick: undo }, 'Undo'));
       } else if (st.added) {

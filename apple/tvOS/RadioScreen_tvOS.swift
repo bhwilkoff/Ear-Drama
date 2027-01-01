@@ -200,7 +200,7 @@ private struct StationsShelf_tvOS: View {
     private func card(for station: Station) -> some View {
         let on = StationClock.onNow(station.slots, at: now)
         return StationCard_tvOS(name: station.name, genre: station.genre, slot: on?.slot,
-                                note: on.flatMap { $0.slot.playableEpisode == nil ? RadioClock.gapNote($0.slot) : nil },
+                                note: on?.slot.playableEpisode == nil ? RadioClock.stationGap(station.slots, at: now) : nil,
                                 isLive: live.station == station.genre,
                                 canListen: on?.slot.playableEpisode != nil) {
             Task {

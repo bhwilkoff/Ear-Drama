@@ -151,6 +151,11 @@ final class ListeningHistory {
             .map(\.key)
     }
 
+    /// Every episode played, newest first: History lists them all.
+    var playedIDs: [String] {
+        entries.sorted { ($0.value.updatedAt, $1.key) > ($1.value.updatedAt, $0.key) }.map(\.key)
+    }
+
     /// Fraction listened, for an episode row's progress mark.
     func progress(for id: String) -> Double? {
         guard let e = entries[id] else { return nil }

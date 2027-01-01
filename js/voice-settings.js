@@ -38,8 +38,8 @@ const VoiceSettings = (() => {
   /** The quality a row states: Kokoro's own grade, or the tier a system voice's name carries. */
   function quality(v) {
     if (v.engine === 'kokoro') return `Grade ${(v.grade || '').replace('-', '−')}`;
-    const word = ['Standard', 'Enhanced', 'Premium'][v.tier || 0];
-    return new RegExp(`\\b${word}\\b`, 'i').test(v.name) ? v.lang : `${word} · ${v.lang}`;
+    const word = [null, 'Enhanced', 'Premium'][v.tier || 0];
+    return [word, V.englishOf(v.lang)].filter(Boolean).join(' · ');
   }
 
   /** The foot row's state (WEB-DESIGN §4.11a): which engine leads the Default order, and the Default speed. */
@@ -50,7 +50,7 @@ const VoiceSettings = (() => {
       const all = [...Voices.shared().voices(), ...StandInVoice.voices()];
       lead = V.ordered(all, d).find(v => V.usesVoice(v, d)) || null;
     } catch { lead = null; }
-    return `${lead && lead.engine === 'kokoro' ? 'Kokoro' : 'Device'} · ${speedText(d.rate)}`;
+    return `${lead && lead.engine === 'kokoro' ? 'Better voices' : 'Device'} · ${speedText(d.rate)}`;
   }
 
   /**
@@ -58,13 +58,13 @@ const VoiceSettings = (() => {
    * first-launch step (§4.11b, PLAYS-DESIGN §2.8 rule 13) draw this one function, so their words never part.
    * `repaint` runs when the probe settles. Low storage disables Download with the space left.
    */
-  async function paintKokoro(node, h, repaint = () => {}) {
+  async function paintKokoro(node, h, repaint = () => {}, titled = false) {
     const mine = (node.dataset.paint = String(Number(node.dataset.paint || 0) + 1));
     const st = h.status();
     const kids = [];
-    const name = el('span', { class: 'body' }, 'Kokoro voices');
+    const name = titled ? null : el('span', { class: 'body' }, 'Better voices');
     if (st === 'unsupported') {
-      kids.push(el('p', { class: 'caption refusal' }, 'This browser can’t run Kokoro voices.'));
+      kids.push(el('p', { class: 'caption refusal' }, 'This browser can’t run Better voices.'));
     } else if (st === 'probing') {
       h.probe().then(repaint);
     } else if (st === 'absent' || st === 'failed') {
@@ -82,7 +82,7 @@ const VoiceSettings = (() => {
       const p = h.progress();
       kids.push(el('div', { class: 'vs-hifi-row' }, name,
         el('button', { type: 'button', class: 'btn', onclick: () => h.cancel() }, 'Cancel')),
-      el('progress', { class: 'vs-progress', max: String(p.total || 1), value: String(p.done), 'aria-label': 'Downloading Kokoro voices' }),
+      el('progress', { class: 'vs-progress', max: String(p.total || 1), value: String(p.done), 'aria-label': 'Downloading Better voices' }),
       el('p', { class: 'caption tabular' }, p.total ? `${mb(p.done)} of ${mb(p.total)}` : mb(p.done)));
     } else if (st === 'checking') {
       kids.push(el('div', { class: 'vs-hifi-row' }, name, el('span', { class: 'caption' }, 'Checking this browser')));
@@ -90,7 +90,7 @@ const VoiceSettings = (() => {
       kids.push(el('div', { class: 'vs-hifi-row' }, name,
         el('button', { type: 'button', class: 'btn', onclick: () => h.recheck() }, 'Try again')),
       el('p', { class: 'caption refusal' }, h.refusal && h.refusal() === 'memory'
-        ? 'Kokoro voices need more memory than this browser allows.' : 'This browser can’t run Kokoro voices.'),
+        ? 'Better voices need more memory than this browser allows.' : 'This browser can’t run Better voices.'),
       el('button', { type: 'button', class: 'btn btn-ghost vs-delete', onclick: () => h.remove() }, 'Delete'));
     } else if (st === 'ready') {
       const size = await h.size();
@@ -165,7 +165,7 @@ const VoiceSettings = (() => {
       hearBtn.addEventListener('click', () => hear(hearBtn, v));
       return el('li', { class: 'vc-row vs-row', dataset: { voice: V.voiceKey(v) } },
         el('label', { class: 'vc-pick' }, use,
-          el('span', { class: 'vs-name' }, el('span', { class: 'vc-name' }, v.name), el('span', { class: 'caption vc-lang' }, quality(v)))),
+          el('span', { class: 'vs-name' }, el('span', { class: 'vc-name' }, v.name.replace(/\s*\((?:Enhanced|Premium)\)$/, '')), el('span', { class: 'caption vc-lang' }, quality(v)))),
         el('button', { type: 'button', class: 'icon-btn vs-move', 'aria-label': `Move ${v.name} up`, disabled: i === 0, onclick: () => nudge(-1) }, icon(ARROW.up)),
         el('button', { type: 'button', class: 'icon-btn vs-move', 'aria-label': `Move ${v.name} down`, disabled: i === n - 1, onclick: () => nudge(1) }, icon(ARROW.down)),
         hearBtn);
@@ -176,7 +176,8 @@ const VoiceSettings = (() => {
       const all = [...h.voices(), ...StandInVoice.voices()];
       const ordered = V.ordered(all, V.loadDefaults());
       const kv = ordered.filter(v => v.engine === 'kokoro');
-      const sv = ordered.filter(v => v.engine === 'system');
+      // Novelty voices (bells, bubbles, Zarvox) are left out unless the person once ticked one.
+      const sv = ordered.filter(v => v.engine === 'system' && (!v.offByDefault || V.usesVoice(v, V.loadDefaults())));
       stopHearing();
       const kids = [];
       if (kv.length) {

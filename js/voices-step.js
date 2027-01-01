@@ -87,7 +87,7 @@ const VoicesStep = (() => {
       el('div', { class: 'actions vstep-actions' }, close));
     close.addEventListener('click', () => d.close());
     const paint = () => {
-      VoiceSettings.paintKokoro(ctl, h, paint);
+      VoiceSettings.paintKokoro(ctl, h, paint, true);
       const ready = h.status() === 'ready';
       close.textContent = ready ? 'Done' : 'Not now';
       close.classList.toggle('btn-primary', ready);

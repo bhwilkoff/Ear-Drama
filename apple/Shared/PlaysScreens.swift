@@ -152,7 +152,9 @@ struct ProductionLink: View {
             ArtTile(name: production.title, genre: nil, face: nil)
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(verbatim: production.title).font(TypeRamp.bodyStrong)
-                Text(verbatim: ProductionProgress.line(production, script: plays.castScript(for: production)))
+                Text(verbatim: [ProductionProgress.row(production, script: plays.castScript(for: production)),
+                                ProductionProgress.made(production.created, sameScript: plays.store.productions.filter { $0.scriptID == production.scriptID }.map(\.created))]
+                    .filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                     .font(TypeRamp.caption)
                     .foregroundStyle(Color.brandTextMuted)
             }
@@ -257,6 +259,7 @@ struct PlayPageBody: View {
                 ReadButton(scriptID: script.id)
                 // An own script is this device's: no room can read it until it is shared (PLAYS-DESIGN §13).
                 if !script.isOwn { ReadStartButton(script: script) }
+                ScriptPrintMenu(script: script).pageAction()
             }
             Text("Parts").font(TypeRamp.sectionHeader)
             PartGrid {
@@ -606,8 +609,18 @@ struct CastSheet: View {
         return PlayLead.of(recorded: recorded, held: held, take: take)
     }
 
+    /// Parts held on this device, one holder to a name typed at Take Part (BIBLE C2).
+    private var doubled: [ScriptReading.DoubledFact] {
+        ScriptReading.doubledFacts(script, script.castParts.compactMap { part in
+            let state = production.state(of: part.id)
+            guard state.status == .recording || state.status == .done else { return nil }
+            return ScriptReading.Holding(part: part.id, holder: state.performer ?? "")
+        })
+    }
+
     @ViewBuilder private func card(_ part: CastPart, lead: PlayLead) -> some View {
         LocalPartCard(production: production, script: script, part: part, voices: voices, lead: lead,
+                      both: doubled.first { $0.part == part.id }?.line,
                       pickVoice: { pickerPart = $0 }, open: { open(part.id) },
                       take: { performer = ""; taking = part.id },
                       leaveSilent: { apply { try Relay.leaveSilent(part.id, in: $0, script: script) } },
@@ -644,6 +657,8 @@ struct LocalPartCard: View {
     let part: CastPart
     let voices: VoiceCastModel
     var lead: PlayLead = .listen
+    /// A scene this part and another of its holder's both speak in.
+    var both: String? = nil
     let pickVoice: (PartID) -> Void
     let open: () -> Void
     let take: () -> Void
@@ -655,6 +670,7 @@ struct LocalPartCard: View {
         PartCard(script: script, part: part, holder: holder(state), recorded: state.status == .done,
                  who: who(state), current: state.status == .recording, onOpen: open,
                  voiceChip: state.status == .open ? chip : nil) {
+            if let both { Text(verbatim: both).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
             switch state.status {
             case .recording:
                 HeldPartActions(silent: part.id.isSpeaking ? nil : leaveSilent, putDown: putDown, leads: lead.leadsRecord(part.id), record: open)
@@ -1033,7 +1049,7 @@ struct ListenThrough: View {
         let plan = Relay.listenPlan(latest, script, reads: reads)
         // The Sound part's cues at their lines, ducked under each voice (B32 §4.4).
         let cues = sources.map { sources in
-            ListenCues(entries: SoundBoard.listenCues(script, latest, plan: plan), url: { src in
+            ListenCues(entries: SoundBoard.listenCues(script, latest, plan: plan, isMusic: sources.isMusic), url: { src in
                 if case let .take(id) = src { return latest.take(id).map { store.takeURL(latest, $0) } }
                 return sources.url(src)
             }, player: SystemCuePlayer())

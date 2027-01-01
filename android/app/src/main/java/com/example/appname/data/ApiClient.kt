@@ -48,6 +48,7 @@ class ApiClient @Inject constructor() {
         .addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
         }
+        .standIn()
         .build()
 
     /** A conditional GET's result: [body] is null on 304 or a failed status. */

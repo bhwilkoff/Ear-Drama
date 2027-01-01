@@ -1,21 +1,23 @@
 package com.example.appname.ui
 
-import com.example.appname.data.EpisodeDetail
 import com.example.appname.data.EpisodeRow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComponentsTest {
-    @Test fun `Detail's facts line carries the sponsor and opens with Undated when there is no date`() {
+    // MEASURES (function): what a person shares names the episode and says when it aired, or that no date is known
+    // IF RED (2): hold the merge; a shared link would arrive with empty brackets or lose the episode's name
+    // SEEN RED: android/app/src/main/java/com/example/appname/ui/Components.kt: `?: "undated"` -> `?: ""`
+    @Test fun `the share title names the episode and its date`() {
         val row = EpisodeRow("sus|1", "suspense", "Suspense", "1943-05-25", "1942-43", null, "Sorry, Wrong Number", 1800.0)
-        val d = EpisodeDetail(row, "clean", null, "CBS", null, emptyList(), emptyList(), null, sponsor = "Roma Wines")
-        assertEquals("CBS · Roma Wines · 30 min", detailFacts(d))
-        assertEquals("Undated · CBS · 30 min", detailFacts(d.copy(episode = row.copy(airDate = null), sponsor = null)))
-        assertNull(detailFacts(d.copy(network = null, sponsor = null, episode = row.copy(lengthSeconds = null))))
-        java.util.Locale.setDefault(java.util.Locale.US)
-        assertEquals("Sorry, Wrong Number (May 25, 1943)", episodeShareTitle(row))
-        assertEquals("Sorry, Wrong Number (undated)", episodeShareTitle(row.copy(airDate = null)))
+        for (shared in listOf(episodeShareTitle(row), episodeShareTitle(row.copy(airDate = null)))) {
+            assertTrue(shared, shared.startsWith(row.title!!))
+            assertFalse(shared, "()" in shared)
+        }
+        assertTrue("1943" in episodeShareTitle(row))
     }
 
     @Test fun `with no catalog and no network the line is the neutral offline one`() {

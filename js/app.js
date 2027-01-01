@@ -9,6 +9,7 @@
  *   ?view=stations                    Stations (opened from Home): Tonight in 19xx on the one clock
  *   ?view=surprise                    Surprise (Home's button): three random picks
  *   ?series={key}&season={1948-49|undated}       a series page
+ *   ?series={key}&run={n}                        a series page narrowed to one broadcast run
  *   ?item={episode id}                episode Detail
  *   ?view=library&side=listen|make&list=upnext|history|marks&productions=&section=voices    Library (this device; Decision 087; the old &tab= still opens)
  *   ?cast={episode id}                casting an episode by ear (js/ear-ui.js; this browser only)
@@ -90,6 +91,8 @@
     radio: 'M20 6H8.3l8.3-3.4L15.9 1 3.2 6.2C2.5 6.4 2 7.2 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 2v3h-2V9h-2v2H4V8zM7 19a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',
     find: 'M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z',
     search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+    down: 'M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z',
+    trash: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
     mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z',
     shuffle: 'M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2H20v-5.5l-2 2z',
   };
@@ -185,7 +188,8 @@
     return el('div', { class: kind === 'offline' ? 'state state-problem state-offline' : 'state state-problem', role: spoken ? 'status' : 'alert' },
       el('p', { class: 'body' }, text),
       opts.retry && kind !== 'missing' ? el('button', { type: 'button', class: 'btn', onclick: opts.retry }, 'Try again')
-        : null);
+        : null,
+      opts.action ? el('a', { class: 'btn', href: opts.action.href }, opts.action.label) : null);
   }
   function problem(err) {
     if (err && err.kind === 'missing') return 'missing';
@@ -216,7 +220,14 @@
       landed(box);
     } catch (err) {
       console.error(err);
-      box.replaceChildren(stateBox(problem(err), { retry: () => load(box, loader, render) }));
+      const kind = problem(err);
+      box.replaceChildren(stateBox(kind, { retry: () => load(box, loader, render) }));
+      // A show, episode, or person page draws its own heading; a missing one still has a heading and a way on.
+      if (kind === 'missing' && box.closest('#view-show, #view-episode, #view-person')) {
+        box.prepend(el('h1', { class: 'view-heading', tabindex: '-1' }, 'Not found'));
+        box.lastElementChild.append(el('a', { class: 'btn', href: '?view=search' }, 'Search'));
+        landed(box);
+      }
     }
   }
 
@@ -459,6 +470,9 @@
       if (head) head.dataset.shape = 'label';
       win.replaceWith(label());
     });
+    // A phone's portrait fills the card, cropped toward the face (§6.4g rule 2); the CSS applies it under 600 px.
+    const top = API.headCrop(pic);
+    if (top !== null) { win.dataset.crop = '1'; img.style.objectPosition = `50% ${(top * 100).toFixed(1)}%`; }
     win.append(under, img);
     return { node: win, shape };
   }
@@ -503,6 +517,13 @@
     const b = el('span', { class: 'g-date', 'aria-hidden': 'true', dataset: { genre: genre || '' } },
       el('span', { class: 'g-date-small' }, small), el('span', { class: 'g-date-big', dataset: { len: String(big.length) } }, big));
     if (!genre && key) b.dataset.series = key;
+    return b;
+  }
+  /** The hour where the date block stands, for a schedule: "8:30" large over "PM ET". */
+  function hourBlock(hour, key) {
+    const [big, ...small] = hour.split(' ');
+    const b = el('span', { class: 'g-date', 'aria-hidden': 'true', dataset: { genre: '', series: key } },
+      el('span', { class: 'g-date-big', dataset: { len: String(big.length) } }, big), el('span', { class: 'g-date-small' }, small.join(' ')));
     return b;
   }
   /** The episode a window was drawn for (its date and number), or null for the show. */
@@ -563,6 +584,64 @@
     root.querySelectorAll('.ep-progress > span[data-p]').forEach(s => { s.style.width = `${s.dataset.p}%`; });
   }
 
+  /** One line of that night's schedule (§6.4f): the hour, the show, the episode and its network. The
+      episode the page is about is marked in its place and is not a link to itself. */
+  function nightRow(ep, here) {
+    const hour = API.hourET(ep.airTime);
+    const name = ep.title && !API.uploadTagged(ep.title) ? API.titleDates(ep.title) : null;
+    const len = fmtLength(ep.length);
+    const label = [hour, ep.seriesName, name, ep.network, len].filter(Boolean).join(', ');
+    const sub = eventLine([name, ep.network]);
+    const words = [hour ? hourBlock(hour, ep.series) : pictureWindow({ key: ep.series, name: ep.seriesName }, 48, false, ep),
+      el('span', { class: 'g-text' }, el('span', { class: 'ep-title body-strong' }, ep.seriesName),
+        sub ? el('span', { class: 'ep-sub' }, sub) : null)];
+    if (here) {
+      return el('li', { class: 'ep-row g-row night-here', 'aria-current': 'true' },
+        el('div', { class: 'ep-link g-link' }, el('span', { class: 'sr-only' }, `This episode: ${label}`), ...words),
+        len ? el('span', { class: 'g-len tabular', 'aria-hidden': 'true' }, len) : null);
+    }
+    return el('li', { class: 'ep-row g-row' },
+      el('a', { class: 'ep-link g-link', href: `?item=${encodeURIComponent(ep.id)}`, 'aria-label': label }, ...words),
+      len ? el('span', { class: 'g-len tabular', 'aria-hidden': 'true' }, len) : null,
+      ep.url ? el('button', {
+        type: 'button', class: 'icon-btn g-play', 'aria-label': `Play ${name || ep.seriesName}`,
+        onclick: () => Player.load({ ...ep, title: epTitle(ep) }),
+      }, icon('play')) : null);
+  }
+  /** "That night on the radio" (contract §3.3b) into `box`, which stays hidden when there is no
+      schedule: 12 rows, then "All of that night". `live` says the box still shows this episode. */
+  async function paintNight(box, date, id, headingId, live) {
+    const all = await API.sameDay(date, id);
+    if (!all.length || !live()) return;
+    // The length and Play come from each episode's shard; a row the shard cannot fill still shows and opens.
+    const read = async (part) => {
+      const found = await API.episodesByIds(part.map(r => r.id)).catch(() => []);
+      const got = new Map(found.map(e => [e.id, e]));
+      return part.map(r => ({ ...r, ...got.get(r.id), airTime: r.airTime }));
+    };
+    const first = API.nightWindow(all, id);
+    const ul = el('ul', { class: 'ep-list night-list' });
+    const fill = (rows) => { ul.replaceChildren(...rows.map(r => nightRow(r, r.id === id))); paintGrammar(); };
+    const shown = await read(first.shown);
+    if (!live()) return;
+    const more = first.more ? el('button', { type: 'button', class: 'btn btn-ghost night-all' }, 'All of that night') : null;
+    if (more) {
+      more.addEventListener('click', async () => {
+        more.disabled = true;
+        const rows = await read(all);
+        if (!live()) return;
+        const added = rows.findIndex((r, i) => (i < first.from || i >= first.from + first.shown.length) && r.id !== id);
+        fill(rows);
+        more.remove();
+        ul.children[added]?.querySelector('a')?.focus();
+      });
+    }
+    box.replaceChildren(el('h2', { class: 'section-header', id: headingId }, 'That night on the radio'), ul, ...(more ? [more] : []));
+    fill(shown);
+    box.setAttribute('aria-labelledby', headingId);
+    box.hidden = false;
+  }
+
   function shelf(title, items, idBase) {
     const h = el('h2', { class: 'section-header', id: `${idBase}-h` }, title);
     const ul = el('ul', { class: 'rail g-rail', 'aria-labelledby': `${idBase}-h` });
@@ -606,6 +685,7 @@
   }
 
   let firstRoute = true;
+  let litTab = 'home';
   /** Entries the app itself pushed in this tab (history.state.i): 0 for a link opened cold, where back could leave the site. */
   const inApp = () => !!(history.state && history.state.i > 0);
   function route(mode = 'nav') {
@@ -625,7 +705,9 @@
     if (r.view !== 'class') ClassUI.leave();
     if (r.view !== 'library') { VoiceSettings.leave(); libraryShown = false; }
     VIEWS.forEach(v => { $(`view-${v}`).hidden = v !== r.view; });
-    const tab = TAB_OF[r.view];
+    // A show, episode, or person page lights the tab it was opened from; a direct link lights Search (§4.1).
+    const tab = (['show', 'episode', 'person'].includes(r.view) && history.state && history.state.from) || TAB_OF[r.view];
+    litTab = tab;
     document.querySelectorAll('[data-nav]').forEach(a => {
       const on = a.dataset.nav === tab;
       a.classList.toggle('active', on);
@@ -752,7 +834,7 @@
     if (!replace) stampPlace();
     pendingPlace = null;
     pagedShown = 0;
-    if (replace) history.replaceState(history.state, '', href); else history.pushState({ i: ((history.state && history.state.i) || 0) + 1 }, '', href);
+    if (replace) history.replaceState(history.state, '', href); else history.pushState({ i: ((history.state && history.state.i) || 0) + 1, from: litTab }, '', href);
     route();
   }
 
@@ -782,41 +864,35 @@
     const body = $('listen-body');
     const liveBox = el('div', { class: 'home-live-box' });
     const resumeBox = el('div');
-    const contBox = el('div');
+    const dialBox = el('div');
     const startBox = el('div');
-    const lengthBox = el('div');
     const recordBox = el('div', { class: 'ear-drama-only' });
     const dayBox = el('div');
     const voicesBox = el('div');
     const madeBox = el('div', { class: 'ear-drama-only' });
     const leadBox = el('div', { class: 'ear-drama-only' });
-    // §4.2r rhythm: the hero (L) and its dial (S), Start a show (M), Today's scene (L),
-    // By length (M), voices (S), This day in radio (L), Made here (M).
-    body.replaceChildren(resumeBox, liveBox, contBox, leadBox, startBox, recordBox, lengthBox, voicesBox, dayBox, madeBox);
+    // §4.2r rhythm (Decision 105): the hero (L), Resume (S), the dial (S), Start a show (M), Today's scene (L),
+    // This day in radio (L), voices (S), Made here (M).
+    body.replaceChildren(liveBox, resumeBox, dialBox, leadBox, startBox, recordBox, dayBox, voicesBox, madeBox);
 
     // §4.2r rule 5: rows that show shows wait for the rows above them, then skip any show already drawn.
-    const resume = API.resumeCard(Store.history(), Store.positions());
-    const above = homeOrder(resume ? [resume.episode.series, resume.episode.id.split('|')[0]] : []);
+    const started = API.homeStarted(Store.history(), Store.positions(), 2);
+    const wide = onTV() || (body.clientWidth || innerWidth) >= 700;
+    const above = homeOrder(started.slice(0, wide ? 2 : 1)
+      .flatMap(({ episode: e }) => [e.series, e.id.split('|')[0]]));
     const heroStage = above.stage();
     const startStage = above.stage();
-    const lengthStage = above.stage();
     const dayStage = above.stage();
-    renderLiveBlock(liveBox, heroStage);
-    if (resume) resumeBox.append(resumeSection(resume));
-    const cont = Store.inProgress(11).filter(x => !resume || x.id !== resume.episode.id).slice(0, 10);
-    if (cont.length) {
-      contBox.append(el('section', { class: 'block', 'aria-labelledby': 'cont-h' },
-        el('h2', { class: 'section-header', id: 'cont-h' }, 'Continue'),
-        episodeList(cont, { showSeries: true })));
-    }
+    renderLiveBlock(liveBox, dialBox, heroStage);
+    if (started.length) resumeBox.append(resumeSection(started));
     const shelves = API.homeShelves();
-    homeChipRow(startBox, 'start', 'Start a show', r.p.get('start'), async () => {
+    homeChipRow(startBox, 'Start a show', r.p, async () => {
       const [s, m] = await Promise.all([shelves, API.manifest()]);
       manifest = m;
-      return s.start.map(x => ({ ...x, label: x.rule === 'mostDownloaded' ? 'Most downloaded' : genreLabel(x.genre) }));
+      const start = s.start.map(x => ({ ...x, param: 'start', label: x.rule === 'mostDownloaded' ? 'Most downloaded' : genreLabel(x.genre) }));
+      const length = s.length.map(x => ({ ...x, param: 'length', label: BAND_LABEL[x.key] }));
+      return [...start.slice(0, 1), ...length, ...start.slice(1)];
     }, startStage);
-    homeChipRow(lengthBox, 'length', 'By length', r.p.get('length'), async () =>
-      (await shelves).length.map(x => ({ ...x, label: BAND_LABEL[x.key] })), lengthStage);
     if (!onTV()) renderTodaysPlay(recordBox);
     homeRow(dayBox, null, async () => {
       const today = new Date();
@@ -876,26 +952,31 @@
     };
   }
 
-  /** Home's first row when an episode is half heard (WK-10): the show, the episode, the time left; Play continues it. */
-  function resumeSection({ episode: ep, left }) {
-    const dated = ep.date ? (ep.date.length === 10 ? fmtLongDate(ep.date) : API.mediumDate(ep.date)) : null;
-    const sub = eventLine([epTitle(ep), left === null ? null : API.resumeLeft(left)]);
-    const progress = Store.progress(ep.id);
-    const link = el('a', { class: 'ep-link g-link', href: `?item=${encodeURIComponent(ep.id)}`,
-                           'aria-label': ['Resume', ep.seriesName, epTitle(ep), left === null ? null : API.resumeLeft(left)].filter(Boolean).join(', ') },
-      pictureWindow({ key: ep.series, name: ep.seriesName }, 48, false, ep),
-      el('span', { class: 'g-text' },
-        el('span', { class: 'ep-title body-strong' }, ep.seriesName || epTitle(ep)),
-        sub ? el('span', { class: 'ep-sub' }, sub) : null,
-        progress > 0 ? el('span', { class: 'ep-progress', 'aria-hidden': 'true' },
-          el('span', { dataset: { p: String(Math.round(progress * 100)) } })) : null));
-    const row = el('li', { class: 'ep-row g-row home-resume' }, link,
-      ep.url ? el('button', { type: 'button', class: 'icon-btn icon-btn-primary g-play', 'aria-label': `Resume ${epTitle(ep)}${dated ? `, ${dated}` : ''}`,
-        onclick: () => Player.load({ ...ep, title: epTitle(ep) }) }, icon('play')) : null);
-    const ul = el('ul', { class: 'ep-list' }, row);
+  /** Home's Resume row (§4.2 item 3): one card under 700 wide, two from 700 and on a TV; it never wraps or grows.
+      A card plays from where it stopped; its show's name opens the episode; History stands at the heading's right. */
+  function resumeSection(cards) {
+    const ul = el('ul', { class: 'home-resume-list' }, ...cards.map(({ episode: ep, left }) => {
+      const href = `?item=${encodeURIComponent(ep.id)}`;
+      const name = ep.seriesName || epTitle(ep);
+      const progress = Store.progress(ep.id);
+      return el('li', { class: 'home-resume' },
+        pictureWindow({ key: ep.series, name: ep.seriesName }, 76, false, ep),
+        el('span', { class: 'g-text' },
+          el('a', { class: 'home-resume-name body-strong', href }, name),
+          el('span', { class: 'ep-sub home-resume-title' }, epTitle(ep)),
+          el('span', { class: 'home-resume-state' },
+            progress > 0 ? el('span', { class: 'ep-progress', 'aria-hidden': 'true' },
+              el('span', { dataset: { p: String(Math.round(progress * 100)) } })) : null,
+            left === null ? null : el('span', { class: 'caption tabular' }, API.resumeLeft(left)))),
+        ep.url ? el('button', { type: 'button', class: 'icon-btn icon-btn-primary home-resume-play',
+          'aria-label': ['Resume', name, epTitle(ep), left === null ? null : API.resumeLeft(left)].filter(Boolean).join(', '),
+          onclick: () => Player.load({ ...ep, title: epTitle(ep) }) }, icon('play')) : null);
+    }));
     paintProgress(ul);
-    return el('section', { class: 'block', 'aria-labelledby': 'resume-h' },
-      el('h2', { class: 'section-header', id: 'resume-h' }, 'Resume'), ul);
+    return el('section', { class: 'block home-resume-block', 'aria-labelledby': 'resume-h' },
+      el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 'resume-h' }, 'Resume'),
+        el('a', { class: 'caption home-history', href: '?view=library&side=listen&list=history' }, 'History')),
+      ul);
   }
 
   /** An episode as a show tile with Play on it: its series' window and name, the title and length. */
@@ -910,15 +991,16 @@
     return li;
   }
 
-  /** A row of chips over a rail of first episodes: each chip a published shelf (`start=`/`length=` in the URL). */
-  function homeChipRow(box, param, title, wanted, loader, stage) {
+  /** Start a show: chips over a rail of first episodes, one chosen at a time, each a published shelf
+      (`start=`/`length=` in the URL). */
+  function homeChipRow(box, title, params, loader, stage) {
     let higher = null;   // the shows drawn above this row, as they were when it first drew
     const guarded = async () => {
       try { return await loader(); } catch (e) { stage.done(); throw e; }
     };
     homeRow(box, title, guarded, (shelves, content) => {
       if (!shelves.length) { stage.done(); return false; }
-      let on = shelves.find(s => s.key === wanted) || shelves[0];
+      let on = shelves.find(s => params.get(s.param) === s.key) || shelves[0];
       const railBox = el('div');
       const chips = shelves.length > 1 ? el('div', { class: 'segmented segmented-scroll home-chips', role: 'group', 'aria-label': title },
         ...shelves.map(s => el('button', { type: 'button', 'aria-pressed': String(s === on), onclick: (e) => {
@@ -927,7 +1009,9 @@
           chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
           const p = new URLSearchParams(location.search);
           p.set('view', 'home');
-          if (s === shelves[0]) p.delete(param); else p.set(param, s.key);
+          p.delete('start');
+          p.delete('length');
+          if (s !== shelves[0]) p.set(s.param, s.key);
           history.replaceState(history.state, '', `?${p}`);
           fill();
         } }, s.label))) : null;
@@ -955,7 +1039,7 @@
   let homeLive = null;        // { box, day, stations, idx }
   let homeLiveTimer = null;
   let homeLiveSeq = 0;
-  function renderLiveBlock(box, stage) {
+  function renderLiveBlock(box, dialBox, stage) {
     clearInterval(homeLiveTimer);
     homeLive = null;
     const mine = ++homeLiveSeq;
@@ -970,7 +1054,7 @@
     const start = (data) => {
       if (mine !== homeLiveSeq) return;
       clearInterval(homeLiveTimer);
-      homeLive = { box, ...data };
+      homeLive = { box, dialBox, ...data };
       paintLiveBlock();
       homeLiveTimer = setInterval(() => {
         if ($('view-listen').hidden || !homeLive) { clearInterval(homeLiveTimer); return; }
@@ -1016,11 +1100,12 @@
      event line, Listen live and All stations; then the dial (rule 2). */
   function paintLiveBlock() {
     if (!homeLive) return;
-    const { box, day, stations, idx } = homeLive;
+    const { box, dialBox, day, stations, idx } = homeLive;
     const now = clockNow();
     const on = onAirNow(day, stations, now);
     const dial = homeDial(stations, now);
-    if (!on) { paintInto(box, dial); return; }
+    paintInto(dialBox, dial);
+    if (!on) { paintInto(box); return; }
     const ep = on.slot.episode;
     const key = ep.id.split('|')[0];
     const show = (idx && idx.byKey.get(key)) || { key, name: ep.series };
@@ -1052,15 +1137,23 @@
     const href = `?item=${encodeURIComponent(ep.id)}`;
     paintInto(box, el('section', { class: 'home-live', 'aria-labelledby': 'live-h', dataset: { genre: show.genre || '' } },
       el('a', { class: 'home-live-win', href, tabindex: '-1', 'aria-hidden': 'true' },
-        pictureWindow(/^\d{4}$/.test(year) ? { ...show, tickYear: +year } : show, 320)),
+        heroWindow(/^\d{4}$/.test(year) ? { ...show, tickYear: +year } : show)),
       el('div', { class: 'home-live-text' },
         el('p', { class: 'g-kicker caption', id: 'live-h' }, ...kicker),
         el('a', { class: 'home-live-name', href, dataset: { step: String(API.headNameStep(show.name || ep.series)) } }, show.name || ep.series),
         eventLine([title, `${mins} min in`], 'caption home-live-event'),
         on.note ? el('p', { class: 'caption home-live-note' }, on.note) : null,
         el('div', { class: 'actions home-live-actions' }, go,
-          el('a', { class: 'btn btn-ghost', href: '?view=stations' }, 'All stations')))),
-      ...[dial].filter(Boolean));
+          el('a', { class: 'btn btn-ghost', href: '?view=stations' }, 'All stations')))));
+  }
+  /** The hero's window. On a phone it is the board's full width and short (styles.css), so the picture is cropped
+      toward the published face box. */
+  function heroWindow(show) {
+    const win = pictureWindow(show, 320);
+    const face = show.picture && show.picture.face;
+    const img = win.querySelector('img');
+    if (img && face) img.style.objectPosition = `50% ${Math.round(API.faceFocus(show.picture, 1.5) * 100)}%`;
+    return win;
   }
   /** The dial (§4.2r rule 2): every genre station as a small label on its board, its genre's name and
       the show it has on now; the label's one tick is that broadcast's year. A press tunes in. */
@@ -1456,7 +1549,7 @@
       const list = FindCore.sorted(FindCore.filter(rows, facets, st.picks), st.sort);
       if (!FindCore.active(st)) {
         const bare = { picks: {}, sort: 'voices' };
-        for (const rail of FindCore.rails(rows, collections)) {
+        for (const rail of FindCore.rails(rows, collections, { today: new Date() })) {
           const id = `pl-rail-${rail.id}`;
           const href = FindCore.urlOf(bare, facets, rail.kind === 'scenes' ? { scenes: rail.voices } : { collection: rail.id });
           const items = rail.kind === 'scenes' ? rail.scenes.map(sceneTile) : rail.plays.map(playTile);
@@ -1499,21 +1592,36 @@
   }
 
   function renderRecord(r) {
-    setTitle('Record');
     const body = $('record-body');
     const yoursList = el('div');
     const yours = el('section', { class: 'block', 'aria-labelledby': 'yours-h' },
       el('h2', { class: 'section-header', id: 'yours-h' }, 'Yours'), yoursList);
     const ownBox = el('div');
+    // Add a script is rare (docs/SCREENS.md): a phone has it under Today's Scene, a wider page in the heading.
+    const addSlot = el('div', { class: 'record-acts' });
+    const add = (renderRecord.add ||= $('record-add'));
+    const narrow = window.matchMedia('(max-width: 719px)');
+    const placeAdd = () => (narrow.matches ? addSlot : document.querySelector('#view-record .record-acts')).append(add);
+    narrow.onchange = placeAdd;
+    placeAdd();
     OwnUI.yours(playsHelpers).then((sec) => { if (sec) ownBox.replaceChildren(sec); }).catch((e) => console.error(e));
     const todayBox = el('div');
     const playsBox = el('div');
     const madeBox = el('div');
     const classBox = el('div');
-    body.replaceChildren(yours, ownBox, classBox, todayBox, madeBox, playsBox);
-    const join = ReadUI.joinForm(playsHelpers);
-    $('record-join').replaceChildren(...(join ? [join] : []));
-    PlaysUI.renderMine(yoursList, playsHelpers, { classes: false, onEmpty: () => yours.remove() });
+    const whole = r.p.get('yours') === 'all';
+    // The whole list is its own page: titled Yours, with nothing to start from in its head.
+    const name = whole ? 'Yours' : 'Record';
+    setTitle(name);
+    $('record-h').textContent = name;
+    document.querySelector('#view-record .record-acts').hidden = whole;
+    yours.firstChild.classList.toggle('sr-only', whole);
+    body.replaceChildren(...(whole ? [yours] : [yours, classBox, todayBox, ownBox, addSlot, madeBox, playsBox]));
+    const make = $('record-class');
+    make.hidden = !API.plays.available();
+    make.onclick = () => PlaysUI.makeClass(playsHelpers, () => PlaysUI.classDoor(classBox, playsHelpers).catch((e) => console.error('class door', e)));
+    PlaysUI.renderMine(yoursList, playsHelpers, { parts: true, two: !whole, onEmpty: () => yours.remove() });
+    if (whole) return;
     PlaysUI.classDoor(classBox, playsHelpers).catch(e => console.error('class door', e));
 
     homeRow(todayBox, null, loadScene, (scene, c) => {
@@ -1836,14 +1944,21 @@
       const first = ended ? day.slots.find(s => s.episode && !s.withheld && details.get(s.episode.id)) : null;
       const start = ended ? () => { if (live) stopLive(); Player.load(cardOf(details.get(first.episode.id), first.episode.series)); }
         : () => { tuneIn(day, details); paintRadio(); };
+      // Before the evening the row leads to tonight's schedule, further down the page (§4.9).
+      const toSchedule = where.phase === 'before' ? el('button', { type: 'button', class: 'station-go station-go-down',
+        'aria-label': `${name} schedule`, onclick: (e) => { e.stopPropagation(); const h = $('tonight-h'); if (h) { h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); } } }, icon('down')) : null;
       rows.push(stationRow(name, d ? slot : null, note,
-        liveButton(live && live.day === day, ended ? Boolean(first) : Boolean(d), name, start, ended),
+        toSchedule || liveButton(live && live.day === day, ended ? Boolean(first) : Boolean(d), name, start, ended),
         { live: Boolean(live && live.day === day) }));
     }
     for (const st of stations) {
       const on = API.onNow(st.slots, clockNow());
       const playable = on && !on.slot.withheld && on.slot.episode;
-      rows.push(stationRow(st.name, on && on.slot, on && !playable ? 'Not in the catalog' : null,
+      // A gap in a station is only this slot: say when it is next on (§4.9).
+      const next = playable ? null : st.slots.find(s => Date.parse(s.utc_start) > clockNow() && s.episode && !s.withheld);
+      const gap = playable ? null
+        : next ? `Next at ${localClock.format(new Date(next.utc_start))} \u00b7 ${next.episode.series}` : 'Off the air';
+      rows.push(stationRow(st.name, on && on.slot, gap,
         liveButton(live && live.station === st.genre, Boolean(playable), st.name, () => tuneInStation(st)),
         { genre: st.genre, live: Boolean(live && live.station === st.genre) }));
     }
@@ -1929,7 +2044,7 @@
     paintInto(body,
       stationsList(day, details, stations),
       el('header', { class: 'radio-head' },
-        el('h2', { class: 'section-header', id: 'tonight-h' }, `Tonight in ${day.evening.slice(0, 4)}`),
+        el('h2', { class: 'section-header', id: 'tonight-h', tabindex: '-1' }, `Tonight in ${day.evening.slice(0, 4)}`),
         years,
         el('p', { class: 'body' }, fmtLongDate(day.evening)),
         el('p', { class: 'caption' }, [day.network, day.station].filter(Boolean).join(' · '))),
@@ -2048,7 +2163,6 @@
     scopeBar.replaceChildren(...[['shows', 'Shows'], ['voices', 'Voices'], ['dramas', 'Ear dramas']].map(([k, label]) =>
       el('button', { type: 'button', class: k === 'dramas' ? 'ear-drama-only' : null, 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) update(hrefOf(k)); } }, label)));
     $('browse-filters').hidden = scope !== 'shows';
-    $('search-form').hidden = scope === 'dramas';
     ++searchSeq;
     $('search-body').replaceChildren();
     const body = $('browse-body');
@@ -2057,7 +2171,7 @@
       return;
     }
     if (scope === 'dramas') {
-      PlaysUI.renderDramas(body, $('browse-count'), playsHelpers);
+      PlaysUI.renderDramas(body, $('browse-count'), playsHelpers, q);
       return;
     }
     const f = filtersOf(p);
@@ -2247,6 +2361,22 @@
         about.license ? `, ${about.license}` : null));
   }
 
+  /** Broadcast history (WEB-DESIGN §6.4d): one closed disclosure after About; nothing when the series has no run.
+      A run with broadcasts is a button that narrows the show's list to them (§6.4d3). `rowsOf[i]` is that list. */
+  function historyBlock(runs, rowsOf, onOpen) {
+    if (!Array.isArray(runs) || !runs.length) return null;
+    return el('details', { class: 'booklet history' }, el('summary', {}, 'Broadcast history'),
+      el('ul', { class: 'history-rows' }, ...runs.map((r, i) => {
+        const [when, ...rest] = API.runLine(r).split(' \u00b7 ');
+        const words = [el('span', { class: 'tabular history-when' }, when), ' ', el('span', { class: 'history-words' }, rest.join(' \u00b7 '))];
+        if (!rowsOf[i].length) return el('li', { class: 'body' }, el('div', { class: 'history-row' }, ...words));
+        const button = el('button', { type: 'button', class: 'history-row history-open', 'aria-pressed': 'false', 'data-run': String(i) },
+          ...words, ' ', el('span', { class: 'caption history-count' }, plural(r.count, 'episode', 'episodes')));
+        button.addEventListener('click', () => onOpen(i));
+        return el('li', { class: 'body' }, button);
+      })));
+  }
+
   function renderShow(r) {
     const body = $('show-body');
     const scope = r.p.get('season');
@@ -2294,22 +2424,59 @@
 
       const countLine = el('p', { class: 'caption', 'aria-live': 'polite' });
       const listBox = el('div');
-      const drawEpisodes = (v) => {
-        const eps = v === 'undated' ? s.episodes.filter(e => !e.date)
-          : v ? s.episodes.filter(e => e.season === v) : s.episodes;
+      const drawList = (eps, empty) => {
         countLine.textContent = plural(eps.length, 'episode', 'episodes');
-        listBox.replaceChildren(eps.length ? episodeList(eps, { genre: s.genre }) : stateBox('empty', { text: 'No episodes in this season.' }));
+        listBox.replaceChildren(eps.length ? episodeList(eps, { genre: s.genre }) : stateBox('empty', { text: empty }));
       };
+      const drawEpisodes = (v) => drawList(v === 'undated' ? s.episodes.filter(e => !e.date)
+        : v ? s.episodes.filter(e => e.season === v) : s.episodes, 'No episodes in this season.');
+
+      // A run opened from the history (§6.4d3): its broadcasts in place of the seasons, under the row's words.
+      const runRows = (s.runs || []).map(x => API.runEpisodes(x, s.episodes));
+      const runTitle = el('h2', { class: 'section-header', tabindex: '-1' });
+      const allBtn = el('button', { type: 'button', class: 'btn btn-ghost' }, 'All episodes');
+      const runHead = el('div', { class: 'run-head', hidden: true }, runTitle, allBtn);
+      let open = null;
+      const setAddress = (extra) => history.replaceState(history.state, '', `?${new URLSearchParams({ series: s.key, ...extra })}`);
+      const pressed = () => details && details.querySelectorAll('.history-open')
+        .forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.run) === open)));
+      const showRun = (i, move) => {
+        open = i;
+        setAddress({ run: String(i) });
+        runTitle.textContent = API.runLine(s.runs[i]);
+        runHead.hidden = false;
+        seg.hidden = true;
+        pressed();
+        drawList(runRows[i], '');
+        if (!move) return;
+        const target = onTV() ? listBox.querySelector('a[href]') : runTitle;
+        runHead.scrollIntoView({ block: 'start' });
+        if (target) target.focus({ preventScroll: true });
+      };
+      const details = historyBlock(s.runs, runRows, (i) => showRun(i, true));
+      allBtn.addEventListener('click', () => {
+        const from = details && details.querySelector(`[data-run="${open}"]`);
+        open = null;
+        setAddress({});
+        runHead.hidden = true;
+        seg.hidden = false;
+        seg.querySelectorAll('button').forEach((x, n) => x.setAttribute('aria-pressed', String(n === 0)));
+        pressed();
+        drawEpisodes('');
+        if (from) { details.open = true; from.focus(); }
+      });
 
       const genreLink = genre && s.genre ? el('a', { class: 'g-kicker-link', href: `?view=search&genre=${encodeURIComponent(s.genre)}`,
         'aria-label': `Search ${genre}` }, genre) : genre;
       const lead = API.seriesLead(s);
       const head = headBoard({ series: s, hero: true, picture: lead, kicker: genreLink ? [genreLink] : null, name: s.name,
         facts: API.showFacts(s, years(s.first, s.last), plural(s.episodes.length, 'episode', 'episodes')), first: s.first, last: s.last, years: s.years });
-      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), galleryStrip(s, lead)].filter(Boolean));
+      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), details, galleryStrip(s, lead)].filter(Boolean));
       if (scopes.length > 2) body.append(seg);
-      body.append(countLine, listBox);
-      drawEpisodes(scope || '');
+      body.append(runHead, countLine, listBox);
+      const asked = Number(r.p.get('run') ?? NaN);
+      if (runRows[asked] && runRows[asked].length) { details.open = true; showRun(asked, false); }
+      else drawEpisodes(scope || '');
     });
   }
 
@@ -2421,7 +2588,8 @@
 
       // R16: the automatic transcript, only where the gate passed (the row's `transcript`
       // is null otherwise), fetched from archive.org the first time it is opened.
-      if (d.transcript) body.append(transcriptBlock(d.transcript));
+      if (d.transcript) body.append(transcriptBlock(d.transcript, d.id, heard ? (at) => Player.load({ ...card(),
+        alts: altsOf(d, 0), url: d.recordings[0].url, length: d.recordings[0].length || d.length, li: d.li, ltp: d.ltp }, { at }) : null));
       if (castBox) EarUI.door(castBox, d, playsHelpers);
 
       if (d.credits.length) {
@@ -2455,7 +2623,7 @@
         // A copy is named from data (rec.label, when the catalog publishes one), else by position;
         // the archive.org identifier is never text, only the link target.
         const label = API.recordingLabel(rec, i, fmtLength(rec.length));
-        const facts2 = API.recordingFacts(rec, i === 0, fmtLength(rec.length), m.variantLines, m.partialLine, !!API.recordingNamed(rec));
+        const facts2 = API.recordingFacts(rec, i === 0, fmtLength(rec.length), m.variantLines, m.partialLine, !!API.recordingNamed(rec), d.recordingKind);
         const input = el('input', { type: 'radio', name: 'version', value: String(i), checked: i === 0,
                                     id: `ver-${i}` });
         input.addEventListener('change', () => {
@@ -2465,13 +2633,19 @@
           Player.load(card());
           announce(`Playing ${label}`);
         });
-        fs.append(el('div', { class: 'version' }, input,
-          el('label', { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
+        const alone = d.recordings.length === 1;
+        fs.append(el('div', { class: 'version' }, alone ? null : input,
+          el('label', alone ? {} : { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
             facts2 ? el('span', { class: 'caption' }, facts2) : null),
           rec.archiveId ? el('a', { class: 'caption', href: `https://archive.org/details/${encodeURIComponent(rec.archiveId)}`,
                     rel: 'noopener', target: '_blank', 'aria-label': `${label} on archive.org` },
           'View on archive.org') : null));
       });
+      // Its evening, in the order it aired (§6.4f), above the file copies.
+      const night = el('section', { class: 'block', hidden: true });
+      body.append(night);
+      paintNight(night, d.date, d.id, 'ep-night-h', () => night.isConnected).catch(() => {});
+
       if (heard) body.append(el('details', { class: 'booklet recordings' },
         el('summary', {}, recWord, el('span', { class: 'caption' }, String(d.recordings.length))), fs));
       if (rightsLine) body.append(el('p', { class: 'caption rights' }, rightsLine));
@@ -2577,8 +2751,11 @@
           eventLine([plural(p.episodes, 'episode', 'episodes')]))));
   }
 
-  /** A disclosure that loads the text on first open; `#transcript` in the URL opens it. */
-  function transcriptBlock(url) {
+  /**
+   * A disclosure that loads the text on first open; `#transcript` in the URL opens it. With times
+   * the lines follow the voice (§4.5a); without them, or when they cannot be had, the plain text.
+   */
+  function transcriptBlock(url, id, playFrom) {
     const box = el('div', { class: 'transcript-body' });
     const details = el('details', { class: 'block transcript', id: 'transcript' },
       el('summary', { class: 'section-header' }, API.transcriptLabel), box);
@@ -2586,8 +2763,12 @@
     details.addEventListener('toggle', () => {
       if (!details.open || loaded) return;
       loaded = true;
-      load(box, () => API.transcript(url), (text) => {
-        box.append(el('div', { class: 'transcript-text body' }, API.transcriptLines(text).join('\n')));
+      load(box, async () => {
+        const cues = playFrom ? await API.transcriptCues(url).catch(() => null) : null;
+        return cues ? { cues } : { text: await API.transcript(url) };
+      }, ({ cues, text }) => {
+        box.append(cues ? TranscriptFollow.view({ cues, url, id, tv: onTV(), playFrom })
+          : el('div', { class: 'transcript-text body' }, API.transcriptLines(text).join('\n')));
       });
     });
     if (location.hash === '#transcript') {
@@ -2753,7 +2934,7 @@
           });
         }
         paintProgress(list);
-        if (keep) countEl.textContent = plural(kept, 'episode', 'episodes') + (read < total ? '+' : '');
+        if (keep) countEl.textContent = read < total ? `${num.format(kept)}+ ${kept === 1 ? 'episode' : 'episodes'}` : plural(kept, 'episode', 'episodes');
         if (read >= total) more.remove();
         else if (!more.isConnected) sec.append(more);
         if (keep && !kept && read >= total) { sec.remove(); if (settle) settle(); }
@@ -2886,16 +3067,20 @@
     return null;
   }
 
-  /** One published evening and its first surviving slot the catalog serves. */
+  /** A published evening and its first surviving slot the catalog serves: drawn until one has something to play (§4.13). */
   async function randomEvening() {
     const file = await API.tonightFile();
     const days = file ? Object.values(file.days || {}) : [];
     if (!days.length) return null;
-    const day = pickOf(days);
-    for (const s of day.slots) {
-      if (!s.episode) continue;
-      const d = await API.episodeDetail(s.episode.id).catch(() => null);
-      if (d && d.recordings.length) return { day, first: cardOf(d, s.episode.series) };
+    let day = null;
+    const left = [...days];
+    while (left.length) {
+      day = left.splice(Math.floor(Math.random() * left.length), 1)[0];
+      for (const s of day.slots) {
+        if (!s.episode) continue;
+        const d = await API.episodeDetail(s.episode.id).catch(() => null);
+        if (d && d.recordings.length) return { day, first: cardOf(d, s.episode.series) };
+      }
     }
     return { day, first: null };
   }
@@ -2975,14 +3160,14 @@
     try { name = localStorage.getItem('ed.readName') || ''; } catch { /* none */ }
     return { st, ...(await DeviceWork.inventory({ plays: st.plays, own: st.own, sounds: st.sounds, name, sizes })) };
   }
-  AccountUI.setEraser(async () => { await DeviceWork.eraseAll(await deviceStores()); location.reload(); });
+  AccountUI.setEraser(async () => { await DeviceWork.eraseAll({ ...(await deviceStores()), listening: Store }); location.reload(); });
   /** Clear this device: one confirmation naming the counts, then everything goes and the page starts over. */
   async function clearDevice() {
     const { st, counts } = await deviceWork();
     const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage).length : 0;
-    const named = [DeviceWork.countsLine(counts), marked ? plural(marked, 'marked script', 'marked scripts') : null].filter(Boolean).join(', ');
+    const named = [DeviceWork.countsLine({ ...counts, ...DeviceWork.heard(Store) }), marked ? plural(marked, 'marked script', 'marked scripts') : null].filter(Boolean).join(', ');
     if (!confirm(`Clear this device?${named ? ` ${named} will be deleted.` : ''}`)) return false;
-    await DeviceWork.eraseAll(st);
+    await DeviceWork.eraseAll({ ...st, listening: Store });
     location.reload();
     return true;
   }
@@ -3019,7 +3204,7 @@
       btn.removeAttribute('aria-busy'); btn.disabled = false;
       btn.replaceChildren(...kids);
     };
-    const json = el('button', { type: 'button', class: 'btn btn-ghost' }, icon('download'), 'Export my data');
+    const json = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Everything');
     const csv = el('button', { type: 'button', class: 'btn btn-ghost' }, 'History (CSV)');
     json.addEventListener('click', working(json, async () => {
       DataExport.save(`ear-drama-${stamp}.json`, 'application/json', JSON.stringify(await gather()));
@@ -3027,9 +3212,14 @@
     csv.addEventListener('click', working(csv, async () => {
       DataExport.save(`ear-drama-history-${stamp}.csv`, 'text/csv', DataExport.historyCsv(DataExport.build(Store)));
     }));
-    const wipe = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Clear this device');
+    const wipe = el('button', { type: 'button', class: 'btn btn-ghost btn-danger' }, icon('trash'), 'Clear this device');
     wipe.addEventListener('click', working(wipe, () => clearDevice()));
-    row.replaceChildren(json, csv, wipe, said);
+    const open = !!(row.querySelector('details') || {}).open;
+    const choices = el('details', { class: 'lib-more lib-export' },
+      el('summary', {}, icon('download'), el('span', { class: 'lib-label' }, 'Export my data')),
+      el('div', { class: 'lib-export-ways' }, json, csv));
+    choices.open = open;
+    row.replaceChildren(choices, el('div', { class: 'lib-clear' }, wipe), said);
   }
 
   /** A section of a side: its heading, an optional "All N" link, its contents. */
@@ -3248,7 +3438,7 @@
     if (play) {
       const rows = el('div');
       libPage(body, 'make', 'Ear dramas', rows);
-      PlaysUI.renderMine(rows, playsHelpers, { play, classes: false }).then(() => {
+      PlaysUI.renderMine(rows, playsHelpers, { play }).then(() => {
         const t = rows.querySelector('.play-link .body-strong');
         if (my === libToken && t) $('lib-page-h').textContent = t.textContent;
       });
@@ -3373,7 +3563,9 @@
     if (kind === 'load' || kind === 'error' || kind === 'state' || kind === 'sleep-fired') {
       $('mini-title').textContent = epTitle(cur);
       $('np-title').textContent = epTitle(cur);
-      const line = eventLine([cur.seriesName, factDate(cur.date) || 'Undated', cur.network], 'caption tabular');
+      const b = broadcast && broadcast.id === cur.id ? broadcast.d : null;
+      const line = eventLine([cur.seriesName, factDate(cur.date) || 'Undated', b && cur.date ? API.hourET(b.airTime) : null, cur.network,
+                              b ? b.sponsor || (b.sustaining ? 'Sustaining' : null) : null], 'caption tabular');
       const first = line && line.firstChild;
       if (first && cur.seriesName) {
         first.replaceChildren(el('a', { class: 'np-series', href: `?series=${encodeURIComponent(cur.series || '')}` }, cur.seriesName), '\u00a0\u00b7');
@@ -3388,7 +3580,7 @@
       $('mini-meta').classList.toggle('is-error', !!err);
       if (err && kind === 'error') announce(errText);
     }
-    if (kind === 'load') { paintTranscriptLink(cur); paintPlayerArt(cur); paintMiniWindow(cur); paintPlayerPeople(cur); }
+    if (kind === 'load') { paintTranscriptLink(cur); paintPlayerArt(cur); paintMiniWindow(cur); paintPlayerPeople(cur); paintBroadcast(cur); }
     paintQueueVerb(cur);
     if (!seeking) {
       seekEl.max = String(Math.floor(d));
@@ -3428,8 +3620,23 @@
     if (kind === 'sleep-fired') announce('Sleep timer ended.');
     if (kind === 'load') radioResolve(); else radioPaint(kind);
   }
+  /** The hour and who paid, read once from the episode's own row, then the line is drawn again. */
+  let broadcast = null;
+  function paintBroadcast(cur) {
+    API.episodeDetail(cur.id).then(d => {
+      if (!d || !Player.current || Player.current.id !== cur.id) return;
+      broadcast = { id: cur.id, d };
+      paintPlayer('state');
+    }).catch(() => {});
+  }
   Player.onChange(paintPlayer);
   Player.onChange(paintPlayButtons);
+  // Captions are a TV's. tv.js runs after this file, so whether this is one is asked when an episode loads.
+  Player.onChange(TranscriptFollow.captions({ button: $('np-captions'), box: $('np-cc'), cuesFor: async (id) => {
+    if (!onTV()) return null;
+    const d = await API.episodeDetail(id);
+    return d && d.transcript ? { url: d.transcript, cues: await API.transcriptCues(d.transcript) } : null;
+  } }));
 
   /** Now Playing's queue verb, the Detail page's own: add, or take out, the episode that is playing. */
   function paintQueueVerb(cur) {
@@ -3454,15 +3661,7 @@
       air.append(...airSection(cast, (s && s.genre) || '', 'np-air-h'));
       air.hidden = false;
     }).catch(() => {});
-    API.sameDay(cur.date, cur.id).then((rows) => {
-      if (!rows.length || !live()) return;
-      const ul = el('ul', { class: 'ep-list' });
-      rows.forEach(e => ul.append(episodeRow(e, { showSeries: true, dated: false, note: e.network })));
-      paintProgress(ul);
-      night.append(el('h2', { class: 'section-header', id: 'np-night-h' }, 'That night on the radio'), ul);
-      night.setAttribute('aria-labelledby', 'np-night-h');
-      night.hidden = false;
-    }).catch(() => {});
+    paintNight(night, cur.date, cur.id, 'np-night-h', live).catch(() => {});
   }
   /** The mini player's window: the show's own picture through the grammar's window fill. */
   function paintMiniWindow(cur) {
@@ -3639,6 +3838,20 @@
       under the header) or beside a band at the right (side), whichever draws the set larger; stacked on a tie or when
       the band's contents do not fit its height. Under 240 px faded, or in forced colors, the picture returns (rule 7);
       under 240 px with the chrome shown, the set steps out until the chrome fades. */
+  /** Now Playing's first screen ends with the options row (WEB-DESIGN §6.4a): the picture gives up the height the
+      rest needs, so the row is never cut at the fold, whatever the title's lines or the window. Under 120 px it
+      stops shrinking and the dialog scrolls. */
+  function artFit() {
+    if (!np.open || np.classList.contains('radio-mode')) return;
+    const win = np.querySelector('#np-art .np-window');
+    if (!win) return;
+    win.style.width = '';
+    const row = np.querySelector('.np-options').getBoundingClientRect();
+    const box = np.getBoundingClientRect();
+    const over = Math.ceil(row.bottom + np.scrollTop - (box.top + np.clientTop + np.clientHeight));
+    const { width, height } = win.getBoundingClientRect();
+    if (over > 0 && height) win.style.width = `${Math.max(120, Math.floor(width * (height - over) / height))}px`;
+  }
   function radioRoom() { return [document.documentElement.clientWidth || window.innerWidth, window.innerHeight]; }
   function radioFit() {
     if (!radioSet.view) return;
@@ -3736,6 +3949,11 @@
     try { const p = f.call(on ? np : document); if (p && p.catch) p.catch(() => {}); } catch { /* refused without a tap */ }
   }
   window.addEventListener('resize', radioFit);
+  window.addEventListener('resize', artFit);
+  if (window.ResizeObserver) {
+    const fitter = new ResizeObserver(() => requestAnimationFrame(artFit));
+    for (const id of ['np-art', 'np-title', 'np-status', 'np-meta', 'np-cc']) fitter.observe($(id));
+  }
   new MutationObserver(() => { if (radioSet.view) { radioMount(radioSet.id); radioPaint('state'); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   for (const q of ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)']) {
@@ -3819,6 +4037,7 @@
   $('mini-open').addEventListener('click', () => {
     np.showModal();
     radioFit();
+    artFit();
     if (radioSet.mode) { radioFullscreen(true); const c = radioChrome(); if (c) c.start(); }
     radioPaint('state');
   });

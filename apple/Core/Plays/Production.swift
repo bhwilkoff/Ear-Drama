@@ -1,5 +1,11 @@
 import Foundation
 
+/// One voice of a layered take (PLAYS-DESIGN §2.9 rule 11a): its own file, kept on this device.
+nonisolated struct TakeLayer: Codable, Equatable, Sendable {
+    let file: String
+    let bleed: Bool
+}
+
 /// One take: the performer's line window only, never the stand-in around it
 /// (PLAYS-DESIGN §4.2). Immutable once written; choosing another take never
 /// deletes it (§8 rule 5).
@@ -33,6 +39,12 @@ nonisolated struct Take: Codable, Identifiable, Equatable, Sendable {
     /// A performed cue (B32 §3.1 item 6): the sound slot this take was recorded for. Such a take is the slot's, never its
     /// line's chosen take and never in the line's take list.
     var cue: String? = nil
+    /// The voices summed into `file`, when there are more than one (§2.9 rule 11a); never sent.
+    var layers: [TakeLayer]? = nil
+
+    var voices: [TakeLayer] { layers ?? [TakeLayer(file: file, bleed: bleed)] }
+    /// The files a deleted take leaves behind: its own and each voice's.
+    var files: Set<String> { Set([file] + voices.map(\.file)) }
 
     static let standIn = "standin"
 
@@ -91,6 +103,8 @@ nonisolated struct Production: Codable, Identifiable, Equatable, Sendable {
     /// class room writes, and the take ids still waiting to be sent to the room's receiver.
     var room: String?
     var roomPid: String?
+    /// The room's kind, `adult` or `class`; a room production without one is treated as a class's (PLAYS-DESIGN §2.14 rule 11).
+    var roomKind: String?
     var roomOutbox: [String]?
     /// The sound board's cues placed against lines (B32 §5.1); absent from the record until a sound is placed.
     var sound: SoundBlock?
@@ -156,6 +170,14 @@ nonisolated struct Production: Codable, Identifiable, Equatable, Sendable {
     /// A new take becomes the line's chosen one; the older takes stay.
     mutating func add(_ take: Take) {
         takes.append(take)
+        chosen[take.lineID] = take.id
+        listenedThrough = false
+    }
+
+    /// `take` in `oldID`'s place, as its line's chosen take: a line keeps one take however many voices are in it.
+    mutating func replace(_ oldID: String, with take: Take) {
+        guard let at = takes.firstIndex(where: { $0.id == oldID }) else { return add(take) }
+        takes[at] = take
         chosen[take.lineID] = take.id
         listenedThrough = false
     }

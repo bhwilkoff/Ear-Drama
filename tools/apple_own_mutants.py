@@ -78,11 +78,13 @@ MUTANTS = [
 
 
 def run():
-    cmd = ["nice", "-n", "15", "xcodebuild", "test", "-project", str(ROOT / "EarDrama.xcodeproj"), "-scheme", "EarDrama",
-           "-destination", "platform=macOS,arch=arm64", "-derivedDataPath", os.environ.get("MUTANT_DERIVED", str(ROOT / "build/dd-mac")), "-jobs", "4",
+    cmd = [sys.executable, str(ROOT / "tools/devlease.py"), "build", "--", "xcodebuild", "test", "-project", str(ROOT / "EarDrama.xcodeproj"), "-scheme", "EarDrama",
+           "-destination", "platform=macOS,arch=arm64", "-derivedDataPath", os.environ.get("MUTANT_DERIVED", str(ROOT / "build/dd-mac")), 
            "CODE_SIGNING_ALLOWED=NO"] + [f"-only-testing:EarDramaTests/{s}" for s in SUITES]
     env = dict(os.environ, DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer")
     r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
+    if r.returncode in (75, 77):            # never ran: not a result
+        sys.exit(r.stderr.strip())
     out = r.stdout + r.stderr
     built = "Testing failed" in out or "Test run" in out or "TEST SUCCEEDED" in out
     return r.returncode == 0, built and "error: " in out and ": error:" in out, out

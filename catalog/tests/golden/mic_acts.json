@@ -1,0 +1,241 @@
+{
+ "_about": "What a distance or radio cue asks of the person reading (PLAYS-DESIGN 2.7, BIBLE C1). Run by js/reader.test.js, apple/Tests/ScriptReadingTests.swift and Android's MicActTest.kt. expect null: drawn as today; act null: drawn as a cue with no act.",
+ "cases": [
+  {
+   "piece": {
+    "direction": "off"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "off mike"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "off mic"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "off stage"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "within"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "mic": "OFF"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "(Off stage.)"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "Within."
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "mic": "Off-mike"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "_off_"
+   },
+   "expect": {
+    "act": "Step back."
+   }
+  },
+  {
+   "piece": {
+    "direction": "coming in"
+   },
+   "expect": {
+    "act": "Come in as you speak."
+   }
+  },
+  {
+   "piece": {
+    "direction": "fading on"
+   },
+   "expect": {
+    "act": "Come in as you speak."
+   }
+  },
+  {
+   "piece": {
+    "direction": "approaching"
+   },
+   "expect": {
+    "act": "Come in as you speak."
+   }
+  },
+  {
+   "piece": {
+    "mic": "Coming in."
+   },
+   "expect": {
+    "act": "Come in as you speak."
+   }
+  },
+  {
+   "piece": {
+    "direction": "going off"
+   },
+   "expect": {
+    "act": "Move off as you speak."
+   }
+  },
+  {
+   "piece": {
+    "direction": "fading"
+   },
+   "expect": {
+    "act": "Move off as you speak."
+   }
+  },
+  {
+   "piece": {
+    "direction": "fading off"
+   },
+   "expect": {
+    "act": "Move off as you speak."
+   }
+  },
+  {
+   "piece": {
+    "mic": "Fading Off"
+   },
+   "expect": {
+    "act": "Move off as you speak."
+   }
+  },
+  {
+   "piece": {
+    "direction": "filter"
+   },
+   "expect": {
+    "act": null
+   }
+  },
+  {
+   "piece": {
+    "direction": "on phone"
+   },
+   "expect": {
+    "act": null
+   }
+  },
+  {
+   "piece": {
+    "direction": "telephone"
+   },
+   "expect": {
+    "act": null
+   }
+  },
+  {
+   "piece": {
+    "mic": "FILTER"
+   },
+   "expect": {
+    "act": null
+   }
+  },
+  {
+   "piece": {
+    "direction": "(Without looking up.)"
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "direction": "Without."
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "direction": "He walks off to the window."
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "direction": "Takes off his hat."
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "mic": "off, calling"
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "mic": "close"
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "direction": "laughing"
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "say": "off"
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "sound": "off"
+   },
+   "expect": null
+  },
+  {
+   "piece": {
+    "direction": ""
+   },
+   "expect": null
+  }
+ ]
+}

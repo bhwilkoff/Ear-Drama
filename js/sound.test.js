@@ -8,6 +8,7 @@
  * Nothing is heard: the audio, the cache and the network are fakes.   node js/sound.test.js
  */
 'use strict';
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -184,6 +185,12 @@ test('a sound added to a slot takes the placement the cue implies (§3.3)', () =
   p = S.addSound(p, s, e.id, { pack: 'x', cue: 'rain-steady' }, { kind: 'ambience' }).production;
   x = p.sound.slots[1].sounds[0];
   eq([x.at, x.until, x.fadeInMs, x.fadeOutMs, x.loop], ['bed', 'L0004', 1500, 2000, true], 'a loop at a cue before the words: a Bed with its fades');
+  const once = S.addSound(p, s, e.id, { pack: 'x', cue: 'piano' }, { kind: 'music', loop: false }).production.sound.slots[1].sounds[1];
+  eq([once.at, once.loop, once.fadeInMs, once.fadeOutMs, 'until' in once], ['before', false, 0, 0, false], 'music made to play once is placed to play once');
+  const tune = S.addSound(p, s, e.id, { pack: 'x', cue: 'vamp' }, { kind: 'music', loop: true }).production.sound.slots[1].sounds[1];
+  eq([tune.at, tune.loop], ['bed', true], 'music marked as a loop is still a Bed');
+  const after = S.addSound(p, s, p.sound.slots[0].id, { pack: 'x', cue: 'piano' }, { kind: 'music' }).production.sound.slots[0].sounds[1];
+  eq([after.at, after.loop, after.fadeInMs], ['after', false, 0], 'after the words: After, once, no fade');
   const mid = { id: 'm', kind: 'speech', role: 'U', parts: [{ say: 'one two three' }, { sound: 'bang' }, { say: 'four' }] };
   eq(S.defaultPlacement({ lines: [mid] }, { line: 'm', piece: 1 }), { at: 'under', share: 0.75 }, 'inside the words: Under at the share said before it');
   ok(p.listenedThrough === false, 'a change unfinishes the play');
@@ -285,6 +292,8 @@ test('no pack configured: the library is absent and nothing is fetched; configur
   const st2 = SoundStore.create({ backend: PlayStore.memoryBackend(), api: down.api, devices: down.devices });
   const errors = console.error; console.error = () => {};
   eq((await st2.loadPack()).status, 'error', 'unreachable: error');
+  // The board and the script still name a placed sound in words, never by its id (WEB-DESIGN §4.16 item 14a).
+  eq(['rain-steady', 'door-creak-2'].map(cue => st2.describe({ pack: 'x', cue }).title), ['Rain steady', 'Door creak'], 'a placed sound without its pack');
   console.error = errors;
 });
 
@@ -456,6 +465,160 @@ test('the live listen plays a slot\'s sounds at its line: Before waits, After fo
   eq(log.filter(x => x === 'take').length, 6, 'every take played');
   const r = S.inPlace(s, lt.plan, 'L0003');
   eq([lt.plan[r.from].lineID, lt.plan[r.to].lineID], ['L0002', 'L0004'], 'Hear it in place: the line before to the line after');
+});
+
+// MEASURES (function): the board's Establish choice is held to Off, 2, 3 and 4 s, only on a bed, and leaving Bed drops it
+// IF RED (3): put the rule back; a record could carry a wait nobody can see or turn off
+// SEEN RED: js/sound-core.js: `if (ms) x.establishMs = ms; else delete x.establishMs;` -> `x.establishMs = ms;`
+test('Establish is a bed\'s choice: Off leaves no field, and it goes when the sound stops being a bed', () => {
+  const s = radioScript();
+  const e = S.ensure(C.newProduction(s), S.slotsOf(s, C.newProduction(s))[1]);
+  const bed = S.addSound(e.production, s, e.id, { own: 'rain' }, { kind: 'ambience' });
+  const one = (q) => S.slotsOf(s, q)[1].sounds[0];
+  ok(!('establishMs' in one(bed.production)), 'Off is the default');
+  const on = S.updateSound(bed.production, e.id, bed.id, { establishMs: 2900 });
+  eq(one(on).establishMs, 3000, 'held to the offered lengths');
+  ok(!('establishMs' in one(S.updateSound(on, e.id, bed.id, { establishMs: 0 }))), 'Off removes it');
+  ok(!('establishMs' in one(S.updateSound(on, e.id, bed.id, { at: 'under' }))), 'gone when it is no longer a bed');
+});
+
+// MEASURES (function): in the live listen an establishing bed is heard alone for its seconds before the line
+// IF RED (2): hold the merge; the listen would not sound like the ear drama the person exports
+// SEEN RED: js/plays-session.js: `await wait(` -> `void wait(` (with the order of the log)
+test('the live listen waits after an establishing bed starts, then plays the line and its other sounds', async () => {
+  const s = radioScript();
+  let p = C.newProduction(s);
+  for (const l of s.lines.filter(x => x.kind === 'speech')) p = C.addTake(p, TAKE(`t-${l.id}`, l.id, 0.5));
+  const e = S.ensure(p, S.slotsOf(s, p)[1]); p = e.production;
+  const bed = S.addSound(p, s, e.id, { pack: 'x', cue: 'rain' }, { kind: 'ambience' });
+  p = S.updateSound(bed.production, e.id, bed.id, { establishMs: 3000 });
+  const log = [];
+  const store = { readTake: async () => C.encodeWav(new Float32Array(10), 48000, 16).buffer };
+  const audio = { async startPlayback() {}, async playTake() { log.push('take'); }, stopPlayback() {}, stop() {} };
+  const voice = { async speak() { log.push('voice'); }, cancel() {} };
+  const lt = ListenThrough.create({
+    production: p, script: s, store, audio, voice,
+    wait: async (ms) => { await new Promise(r => setTimeout(r, 0)); log.push(`waited ${ms}`); },
+    cues: (plan) => {
+      const sched = S.listenCues(s, p, plan);
+      return {
+        at: (i) => sched[i],
+        async start({ sound }) { log.push(`start ${sound.src.cue}`); return { soundID: sound.id, bed: true, done: new Promise(() => {}), stop() {}, duck() {} }; },
+        stopAll() {},
+      };
+    },
+  });
+  await lt.play();
+  const i = log.indexOf('start rain');
+  eq(log.slice(i, i + 3), ['start rain', 'waited 3000', 'take'], 'the rain, three seconds of it alone, then the line');
+});
+
+// MEASURES (function): a sound set to loop under a line is silent once that line is over, in the live listen as in the ear drama
+// IF RED (2): hold the merge; rain would go on over the rest of the listen, or on a phone the listen would never end
+// SEEN RED: js/sound-core.js: `if (x.at === 'under' && x.loop) out[i].stop.push(x.id);` -> ``
+test('a looping Under sound stops with its line, and one on a skipped line plays once', () => {
+  const script = radioScript();
+  let p = C.newProduction(script);
+  for (const l of script.lines) if (l.kind === 'speech') p = C.addTake(p, TAKE(`t-${l.id}`, l.id));
+  const e = S.ensure(p, S.slotsOf(script, p)[1]);
+  const rain = S.addSound(e.production, script, e.id, { own: 'rain' });
+  p = S.updateSound(rain.production, e.id, rain.id, { at: 'under', loop: true });
+  const plan = C.listenPlan(p, script);
+  const cues = S.listenCues(script, p, plan);
+  eq(cues[3].under.map(c => c.sound.id), [rain.id], 'it starts with line 4');
+  eq(cues[3].stop, [rain.id], 'and stops after line 4');
+  const gap = S.addSlot(p, 'L0006');
+  const horse = S.addSound(gap.production, script, gap.id, { own: 'hooves' });
+  const q = S.updateSound(horse.production, gap.id, horse.id, { at: 'under', loop: true });
+  eq(S.listenCues(script, q, C.listenPlan(q, script))[5].before.map(c => c.sound.loop), [false], 'before the next line it does not loop');
+});
+
+// MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
+// IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
+// SEEN RED: js/sound-core.js: `sound.at === 'bed' || kind === 'music' ?` -> `sound.at === 'bed' ?`
+test('the live listen ducks each cue as the export does: music placed Under sits in the music lane', () => {
+  const same = require('node:assert').deepStrictEqual;
+  const cue = (at, over = {}) => ({ at, duckDb: null, ...over });
+  same([S.liveDuckDb(cue('under'), 'music', {}), S.liveDuckDb(cue('under'), 'effect', {}), S.liveDuckDb(cue('bed'), 'ambience', {})], [-12, -6, -12], 'the lane defaults');
+  same(S.liveDuckDb(cue('under'), 'music', { music: { duckDb: -18 } }), -18, 'the production\'s lane setting');
+  same(S.liveDuckDb(cue('under', { duckDb: 0 }), 'music', {}), 0, 'the cue\'s own choice wins, Off included');
+  const script = radioScript();
+  let p = C.newProduction(script);
+  for (const l of script.lines) if (l.kind === 'speech') p = C.addTake(p, TAKE(`t-${l.id}`, l.id));
+  const e = S.ensure(p, S.slotsOf(script, p)[0]);
+  p = S.addSound(e.production, script, e.id, { own: 'theme' }, { kind: 'music', loop: false }).production;
+  p = S.updateSound(p, e.id, p.sound.slots[0].sounds[0].id, { at: 'under' });
+  const info = () => ({ frames: 4800, kind: 'music', loudness: -20, peak: 0.5 });
+  const mixed = C.buildTimeline(script, p, { resolveSound: info }).sounds[0];
+  same(S.liveDuckDb(p.sound.slots[0].sounds[0], 'music', p.sound.lanes), mixed.duck, 'live equals the export');
+});
+
+// MEASURES (function): in the live listen, a sound's Start offset delays it as it does in the ear drama, fades included
+// IF RED (2): hold the merge; a knock set half a second late would sound at once while the person sets it by ear
+// SEEN RED: js/sound-studio.js: `startMs: x.startMs || 0, ` -> ``
+test('the live listen starts each cue after its Start offset, never before now', async () => {
+  const starts = [], ramps = [];
+  const param = () => ({ value: 1, setValueAtTime(v, t) { ramps.push(['set', v, t]); }, linearRampToValueAtTime(v, t) { ramps.push(['ramp', v, t]); }, cancelScheduledValues() {} });
+  const before = [globalThis.AudioContext, globalThis.ReaderCore];
+  globalThis.ReaderCore = { SPREAD_MIN: 1 };
+  globalThis.AudioContext = class {
+    constructor() { this.currentTime = 10; this.destination = {}; }
+    resume() { return Promise.resolve(); }
+    createBuffer(c, n) { const d = new Float32Array(n); return { getChannelData: () => d }; }
+    createGain() { return { gain: param(), connect() {} }; }
+    createBufferSource() { return { connect() {}, start(when) { starts.push(when); }, stop() {} }; }
+  };
+  try {
+    vm.runInThisContext(fs.readFileSync(path.join(JS, 'sound-studio.js'), 'utf8'), { filename: 'sound-studio.js' });
+    const Studio = vm.runInThisContext('SoundStudio');
+    const s = radioScript();
+    const store = PlayStore.open(PlayStore.memoryBackend());
+    await store.load();
+    let p = await store.create(s);
+    const own = await Studio.soundsFor(store).saveOwn({ name: 'Knock', samples: new Float32Array(48000).fill(0.3), sampleRate: 48000, from: 'recorded' });
+    const e = S.ensure(p, S.slotsOf(s, p)[0]); p = e.production;
+    const added = S.addSound(p, s, e.id, { own: own.id, name: 'Knock' });
+    const play = Studio.liveCues(store, added.production, s)([]);
+    const hear = async (over) => {
+      const x = { ...added.production.sound.slots[0].sounds[0], fadeInMs: 200, ...over };
+      starts.length = 0; ramps.length = 0;
+      ok(await play.start({ sound: x }), 'the cue plays');
+      return [starts, ramps.map(r => [r[0], r[2]])];
+    };
+    eq(await hear({ startMs: 500 }), [[10.5], [['set', 10.5], ['ramp', 10.7]]], 'half a second late, fade-in from there');
+    eq((await hear({ startMs: -500 }))[0], [10], 'a negative Start starts now');
+  } finally { [globalThis.AudioContext, globalThis.ReaderCore] = before; }
+});
+
+// MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+// IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+// SEEN RED: js/sound-core.js: `const asked = q.length ? q : wordsOf(categoryTitle);` -> `const asked = q.concat(wordsOf(categoryTitle));`
+test('make it yourself: "horse" asks for the hooves passage, "zebra" for none, a category by its title (bible B7)', () => {
+  const craft = S.readCraft(JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8')));
+  const id = (q, cat) => (S.passageFor(craft, q, cat) || {}).id || null;
+  assert.equal(id('horse'), 'hooves', 'horse');
+  assert.equal(id('Horses'), 'hooves', 'a plural, whatever its case');
+  assert.equal(id('zebra'), null, 'nothing answers zebra');
+  assert.equal(id('zebra', 'Footsteps'), null, 'typed words decide, not the chip behind them');
+  assert.equal(id('', 'Footsteps'), 'footsteps', 'the category');
+  assert.equal(id('', 'Fire and shots'), 'fire', 'a word of the category title');
+  assert.equal(id('snow steps'), 'snow', 'one passage, the first in the file');
+  assert.equal(id(''), null, 'no search and no category shows nothing');
+  assert.equal(id('', 'Doors'), null, 'a category none answers');
+  assert.equal(S.citation(craft.find(p => p.id === 'hooves')), 'John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316–317', 'author, book, year, pages');
+  assert.equal(S.citation(craft.find(p => p.id === 'attics')), 'Earle McGill, Radio Directing, 1940, p. 311', 'one page');
+});
+
+// MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+// IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+// SEEN RED: js/sound-core.js: `if (m) return m;` -> ``
+test('make it yourself: "horses galloping" opens the search on horse; a pack tag still wins', () => {
+  const craft = S.readCraft(JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8')));
+  const cues = S.readManifest(FIXTURE).cues;
+  assert.equal(S.seedQuery('Horses galloping', cues, craft), 'horse');
+  assert.equal(S.seedQuery('Horses in the thunder', cues, craft), 'thunder', 'a tag anywhere in the cue comes first');
+  assert.equal(S.seedQuery('All bow low', cues, craft), '', 'nothing answers');
+  assert.equal(S.seedQuery('Horses galloping', [], craft), '', 'no pack yet: nothing seeded');
 });
 
 (async () => {

@@ -32,8 +32,9 @@ data class HomeSnapshot(
         )
 
         fun decode(text: String?): HomeSnapshot? =
-            text?.let { runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(HomeSnapshot.serializer(), it) }.getOrNull() }
+            text?.let { runCatching { lenient.decodeFromString(HomeSnapshot.serializer(), it) }.getOrNull() }
 
+        private val lenient = Json { ignoreUnknownKeys = true }
         private const val PREFS = "ed.home"
         private const val KEY = "snapshot"
 

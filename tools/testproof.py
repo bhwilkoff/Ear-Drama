@@ -440,6 +440,7 @@ def cmd_check(repo, base):
 
 # ── the proof ─────────────────────────────────────────────────────────────
 
+NOT_HERE = 75      # a test's own way to say this computer cannot run it (no browser, too busy)
 FAIL_MARK = re.compile(r"\bfail(?:ed|ure)?\b|✗|✕|✘|✖|❌|\bnot ok\b", re.I)
 CRASH = re.compile(r"\b(?:Syntax|Reference|Type|Range|Name|Attribute|Import|ModuleNotFound|Indentation)Error\b")
 # How each language's runners print an assertion that failed. Any other error is a crash.
@@ -589,7 +590,7 @@ def cmd_prove(repo, args):
                 if br and ((path, t["name"]) in fresh or br["file"] in touched):
                     picked.append((path, src, t))
     runners = args.runner.split(",") if args.runner else None
-    failed, proved, left, stale, green = 0, 0, {}, [], {}
+    failed, proved, left, not_here, stale, green = 0, 0, {}, [], [], {}
     with tempfile.TemporaryDirectory(prefix="testproof-") as tmp:
         tree = Path(tmp).resolve() / repo.root.name
         tree.mkdir()
@@ -616,10 +617,15 @@ def cmd_prove(repo, args):
                 ok, note = False, f"the break names {br['file']}, which does not exist"
             else:
                 ok, note = prove(path, test, br, cmd, tree, args.timeout, green)
+                if green[cmd][0] == NOT_HERE and not os.environ.get("CI"):
+                    not_here.append(f'{path} "{test["name"]}": {tail(green[cmd][1]).split(chr(10))[-1].strip()}')
+                    continue
             print(f"{'RED ' if ok else 'FAIL'} {label}\n      {note}")
             proved += ok
             failed += not ok
-    print(f"\ntestproof: {proved} seen red, {failed} FAILED, {sum(map(len, left.values()))} NOT PROVED HERE, {len(stale)} with an old break")
+    print(f"\ntestproof: {proved} seen red, {failed} FAILED, {sum(map(len, left.values())) + len(not_here)} NOT PROVED HERE, {len(stale)} with an old break")
+    for text in not_here:       # preflight repeats a line that starts with SKIP beside its "ok"
+        print(f"SKIP  not proved here: {text}")
     notes = [("Not proved in this job", f"{len(t)} need `{cmd}`: {'; '.join(t[:5])}{' and more' if t[5:] else ''}", not cmd.startswith(("node", "python3"))) for cmd, t in left.items()]
     notes += [("SEEN RED is out of date; update it when you next touch the test", s, True) for s in stale]
     for title, text, loud in notes:

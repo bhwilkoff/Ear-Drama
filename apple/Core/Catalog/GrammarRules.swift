@@ -188,15 +188,94 @@ nonisolated enum Grammar {
     /// The facts of an episode's event line: its date (or Undated), network, sponsor, length,
     /// season, and its number when the title does not already say it. `date` and `length` arrive
     /// formatted.
-    static func episodeFacts(date: String?, network: String?, sponsor: String?, length: String?,
-                             season: String?, title: String?, number: Int?) -> [String] {
+    static func episodeFacts(date: String?, airTime: String? = nil, network: String?, sponsor: String?,
+                             sustaining: Bool = false, length: String?, season: String?, title: String?,
+                             number: Int?) -> [String] {
         let named = !(title ?? "").isEmpty
+        let dated = !(date ?? "").isEmpty
         let facts: [String?] = [
-            (date ?? "").isEmpty ? "Undated" : date, network, sponsor, length,
+            dated ? date : "Undated", dated ? hourET(airTime) : nil, network,
+            backer(sponsor: sponsor, sustaining: sustaining), length,
             (season ?? "").isEmpty ? nil : "Season \(season ?? "")",
             named ? number.map { "No. \($0)" } : nil,
         ]
         return facts.compactMap { $0 }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    /// Now Playing's facts, the episode page's own: date, hour, network, sponsor or Sustaining.
+    static func nowPlayingFacts(_ episode: EpisodeRow) -> [String?] {
+        let dated = !(episode.airDate ?? "").isEmpty
+        return [AirDate.display(episode.airDate), dated ? hourET(episode.broadcast?.airTime) : nil,
+                episode.network, episode.broadcast?.backer]
+    }
+
+    /// Who paid: the sponsor's name, else "Sustaining" (the network paid), else nothing.
+    static func backer(sponsor: String?, sustaining: Bool) -> String? {
+        if let sponsor, !sponsor.isEmpty { return sponsor }
+        return sustaining ? "Sustaining" : nil
+    }
+
+    /// A published hour ("20:00", always Eastern: contract §3.1a) as "8:00 PM ET", or nil.
+    static func hourET(_ time: String?) -> String? {
+        let parts = (time ?? "").split(separator: ":")
+        guard parts.count == 2, parts[1].count == 2, let hour = Int(parts[0]), Int(parts[1]) != nil,
+              (0...23).contains(hour) else { return nil }
+        return "\(hour % 12 == 0 ? 12 : hour % 12):\(parts[1]) \(hour < 12 ? "AM" : "PM") ET"
+    }
+
+    /// The first view of a long night (§3.3b): 12 rows in order, moved down only as far as the row at
+    /// `at` needs.
+    static func nightWindow(count: Int, at: Int, cap: Int = 12) -> Range<Int> {
+        let from = at < cap ? 0 : at - cap + 1
+        return from..<min(count, from + cap)
+    }
+
+    private static let runDays = ["M", "Tu", "W", "Th", "F", "Sa", "Su"]
+    private static let dayNames = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"]
+
+    static func dayPhrase(_ days: [String]) -> String {
+        let at = runDays.indices.filter { days.contains(runDays[$0]) }
+        let names = at.map { dayNames[$0] }
+        if names.count < 3 { return names.joined(separator: " and ") }
+        if let first = at.first, let last = at.last, last - first == at.count - 1 { return "\(names[0]) to \(names[names.count - 1])" }
+        return names.dropLast().joined(separator: ", ") + ", and " + names[names.count - 1]
+    }
+
+    /// One row of a show's Broadcast history: years, network, day and hour, who paid.
+    static func runLine(_ run: BroadcastRun) -> String {
+        let from = String(run.start.prefix(4)), to = String((run.end ?? "").prefix(4))
+        let when = [dayPhrase(run.days), hourET(run.time)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        return [to.isEmpty || to == from ? from : "\(from) to \(to)", run.network, when,
+                backer(sponsor: run.sponsor, sustaining: run.sustaining == true)]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+    }
+
+    /// Whether an episode aired on `date` belongs to a history row (contract §3.1a): a full date from start
+    /// through end (a run with no end covers its first day) on one of the run's days.
+    static func inRun(_ run: BroadcastRun, id: String, _ date: String?) -> Bool {
+        guard run.unaired?.contains(id) != true else { return false }
+        guard let date, date.count == 10, date >= run.start, date <= (run.end ?? run.start) else { return false }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        guard parts.count == 3,
+              let day = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return false }
+        // Calendar counts Sunday as 1; `runDays` starts on Monday.
+        return run.days.contains(runDays[(calendar.component(.weekday, from: day) + 5) % 7])
+    }
+
+    /// The episodes a history row opens; a row the catalog gave no count opens nothing.
+    static func runEpisodes(_ run: BroadcastRun, _ episodes: [EpisodeRow]) -> [EpisodeRow] {
+        (run.count ?? 0) > 0 ? episodes.filter { inRun(run, id: $0.id, $0.airDate) } : []
+    }
+
+    /// The word for `recording_kind`, a label beside the copy's others.
+    static func kindLine(_ kind: String?) -> String? {
+        switch kind {
+        case "audition": "Audition"
+        case "rehearsal": "Rehearsal"
+        default: nil
+        }
     }
 
     /// The date block's two lines: the month and year over the day; an undated numbered episode

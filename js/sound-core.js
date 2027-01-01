@@ -12,6 +12,8 @@ const SoundCore = (() => {
 
   const PLACEMENTS = ['before', 'under', 'after', 'bed'];
   const PLACEMENT_LABEL = { before: 'Before', under: 'Under', after: 'After', bed: 'Bed' };
+  /** How long a bed may be heard alone before its line (PLAYS-DESIGN §4.2); 0 is Off. */
+  const ESTABLISH_MS = [0, 2000, 3000, 4000];
   const FADES_MS = [0, 200, 500, 1000, 2000];
   const BED_FADE_IN_MS = 1500;
   const BED_FADE_OUT_MS = 2000;
@@ -122,11 +124,11 @@ const SoundCore = (() => {
    * Adds a sound to a slot, as the person chose it. `cue` is what the source says of itself ({ kind, loop }),
    * `take` the anchor line's chosen take when there is one (an Under start is its share of the take's length).
    */
-  function addSound(p, script, slotID, src, { kind = 'effect', take = null } = {}) {
+  function addSound(p, script, slotID, src, { kind = 'effect', loop = false, take = null } = {}) {
     const slot = recordSlots(p).find(s => s.id === slotID);
     if (!slot) return { production: p, id: null };
     const id = C.uuid();
-    const bed = kind === 'music' || kind === 'ambience';
+    const bed = kind === 'ambience' || (kind === 'music' && loop);
     const def = defaultPlacement(script, slot);
     const at = bed && def.at !== 'under' ? 'bed' : def.at;
     const startMs = at === 'under' && take ? Math.round((def.share * take.frames * 1000) / take.sampleRate / START_STEP_MS) * START_STEP_MS : 0;
@@ -148,6 +150,7 @@ const SoundCore = (() => {
         if (patch.at === 'bed') Object.assign(x, { until: x.until || s.line, loop: true, fadeInMs: BED_FADE_IN_MS, fadeOutMs: BED_FADE_OUT_MS });
         else {
           delete x.until;
+          delete x.establishMs;
           if (was === 'bed') Object.assign(x, { loop: false, fadeInMs: 0, fadeOutMs: 0 });
           if (patch.at !== 'under') x.loop = false;
         }
@@ -159,6 +162,11 @@ const SoundCore = (() => {
       if (typeof patch.loop === 'boolean' && (x.at === 'under' || x.at === 'bed')) x.loop = patch.loop;
       if ('duckDb' in patch) x.duckDb = patch.duckDb === null ? null : Math.min(0, Math.max(-60, Math.round(patch.duckDb)));
       if (typeof patch.until === 'string' && x.at === 'bed') x.until = patch.until;
+      // Off is the absent field, so a record that never used it reads as it always did.
+      if (typeof patch.establishMs === 'number' && x.at === 'bed') {
+        const ms = nearest(patch.establishMs, ESTABLISH_MS);
+        if (ms) x.establishMs = ms; else delete x.establishMs;
+      }
     });
   }
 
@@ -296,14 +304,24 @@ const SoundCore = (() => {
   const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const wordsOf = (s) => fold(s).match(/[a-z0-9]+/g) || [];
 
-  /** The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty. */
-  function seedQuery(text, cues) {
+  /**
+   * The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with
+   * none, the first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+   */
+  function seedQuery(text, cues, passages = []) {
     const tags = new Set(cues.flatMap(c => c.tags));
     for (const w of wordsOf(text)) {
       if (tags.has(w)) return w;
       const one = w.replace(/(?:es|s)$/, '');
       if (one !== w && tags.has(one)) return one;
       if (w.endsWith('s') && tags.has(w.slice(0, -1))) return w.slice(0, -1);
+    }
+    if (!cues.length) return '';
+    for (const w of wordsOf(text)) {
+      for (const p of passages) {
+        const m = p.matches.find(x => sameWord(w, x));
+        if (m) return m;
+      }
     }
     return '';
   }
@@ -336,6 +354,45 @@ const SoundCore = (() => {
     return n;
   }
 
+  /* ---- Make it yourself (bible B7): the quoted passages of catalog/plays/craft-words.json ---- */
+
+  /** The file's passages joined to their books; a row whose book is missing is never shown. */
+  function readCraft(json) {
+    const books = new Map(((json && json.books) || []).map(b => [b.key, b]));
+    return ((json && json.passages) || []).filter(p => books.has(p.book)).map(p => ({ ...p, book: books.get(p.book) }));
+  }
+  const sameWord = (word, m) => word === m || word === `${m}s` || word === `${m}es`;
+  /**
+   * The one passage a search or a category asks for, else null: with words typed, the first passage one of
+   * them names; with none, the first whose word is in the category's title. File order breaks a tie.
+   */
+  function passageFor(passages, query, categoryTitle = null) {
+    const q = wordsOf(query);
+    const asked = q.length ? q : wordsOf(categoryTitle);
+    return passages.find(p => p.matches.some(m => asked.some(w => sameWord(w, m)))) || null;
+  }
+  /** "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316". */
+  const citation = (p) => `${p.book.author}, ${p.book.title}, ${p.book.year}, ${/[–-]/.test(p.page) ? 'pp.' : 'p.'} ${p.page}`;
+
+  /** A pack sound's name when its pack is not here: its id in words ("Rain steady"), never the id. */
+  function nameFromId(id) {
+    const words = String(id || '').replace(/-\d+$/, '').split('-').join(' ').trim();
+    return words ? words[0].toUpperCase() + words.slice(1) : 'Sound';
+  }
+
+  /* ---- Hide sound names (bible B14): a listening game on the board ---- */
+
+  /** Every library sound's number while names are hidden: the pack's by category, then Mine; "c:{cue}" / "o:{own}". */
+  function hiddenOrder(cues, categories, mine) {
+    const keys = categories.flatMap(cat => cues.filter(c => c.category === cat.id).map(c => `c:${c.id}`)).concat((mine || []).map(m => `o:${m.id}`));
+    return new Map(keys.map((k, i) => [k, i + 1]));
+  }
+  /** What a row says: its title and line, or with the name hidden its number and length only, to the screen reader too. */
+  function rowFace(title, detail, ms, number, hidden) {
+    const name = hidden ? `Sound ${number}` : title;
+    return { name, detail: hidden ? clock(ms) : detail, play: `Play ${name}` };
+  }
+
   /* ---- The live listen (§4.4: close, not sample-exact) ---- */
 
   /**
@@ -343,6 +400,15 @@ const SoundCore = (() => {
    * waits for them), `under` and `bed` from its start, `after` it (the next entry waits), and the beds that
    * end with it (`stop`). A slot on a line the plan skips (a silent direction) plays with the next entry.
    */
+  /** How far a cue drops under a voice in the live listen: as the mix ducks it (buildTimeline). */
+  function liveDuckDb(sound, kind, lanes) {
+    const lane = sound.at === 'bed' || kind === 'music' ? 'music' : 'effects';
+    const laneDb = ((lanes || {})[lane] || {}).duckDb;
+    const db = typeof sound.duckDb === 'number' ? sound.duckDb : typeof laneDb === 'number' ? laneDb
+      : lane === 'music' ? C.SOUND_DEFAULTS.musicDuckDb : C.SOUND_DEFAULTS.effectsDuckDb;
+    return Math.min(0, Math.max(-60, db));
+  }
+
   function listenCues(script, p, plan) {
     const at = lineIndex(script);
     const out = plan.map(() => ({ before: [], under: [], after: [], stop: [] }));
@@ -360,8 +426,10 @@ const SoundCore = (() => {
       for (const x of slot.sounds) {
         if (!PLACEMENTS.includes(x.at)) continue;
         if (i < 0) { const j = plan.length - 1; out[j].after.push({ slot, sound: x }); continue; }
-        if (!exact && (x.at === 'after' || x.at === 'under')) { out[i].before.push({ slot, sound: x }); continue; }
+        // Before the next line it plays once: a loop would be waited on forever.
+        if (!exact && (x.at === 'after' || x.at === 'under')) { out[i].before.push({ slot, sound: { ...x, loop: false } }); continue; }
         out[i][x.at === 'bed' ? 'under' : x.at].push({ slot, sound: x });
+        if (x.at === 'under' && x.loop) out[i].stop.push(x.id);
         if (x.at === 'bed') {
           const j = Math.max(i, lastFor(x.until || slot.line));
           out[j].stop.push(x.id);
@@ -382,11 +450,11 @@ const SoundCore = (() => {
   }
 
   return {
-    PLACEMENTS, PLACEMENT_LABEL, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
+    PLACEMENTS, PLACEMENT_LABEL, ESTABLISH_MS, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
     slotsOf, ensure, addSlot, setSilent, defaultPlacement, addSound, updateSound, removeSound, prune, addPerformed,
     summary, partLine, directionsLine, placementWords, placeLine, clock,
-    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, sources, withoutOwn,
-    listenCues, inPlace,
+    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, nameFromId, hiddenOrder, rowFace, sources, withoutOwn,
+    listenCues, liveDuckDb, inPlace,
   };
 })();
 if (typeof module !== 'undefined') module.exports = SoundCore;

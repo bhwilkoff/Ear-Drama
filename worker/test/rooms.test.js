@@ -158,9 +158,10 @@ describe("rooms: leaving and host handoff", () => {
     const g2 = await enter(h.code);
     const { sha256Hex } = await import("../src/jwt.js");
     const order = [[h, 0], [g2, 1], [g1, 2]]; // g2 joined before g1, so g2 takes over
+    const start = Date.now() - 30000; // set, not moved back: on a slow computer the two entered over a second apart
     for (const [m, i] of order) {
-      await env.DB.prepare("UPDATE room_members SET joined_at = joined_at - ?2 WHERE key_hash = ?1")
-        .bind(await sha256Hex(m.member_key), 30000 - i * 1000)
+      await env.DB.prepare("UPDATE room_members SET joined_at = ?2 WHERE key_hash = ?1")
+        .bind(await sha256Hex(m.member_key), start + i * 1000)
         .run();
     }
     const left = await room("POST", `/${h.code}/leave`, h.member_key);

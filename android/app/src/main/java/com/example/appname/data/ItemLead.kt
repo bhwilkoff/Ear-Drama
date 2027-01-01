@@ -19,12 +19,40 @@ object ItemLead {
     fun cappedPlate(frame: Window, width: Float): Boolean = frame.plate && width >= BESIDE_FROM && frame.width < width * PLATE_SPAN_MIN
 
     /**
-     * Home's hero: its window, and whether the words stand beside it. A TV caps a wide plate to 30% of the screen's height, so
-     * the name and Listen live are drawn on the first screen and not under a full-screen picture where a focus ring cannot be seen.
+     * Home's hero: its window, and whether the words stand beside it. A TV, and a window under [SHORT_WINDOW] tall (a
+     * phone sideways), cap the picture at [TV_HERO_PICTURE], so the name and Listen live are drawn on the first screen.
      */
     fun hero(art: Artwork?, width: Float, screenHeight: Float, tv: Boolean): Pair<Window, Boolean> {
-        val frame = window(art, width, if (tv) screenHeight * 0.3f else null)
+        if (!tv && width < BESIDE_FROM) return Window(width, heroHeight(width, screenHeight), false) to false
+        val capped = tv || screenHeight < SHORT_WINDOW
+        var frame = window(art, width, if (capped) TV_HERO_PICTURE else null)
+        // window() caps only a plate; the label and an upright portrait are held to the same height.
+        if (capped && frame.height > TV_HERO_PICTURE) frame = Window(frame.width * TV_HERO_PICTURE / frame.height, TV_HERO_PICTURE, frame.plate)
         return frame to (width >= BESIDE_FROM && (!frame.plate || cappedPlate(frame, width)))
+    }
+
+    /** Under this window height (dp) the screen is a phone held sideways: Material's compact height class. */
+    const val SHORT_WINDOW = 480f
+
+    /** What a phone's first screen holds besides the hero's window: bars, Resume, the words, and the actions (dp). */
+    const val HERO_RESERVE = 605f
+    const val HERO_MIN = 120f
+
+    /** A TV's hero picture, so the hero and a whole Resume row stand on the first screen (ANDROID-DESIGN §4.1). */
+    const val TV_HERO_PICTURE = 208f
+
+    /** A phone's hero window height, full width, so Resume stands above the tab bar (WEB-DESIGN §4.2r, Decision 105). */
+    fun heroHeight(width: Float, screenHeight: Float): Float = minOf(width * 2f / 3f, maxOf(HERO_MIN, screenHeight - HERO_RESERVE))
+
+    /**
+     * Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom); null
+     * when the picture is not cropped (WEB-DESIGN §6.4g rule 2; the web's `API.headCrop`).
+     */
+    fun headCrop(art: Artwork): Float? {
+        val a = art.aspectRatio ?: return null
+        val f = art.face ?: return null
+        if (a >= 1f) return null
+        return ((f.y + f.h / 2 - a / 2) / (1 - a)).coerceIn(0f, 1f)
     }
 
     /** The window's column beside the words, and the tallest an upright picture stands (dp). */
@@ -81,6 +109,7 @@ object ItemLead {
             val cap = minOf(if (beside) 440f else 360f, plateMax ?: Float.MAX_VALUE)
             return over(a, cap, width, liftable = plateMax == null).let { Window(it.first, it.second, true) }
         }
+        if (!beside && headCrop(shown) != null) return Window(width, width, false)
         if (!beside) return over(a, UPRIGHT_HEIGHT, width).let { Window(it.first, it.second, false) }
         val h = minOf(UPRIGHT_HEIGHT, minOf(COLUMN, width) / a)
         return Window(h * a, h, false)

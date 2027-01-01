@@ -18,7 +18,7 @@ with at least four contents entries and a part of twenty lines or more.
 Negative control: make ReaderCore.lineAtPage return the LAST line starting on the page; "the reading
 position moved when the text grew" fails.
 """
-import base64, json, os, subprocess, sys, tempfile, time
+import base64, json, os, re, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -75,6 +75,7 @@ def main():
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     os.makedirs(os.path.join(work, 'data', 'plays'))
     os.symlink(BUNDLE, os.path.join(work, 'data', 'plays', 'castable-scripts.json'))
+    os.symlink(os.path.join(os.path.dirname(BUNDLE), 'craft-words.json'), os.path.join(work, 'data', 'plays', 'craft-words.json'))
     html = open(os.path.join(ROOT, 'index.html')).read()
     if data:
         html = html.replace('<meta name="ed-data" content="data/">', f'<meta name="ed-data" content="{data}">', 1)
@@ -166,8 +167,42 @@ def main():
             n = ev("document.querySelectorAll('dialog[open] .rd-toc-btn').length")
             if not n: bad('Contents is empty for a script with headings')
             shot('contents')
+            # Words (PLAYS-DESIGN §2.7 rule 11): the scripts here print stage or radio words, so the section is
+            # there, and an opened word quotes its meaning with a link to the page, inside the dialog's width.
+            t1 = time.time()
+            while not ev("!!document.querySelector('dialog[open] .rd-word')") and time.time() - t1 < 8:
+                time.sleep(0.2)
+            if not ev("!!document.querySelector('dialog[open] .rd-word')"):
+                bad('Contents has no Words section for a script that prints craft words')
+            else:
+                ev("(() => { const d = document.querySelector('dialog[open] .rd-word'); d.open = true; d.scrollIntoView({ block: 'center' }); })()")
+                if not ev("(() => { const d = document.querySelector('dialog[open] .rd-word[open]'); const q = d && d.querySelector('blockquote'); const a = d && d.querySelector('a[href*=\"/page/\"]'); const dlg = document.querySelector('dialog[open]'); return !!(q && a && q.offsetHeight > 0 && dlg.scrollWidth <= dlg.clientWidth + 1); })()"):
+                    bad('an opened word does not show its meaning and page within the sheet')
+                shot('words')
             ev("document.querySelector('dialog[open] .rd-toc-btn:nth-child(1), dialog[open] .rd-toc li:last-child .rd-toc-btn').click()")
             settle()
+            # A selected craft word offers Meaning (rule 11); other words do not.
+            SELECT = """((craft) => { const terms = %s; const w = document.createTreeWalker(document.querySelector('.rd-flow'), NodeFilter.SHOW_TEXT);
+              for (let n; (n = w.nextNode());) { const m = (craft ? new RegExp('\\\\b(' + terms.join('|') + ')\\\\b', 'i') : /\\b[a-z]{6,}\\b/).exec(n.data);
+                if (m && n.parentElement.closest('.rd-line')) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+                  getSelection().removeAllRanges(); getSelection().addRange(r); return m[0]; } } return null; })(%s)"""
+            terms = ev("[...document.querySelectorAll('.rd-word summary')].map(s => s.textContent)")
+            for craft in (True, False):
+                got = ev(SELECT % (json.dumps(terms), 'true' if craft else 'false'))
+                time.sleep(0.6)
+                has = ev("[...document.querySelectorAll('.mk-bar:not([hidden]) .mk-text')].some(b => b.textContent === 'Meaning')")
+                if craft and not has: bad(f'selecting {got!r} offers no Meaning')
+                if not craft and has and str(got).lower() not in [t.lower() for t in terms]: bad(f'selecting {got!r} offers Meaning')
+                if craft and has:
+                    shot('meaning-bar')
+                    if not ev("[...document.querySelectorAll('.mk-bar .mk-btn')].every(b => { const r = b.getBoundingClientRect(), o = b.closest('.mk-bar').getBoundingClientRect(); return r.left >= o.left && r.right <= o.right + 0.5 && o.right <= innerWidth && o.left >= 0; })"):
+                        bad('the mark bar clips a button')
+                    ev("[...document.querySelectorAll('.mk-bar .mk-text')].find(b => b.textContent === 'Meaning').click()")
+                    if not ev("!!document.querySelector('dialog[open] blockquote.rd-meaning')"): bad('Meaning did not open the meaning')
+                    shot('meaning')
+                    ev("document.querySelector('dialog[open]').close()")
+                ev("getSelection().removeAllRanges()")
+                time.sleep(0.4)
             # Search.
             ev("document.querySelector('[aria-label=Search]').click()")
             ev(f"(() => {{ const i = document.querySelector('dialog[open] .rd-q'); i.value = {json.dumps(word)}; i.dispatchEvent(new Event('input')); }})()")
@@ -201,6 +236,39 @@ def main():
             if s3['sideways']: bad('Scroll scrolls sideways')
             if not s3['page'].endswith('%'): bad(f'Scroll shows no place: {s3["page"]!r}')
             shot('scroll')
+            # Line numbers, then Print (PLAYS-DESIGN §2.7 rule 11a, §2.17): the printed PDF has one sheet per page laid out.
+            ev("document.querySelector('[aria-label=Text]').click()")
+            ev("document.querySelector('input[name=rd-layout][value=pages]').click()")
+            ev("document.querySelector('dialog[open] .check input').click()")
+            shot('numbers-sheet')
+            ev("document.querySelector('dialog[open]').close()")
+            settle()
+            if ev("getComputedStyle(document.querySelector('.rd-line'), '::before').content") in (None, 'none', 'normal'): bad('Line numbers draws no number')
+            if st()['sideways']: bad('line numbers scroll the page sideways')
+            shot('numbers')
+            ev("window.print = () => {}")
+            ev("document.querySelector('[aria-label=Text]').click()")
+            ev("document.querySelector('.rd-print').click()")
+            t1 = time.time()
+            while not ev("!!document.querySelector('dialog.print-dialog[open]')") and time.time() - t1 < 5:
+                time.sleep(0.2)
+            time.sleep(0.5)
+            shot('print-dialog')
+            if not ev("(() => { const d = document.querySelector('dialog.print-dialog[open]'); return !!d && d.scrollWidth <= d.clientWidth + 1; })()"): bad('Print opens no dialog that fits')
+            for which in ('', part) if w == 375 and not dark else ():
+                if which:
+                    ev("document.querySelector('[aria-label=Text]').click()")
+                    ev("document.querySelector('.rd-print').click()")
+                    time.sleep(0.5)
+                ev(f"(() => {{ const s = document.querySelector('.print-dialog select'); s.value = {json.dumps('role:' + which if which else '')}; }})()")
+                ev("document.querySelector('.print-dialog .btn-primary').click()")
+                sheets = ev("document.querySelectorAll('#print-sheet .pp').length")
+                pdf = base64.b64decode(cdp.call('Page.printToPDF', {'preferCSSPageSize': True, 'printBackground': False}, timeout=120)['data'])
+                out = os.path.join(shots or work, f'print-{"sides" if which else "script"}.pdf')
+                open(out, 'wb').write(pdf)
+                got = len(re.findall(rb'/Type\s*/Page[^s]', pdf))
+                if not sheets or got != sheets: bad(f'{out}: {got} sheets printed for {sheets} pages laid out')
+                ev("document.body.classList.remove('printing')")
         except Exception as e:  # a blind instrument says so
             problems.append(f'{tag}: harness error {e!r}')
         finally:

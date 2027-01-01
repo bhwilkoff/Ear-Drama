@@ -113,7 +113,7 @@ const ClassUI = (() => {
     const cast = r.p.get('cast');
     if (!API.account.signedIn()) {
       h.setTitle('Class');
-      body.replaceChildren(h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, WORDS.unauthorized),
+      body.replaceChildren(h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Class'), h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, WORDS.unauthorized),
         h.el('button', { type: 'button', class: 'btn', onclick: () => typeof AccountUI !== 'undefined' && AccountUI.openSheet({ reason: WORDS.unauthorized }) }, 'Sign in')));
       return;
     }
@@ -556,6 +556,8 @@ const ClassUI = (() => {
       const ln = script ? script.lines.find((l) => l.id === t.lineID) : null;
       const status = h.el('p', { class: 'caption refusal', role: 'alert' });
       const note = h.el('textarea', { class: 'field-input', rows: '2', maxlength: '500', 'aria-label': `Note to ${label(t.seat)}`, placeholder: `Note to ${label(t.seat)}` });
+      const words = h.el('div', { class: 'note-chips', role: 'group', 'aria-label': 'Notes' }, R.NOTE_WORDS.map((w) =>
+        h.el('button', { type: 'button', class: 'os-chip os-plain', onclick: () => { note.value = R.addNote(note.value, w); } }, w)));
       const decide = (state, btn) => async () => {
         hold(btn); status.textContent = '';
         try { await API.plays.review(p.id, t.id, state, note.value.trim()); li.remove(); } catch (err) { console.error(err); status.textContent = say(err); free(btn); }
@@ -582,7 +584,7 @@ const ClassUI = (() => {
       const li = h.el('li', { class: 'cl-review-row' },
         h.el('p', { class: 'caption' }, `${label(t.seat)} · ${C.partTitle(t.part)} · ${p.title}`),
         h.el('p', { class: 'body cl-review-line' }, ln ? C.spokenText(ln) : ''),
-        h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), kept ? note : null, status);
+        h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), kept ? words : null, kept ? note : null, status);
       ul.append(li);
     }
     box.replaceChildren(h.el('h2', { class: 'section-header', id: 'cl-review-h' }, 'Review'), ul);
@@ -640,7 +642,14 @@ const ClassUI = (() => {
           ondragstart: (e) => { e.dataTransfer.setData('text/plain', s.id); e.dataTransfer.effectAllowed = 'move'; } },
           h.el('span', { class: 'body-strong' }, s.label), h.el('span', { class: 'caption tabular' }, `${lines(t.lines)} · ${words(t.words)}`));
       }));
+      // A seat holding two parts, by the lines each of its assignments covers (BIBLE C2).
+      const holds = ordered.flatMap((p) => seats.map((s) => {
+        const mineLines = assignments.filter((a) => a.part === p.id && a.seat === s.id).flatMap((a) => R.covered(cast, a));
+        return mineLines.length ? { part: p.id, holder: s.id, lines: mineLines } : null;
+      }).filter(Boolean));
+      const doubled = C.doubledFacts(script, holds);
       rows.replaceChildren(...ordered.map((p) => {
+        const both = (doubled.find((d) => d.part === p.id) || {}).line;
         const mine = assignments.filter((a) => a.part === p.id);
         const splitUp = mine.length > 1 || (mine.length === 1 && (mine[0].from || mine[0].to));
         const sel = h.el('select', { class: 'field-input cb-sel', 'aria-label': `Seat for ${p.title}` },
@@ -657,7 +666,8 @@ const ClassUI = (() => {
           ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('cb-over'); const sid = e.dataTransfer.getData('text/plain'); if (seats.some((s) => s.id === sid)) assignWhole(p.id, sid); } },
           h.el('div', { class: 'cb-part-main' },
             h.el('span', { class: 'body-strong cb-name', dataset: { hue: C.partHue(script, p.id) || 'none' } }, p.title),
-            h.el('span', { class: 'caption tabular' }, factLine)),
+            h.el('span', { class: 'caption tabular' }, factLine),
+            both ? h.el('span', { class: 'caption cb-both' }, both) : null),
           h.el('div', { class: 'cb-part-acts' }, sel, splitBtn));
       }));
       paintOne(save);

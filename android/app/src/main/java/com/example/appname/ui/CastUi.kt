@@ -147,6 +147,7 @@ fun rememberCast(source: DeviceVoiceSource, script: PlayScript?, productionId: S
                 downloaded = { kokoro?.voices().orEmpty() },
                 defaults = { VoiceDefaultsStore.load(defaultsStore) },
                 registers = it.registers,
+                scenes = com.example.appname.plays.ScriptReading.partScenes(it),
             )
             CastHandle(source, cast, CastSpeaker(source, cast, kokoro?.let(::KokoroLive), it.id), kokoro, it.id)
         }

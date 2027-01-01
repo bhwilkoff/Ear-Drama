@@ -32,6 +32,8 @@ nonisolated extension NSAttributedString.Key {
     static let edBlock = NSAttributedString.Key("ed.block")
     /// The speaker glyph's placeholder (drawn as an SF Symbol, not as text).
     static let edGlyph = NSAttributedString.Key("ed.glyph")
+    /// The room before a distance or radio cue, where its microphone glyph is drawn.
+    static let edMic = NSAttributedString.Key("ed.mic")
     /// The role whose speech comes in on this run (the cue), and its hue; underlined when that part is being played.
     static let edCueRole = NSAttributedString.Key("ed.cue.role")
     static let edCueHue = NSAttributedString.Key("ed.cue.hue")
@@ -92,7 +94,10 @@ nonisolated struct ReaderStyle: Equatable, Sendable {
     var scale: Double
     /// Line height as a multiple of the type size.
     var leading: Double
+    /// The first line's number when the margin shows numbers (§2.7 rule 11a): its place in the whole script. Nil: none.
+    var firstNumber: Int? = nil
 
+    var numberWidth: CGFloat { firstNumber == nil ? 0 : (size * 2.6).rounded() }
     var size: CGFloat { (base * CGFloat(scale)).rounded(.toNearestOrEven) }
 }
 
@@ -152,11 +157,15 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     /// The page each line's own words begin on: its range also holds the front (line 1) and the headings set before
     /// it, which can stand on the page before. The read-along turns here (B29).
     let textStarts: [Int]
+    /// The page the play itself begins on, after the front: line 1 with the headings over it.
+    let opens: Int
     let hueOfLine: [Int]
     let hueByRole: [String: Int]
     let contd: [Int: ReaderContd]
     /// Whether the speaker's name stands in a gutter beside the words (a page of 30 em or more).
     let gutter: Bool
+    /// Where each line's own words begin in the string, for its margin number.
+    private let numberAt: [Int]
     /// The studio's part (its role name): its speeches never split across pages (PLAYS-DESIGN §2.9), and the page
     /// keeps `footRoom` below the text so the current line's outline is never clipped.
     let keepRole: String?
@@ -165,6 +174,11 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
 
     /// The page's inner margin: a part's tint and its rule are drawn inside it, so no page edge clips them.
     static let inset: CGFloat = 14
+
+    /// The current line's box, tint and outline alike: inside the page's inner margin, so its stroke is never clipped.
+    static func currentBox(lo: CGFloat, hi: CGFloat, textWidth: CGFloat) -> CGRect {
+        CGRect(x: -inset + 1.5, y: lo - 5, width: textWidth + 2 * inset - 3, height: hi - lo + 10)
+    }
     /// Room above the text for a carried-over speech's head.
     static let headRoom: CGFloat = 22
     /// Room below the text in the studio, for the current line's outline.
@@ -178,7 +192,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     var textSize: CGSize { CGSize(width: pageSize.width - 2 * Self.inset, height: pageSize.height) }
 
     private init(string: NSAttributedString, framesetter: CTFramesetter, pageSize: CGSize, style: ReaderStyle, pages: [NSRange],
-                 lineRanges: [NSRange], textLocations: [Int], hueOfLine: [Int], hueByRole: [String: Int], contd: [Int: ReaderContd],
+                 lineRanges: [NSRange], textLocations: [Int], frontEnd: Int, hueOfLine: [Int], hueByRole: [String: Int], contd: [Int: ReaderContd],
                  gutter: Bool, keepRole: String?) {
         self.string = string
         self.framesetter = framesetter
@@ -190,6 +204,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         self.hueByRole = hueByRole
         self.contd = contd
         self.gutter = gutter
+        self.numberAt = textLocations
         self.keepRole = keepRole
         func pageOf(_ offset: Int) -> Int {
             var lo = 0, hi = pages.count - 1
@@ -208,6 +223,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         }
         starts = s
         ends = e
+        opens = pageOf(frontEnd)
         // The first printed word of the line (a speaker's name, a mark's room carry no offset), else where its own
         // runs begin.
         textStarts = zip(textLocations, lineRanges).enumerated().map { i, pair in
@@ -228,7 +244,8 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         let size = style.size
         let lineHeight = (size * CGFloat(style.leading)).rounded()
         let textWidth = pageSize.width - 2 * inset
-        let gutterOn = pageSize.width / size >= PlayPage.gutterMinEm
+        let numberW = style.numberWidth
+        let gutterOn = (pageSize.width - numberW) / size >= PlayPage.gutterMinEm
         let gutterW = size * 8.5
         let col = size * 9.5
         let gap = size * 0.7
@@ -262,11 +279,11 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
             p.maximumLineHeight = h
             p.paragraphSpacingBefore = before
             p.paragraphSpacing = after
-            p.firstLineHeadIndent = first
-            p.headIndent = head
+            p.firstLineHeadIndent = numberW + first
+            p.headIndent = numberW + head
             p.alignment = align
             p.lineBreakMode = .byWordWrapping
-            if !tabs.isEmpty { p.tabStops = tabs.map { NSTextTab(textAlignment: .left, location: $0, options: [:]) } }
+            if !tabs.isEmpty { p.tabStops = tabs.map { NSTextTab(textAlignment: .left, location: numberW + $0, options: [:]) } }
             return p
         }
 
@@ -387,8 +404,8 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         var lastSaid: (loc: Int, text: String)?
         var previousSpeech: (role: String, tail: NSRange?)?
 
-        /// One row's words, cue pieces and asides, as printed runs in order.
-        func appendRow(_ row: PageRow) {
+        /// One row's words, cue pieces and asides, as printed runs in order; `cued` names the distance cues.
+        func appendRow(_ row: PageRow, cued: Set<Int>) {
             var previous: PageRun?
             for (k, r) in row.runs.enumerated() {
                 if let p = previous, p.piece != r.piece, ScriptReading.spaceBetween(p.text, r.text) {
@@ -406,6 +423,9 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 let whole = row.runs.filter { $0.piece == r.piece && !$0.said }.map(\.text).joined()
                 let open = (k == 0 || row.runs[k - 1].piece != r.piece) && !matches(asideOpen, whole)
                 let close = (k == row.runs.count - 1 || row.runs[k + 1].piece != r.piece) && !matches(asideClose, whole)
+                if cued.contains(r.piece), k == 0 || row.runs[k - 1].piece != r.piece {
+                    append("\u{2007}\u{2007}", font: ReaderFonts.serif(size), ink: .aside, at: -1, extra: [.edMic: true])
+                }
                 if open { append("(", font: ReaderFonts.serif(size), ink: .aside, at: -1) }
                 appendDirection(r.text, at: r.at, italic: r.kind != .plain, ink: .aside)
                 if close { append(")", font: ReaderFonts.serif(size), ink: .aside, at: -1) }
@@ -437,6 +457,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
             }
         }
 
+        let frontEnd = out.length
         pendingBreak = !script.lines.isEmpty
         for (i, line) in script.lines.enumerated() {
             if i % 256 == 0 { try Task.checkCancellation() }
@@ -505,7 +526,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                             firstIndent = max(0, gutterW - nameWidth)
                             tabs = [col]
                         }
-                        appendRow(row)
+                        appendRow(row, cued: ScriptReading.micPieces(line))
                         endPara(s, style: paragraph(after: after, first: firstIndent, head: headIndent, tabs: tabs),
                             group: group, speechStart: speechStart, role: sp.role, hue: hue)
                     }
@@ -630,7 +651,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         }
         if pages.isEmpty { pages = [NSRange(location: 0, length: 0)] }
         return ReaderLayout(string: out, framesetter: framesetter, pageSize: pageSize, style: style, pages: pages,
-                            lineRanges: ranges, textLocations: textLocations, hueOfLine: structure.hueOfLine, hueByRole: hueByRole, contd: contd, gutter: gutterOn,
+                            lineRanges: ranges, textLocations: textLocations, frontEnd: frontEnd, hueOfLine: structure.hueOfLine, hueByRole: hueByRole, contd: contd, gutter: gutterOn,
                             keepRole: keepRole)
     }
 
@@ -656,10 +677,13 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     /// Where a re-layout lands: on the word heard (or, before one is marked, the line heard's own first page) while the
     /// read-along follows a line, else on the kept line's first page. Never the kept line's range start while a word
     /// further on is heard, or each change of page height sends the page back and the next word forward again (B29).
-    func landingPage(keep: Int, heard: Int?, word: ReadAlong.Word?) -> Int {
+    /// Line 1 owns the front, so a person past it lands where the play begins: turning an open Duo on the first page of
+    /// a script went back to its title.
+    func landingPage(keep: Int, heard: Int?, word: ReadAlong.Word?, pastFront: Bool = false) -> Int {
         if let heard, textStarts.indices.contains(heard) {
             return word.flatMap { page(ofWord: $0, line: heard) } ?? followPage(heard)
         }
+        if keep == 0, pastFront { return opens }
         return starts.indices.contains(keep) ? starts[keep] : 0
     }
 
@@ -949,7 +973,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 NSAttributedString.Key(kCTForegroundColorAttributeName as String): theme.muted,
             ]))
             let ctLine = CTLineCreateWithAttributedString(s)
-            cg.textPosition = CGPoint(x: gutter ? style.size * 9.5 : 0, y: pageSize.height + 8)
+            cg.textPosition = CGPoint(x: style.numberWidth + (gutter ? style.size * 9.5 : 0), y: pageSize.height + 8)
             CTLineDraw(ctLine, cg)
         }
 
@@ -976,46 +1000,73 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 tints.append(Tint(lo: band.minY, hi: band.maxY, hue: role.flatMap { hueByRole[$0] } ?? -1, speech: speech))
             }
         }
-        for t in tints {
-            let c = hueColor(t.hue)
-            let rect = CGRect(x: -Self.inset, y: t.lo - 3, width: textWidth + 2 * Self.inset, height: t.hi - t.lo + 6)
-            cg.setFillColor(c.copy(alpha: 0.10) ?? c)
-            cg.fill(rect)
-            cg.setFillColor(c)
-            cg.fill(CGRect(x: rect.minX, y: rect.minY, width: 3, height: rect.height))
-        }
-
-        // The studio's current line: outlined in ink, dashed record red while its cue plays, solid while the microphone is open.
-        if let current = marks.current, marks.role != nil || marks.mineLines != nil || marks.studioLines {
+        // The studio's current line, whose outline and tint are one box (§2.9 rule 2).
+        var current: (box: CGRect, speeches: Set<Int>)?
+        if let at = marks.current, marks.role != nil || marks.mineLines != nil || marks.studioLines {
             var lo = CGFloat.greatestFiniteMagnitude, hi = -CGFloat.greatestFiniteMagnitude
+            var speeches: Set<Int> = []
             for (i, line) in lines.enumerated() {
                 let loc = CTLineGetStringRange(line).location
                 guard loc < string.length else { continue }
                 let attrs = string.attributes(at: loc, effectiveRange: nil)
-                guard (attrs[.edLine] as? Int) == current, marks.role == nil || (attrs[.edRole] as? String) == marks.role else { continue }
+                guard (attrs[.edLine] as? Int) == at, marks.role == nil || (attrs[.edRole] as? String) == marks.role else { continue }
                 lo = min(lo, info[i].band.minY)
                 hi = max(hi, info[i].band.maxY)
+                if let speech = attrs[.edSpeech] as? Int { speeches.insert(speech) }
             }
-            if lo < hi {
-                let rect = CGRect(x: -Self.inset + 5, y: lo - 5, width: textWidth + 2 * Self.inset - 10, height: hi - lo + 10)
-                let path = CGPath(roundedRect: rect, cornerWidth: 6, cornerHeight: 6, transform: nil)
-                cg.saveGState()
-                switch marks.outline {
-                case .ink:
-                    cg.setStrokeColor(theme.ink)
-                    cg.setLineWidth(1.5)
-                case .armed:
-                    cg.setStrokeColor(theme.record ?? theme.ink)
-                    cg.setLineWidth(2)
-                    cg.setLineDash(phase: 0, lengths: [6, 4])
-                case .recording:
-                    cg.setStrokeColor(theme.record ?? theme.ink)
-                    cg.setLineWidth(2.5)
-                }
-                cg.addPath(path)
-                cg.strokePath()
-                cg.restoreGState()
+            if lo < hi { current = (ReaderLayout.currentBox(lo: lo, hi: hi, textWidth: textWidth), speeches) }
+        }
+        for t in tints {
+            let c = hueColor(t.hue)
+            var rect = CGRect(x: -Self.inset, y: t.lo - 3, width: textWidth + 2 * Self.inset, height: t.hi - t.lo + 6)
+            cg.saveGState()
+            if let current, current.speeches.contains(t.speech) {
+                rect = current.box
+                cg.addPath(CGPath(roundedRect: rect, cornerWidth: 6, cornerHeight: 6, transform: nil))
+                cg.clip()
             }
+            cg.setFillColor(c.copy(alpha: 0.10) ?? c)
+            cg.fill(rect)
+            cg.setFillColor(c)
+            cg.fill(CGRect(x: rect.minX, y: rect.minY, width: 3, height: rect.height))
+            cg.restoreGState()
+        }
+
+        // Line numbers, on the first printed row of each line's own words.
+        if let first = style.firstNumber {
+            for (i, line) in lines.enumerated() {
+                let r = CTLineGetStringRange(line)
+                guard r.length > 0 else { continue }
+                let index = lineIndex(at: r.location + r.length - 1)
+                guard numberAt.indices.contains(index), numberAt[index] >= r.location, numberAt[index] < r.location + r.length else { continue }
+                let label = CTLineCreateWithAttributedString(NSAttributedString(string: String(first + index), attributes: [
+                    .font: ReaderFonts.sans(style.size * 0.75),
+                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): theme.muted,
+                ]))
+                cg.textPosition = CGPoint(x: 0, y: origins[i].y)
+                CTLineDraw(label, cg)
+            }
+        }
+
+        // The studio's current line: outlined in ink, dashed record red while its cue plays, solid while the microphone is open.
+        if let rect = current?.box {
+            let path = CGPath(roundedRect: rect, cornerWidth: 6, cornerHeight: 6, transform: nil)
+            cg.saveGState()
+            switch marks.outline {
+            case .ink:
+                cg.setStrokeColor(theme.ink)
+                cg.setLineWidth(1.5)
+            case .armed:
+                cg.setStrokeColor(theme.record ?? theme.ink)
+                cg.setLineWidth(2)
+                cg.setLineDash(phase: 0, lengths: [6, 4])
+            case .recording:
+                cg.setStrokeColor(theme.record ?? theme.ink)
+                cg.setLineWidth(2.5)
+            }
+            cg.addPath(path)
+            cg.strokePath()
+            cg.restoreGState()
         }
 
         // The read-along's line: a soft ink tint across the whole line, whoever speaks it.
@@ -1038,6 +1089,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         drawWord(page: page, in: cg, theme: theme, marks: marks, hue: hueColor)
 
         var glyph: CGImage?
+        var micGlyph: CGImage?
         for (i, line) in lines.enumerated() {
             let origin = origins[i]
             let (asc, desc, _) = info[i]
@@ -1066,6 +1118,14 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 let runLine = (attrs[NSAttributedString.Key.edLine] as? Int) ?? 0
                 let role = attrs[NSAttributedString.Key.edRole] as? String
                 let rr = CTRunGetStringRange(run)
+                if attrs[NSAttributedString.Key.edMic] != nil {
+                    if micGlyph == nil { micGlyph = ReaderGlyph.symbol("mic", size: style.size * 0.75, color: theme.muted) }
+                    if let g = micGlyph {
+                        let h = style.size * 0.75
+                        let w = h * CGFloat(g.width) / CGFloat(g.height)
+                        cg.draw(g, in: CGRect(x: origin.x + CTLineGetOffsetForStringIndex(line, rr.location, nil), y: origin.y - 1, width: w, height: h))
+                    }
+                }
                 if attrs[NSAttributedString.Key.edGlyph] != nil {
                     if glyph == nil { glyph = ReaderGlyph.speaker(size: style.size * 0.8125, color: theme.muted) }
                     if let g = glyph {
@@ -1093,7 +1153,9 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 CTRunDraw(run, cg, CFRange(location: 0, length: 0))
                 if let me = marks.role, (attrs[NSAttributedString.Key.edCueRole] as? String) == me {
                     let x0 = CTLineGetOffsetForStringIndex(line, rr.location, nil)
-                    let x1 = CTLineGetOffsetForStringIndex(line, rr.location + rr.length, nil)
+                    // Not under the space that ends a wrapped line.
+                    let shown = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line))
+                    let x1 = min(shown, CTLineGetOffsetForStringIndex(line, rr.location + rr.length, nil))
                     cg.setFillColor(hueColor((attrs[NSAttributedString.Key.edCueHue] as? Int) ?? -1))
                     cg.fill(CGRect(x: origin.x + x0, y: origin.y - desc * 0.55, width: max(0, x1 - x0), height: 2))
                 }

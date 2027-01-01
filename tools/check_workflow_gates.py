@@ -23,13 +23,15 @@
 
 Run from anywhere: python3 tools/check_workflow_gates.py
 """
+import os
 import pathlib
 import re
 import sys
 
 import yaml
 
-WORKFLOWS = pathlib.Path(__file__).resolve().parents[1] / ".github" / "workflows"
+WORKFLOWS = pathlib.Path(os.environ.get("REPO_DIR")
+                         or pathlib.Path(__file__).resolve().parents[1]) / ".github" / "workflows"
 GATE = "steps.gate.outputs.go"
 
 # Workflows whose job is to LOOK and REPORT. Add an app's own dashboards and

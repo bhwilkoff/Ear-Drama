@@ -37,12 +37,13 @@ FREE = ["https://commons.wikimedia.org/wiki/Special:FilePath/Free.JPG", 600, 800
 OWES = ["https://commons.wikimedia.org/wiki/Special:FilePath/Owes.JPG", 600, 800, "Jane Doe, CC BY 4.0", "https://e/owes", None]
 SERIES_FIELDS = ["key", "name", "genre", "first", "last", "episodes", "networks", "star", "art", "sortName", "scripts", "downloads"]
 DETAIL = ["series", "title", "date", "season", "num", "network", "networkSource", "rights", "rightsBasis", "length",
-          "dateSource", "aka", "recordings", "credits", "li", "ltp", "transcript", "star", "script", "arc", "sponsor"]
+          "dateSource", "aka", "recordings", "credits", "li", "ltp", "transcript", "star", "script", "arc", "sponsor",
+          "airTime", "sustaining"]
 
 
-def detail(series, title, date, net, credits=(), star=None):
+def detail(series, title, date, net, credits=(), star=None, sponsor=None, air=None, sustaining=None):
     return [series, title, date, None, None, net, None, "clean", None, 1800, None, None, [], list(credits),
-            None, None, None, star, None, None, None]
+            None, None, None, star, None, None, sponsor, air, sustaining]
 
 
 def fixture(root):
@@ -60,6 +61,8 @@ def fixture(root):
         "owes|1950-01-01": detail("owes", "Owed", "1950-01-01", None),
         "plain|undated": detail("plain", None, None, None),
         "free|star": detail("free", "Starred", "1950-03-03", "CBS", [["P", "cast", None, "p1", OWES]], "p1"),
+        "free|night": detail("free", "Election", "1948-11-07", "NBC", air="20:30", sustaining=1),
+        "free|month": detail("free", "A Month", "1948-11", "NBC", air="20:30", sponsor="Roma Wines"),
         "weird/id": detail("free", "Slash", None, None)})
 
 
@@ -95,7 +98,12 @@ def run(control=None):
         ep = read(site, "episode", "free|1949-02-02")
         check("episode page: title from data, escaped", "<title>The &quot;Pilot&quot; &lt;1&gt; | Ear Drama</title>" in ep, ep[:300])
         check("episode page: description is series, date, network, years",
-              'content="Free Show, 1949-02-02, CBS, 1949–1956"' in ep)
+              'content="Free Show, Wednesday, February 2, 1949, CBS, 1949–1956"' in ep)
+        night = read(site, "episode", "free|night")
+        check("episode page: the night it aired, weekday, hour in ET, network, and Sustaining",
+              'content="Free Show, Sunday, November 7, 1948, 8:30 PM ET, NBC, Sustaining, 1949–1956"' in night, night[:600])
+        check("episode page: a month has no weekday and no hour, and keeps its sponsor",
+              'content="Free Show, 1948-11, NBC, Roma Wines, 1949–1956"' in read(site, "episode", "free|month"))
         check("episode page: canonical is the percent-encoded path",
               'href="https://eardrama.org/episode/free%7C1949-02-02"' in ep)
         check("episode page: hands off to the app", 'location.replace("/?item=free%7C1949-02-02")' in ep)
@@ -115,7 +123,7 @@ def run(control=None):
         check("a series tombstone too", "no longer in Ear Drama" in read(site, "series", "goneshow"))
         check("an id with a slash is left to 404.html",
               not os.path.exists(os.path.join(site, "episode", "weird")) and c["skipped"] == 1, str(c))
-        check("counts", (c["series"], c["episodes"], c["forwards"], c["tombstones"]) == (3, 4, 2, 2), str(c))
+        check("counts", (c["series"], c["episodes"], c["forwards"], c["tombstones"]) == (3, 6, 2, 2), str(c))
         fin = {"productions": [
             {"id": "pid1", "script_id": "s", "title": "The <Pilot>", "credits": [
                 {"part": "A", "name": "Pat"}, {"part": "B", "name": ""}, {"part": "C", "name": "Pat"}, {"part": "D", "name": "Sam"}]},

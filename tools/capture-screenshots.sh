@@ -119,9 +119,9 @@ boot_only() {  # exactly one simulator at a time (AGENTS.md)
 
 build_install() {  # build_install <sim-udid> <sdk-dir>
   echo "  building…"
-  xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$APP_NAME" \
+  python3 tools/devlease.py build -- xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$APP_NAME" \
     -destination "id=$1" -configuration Debug -derivedDataPath "$DERIVED" 2>&1 \
-    | grep -E "error:|BUILD FAILED" | head -5
+    | grep -E "error:|BUILD FAILED|NOT RUN|STOPPED" | head -5
   local app; app=$(find "$DERIVED/Build/Products/Debug-$2" -maxdepth 1 -name "$APP_NAME.app" | head -1)
   [ -n "$app" ] || { echo "  ✗ no .app built"; exit 1; }
   xcrun simctl install "$1" "$app" >/dev/null 2>&1
@@ -186,10 +186,10 @@ run_macos() {
     "$ROOT/build/shots/winid/bin/pip" install -q pyobjc-framework-Quartz >/dev/null 2>&1
   fi
   echo "  building…"
-  xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$APP_NAME" \
+  python3 tools/devlease.py build -- xcodebuild build -project "$APP_NAME.xcodeproj" -scheme "$APP_NAME" \
     -destination 'platform=macOS' -configuration Debug -derivedDataPath "$DERIVED" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ENABLE_APP_SANDBOX=NO 2>&1 \
-    | grep -E "error:|BUILD FAILED" | head -5
+    | grep -E "error:|BUILD FAILED|NOT RUN|STOPPED" | head -5
   MAC_APP=$(find "$DERIVED/Build/Products/Debug" -maxdepth 1 -name "$APP_NAME.app" | head -1)
   [ -n "$MAC_APP" ] || { echo "  x no Mac .app built"; return 1; }
   # Restricted entitlements (game-center, applesignin) can't be ad-hoc signed, and signing
@@ -240,7 +240,7 @@ run_android() {  # run_android <avd> <outdir> <w> <h>
   nohup "$ANDROID_HOME/emulator/emulator" -avd "$1" -no-snapshot-load -no-boot-anim >/dev/null 2>&1 &
   "$ADB" wait-for-device
   until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do sleep 3; done
-  (cd android && ./gradlew installDebug -q >/dev/null 2>&1)
+  python3 tools/devlease.py build -- ./android/gradlew -p android installDebug -q >/dev/null
   local SKIP=(--ez ${AP}_skip_onboard true --ez ${AP}_screened true)
   shoot_android "$out" "01-home"          "$3" "$4" 32 "${SKIP[@]}"
   shoot_android "$out" "02-question"      "$3" "$4" 26 "${SKIP[@]}" --es ${AP}_autoplay classic:mixed

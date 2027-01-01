@@ -67,12 +67,13 @@ nonisolated struct MixExport: Transferable {
     /// Where the Sound part's pack and own sounds are read from (B32), nil for a production with no sound.
     var sources: SoundSources? = nil
     var withoutMissing = false
+    var classID: String? = nil
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: MixFile.contentType) { export in
             let url = try await export.job.mix(store: export.store, id: export.productionID, sources: export.sources,
                                                without: export.withoutMissing)
-            return SentTransferredFile(try await export.store.namedMixCopy(export.productionID, of: url))
+            return SentTransferredFile(try await export.store.namedMixCopy(export.productionID, of: url, classID: export.classID))
         }
     }
 }
@@ -86,6 +87,7 @@ struct RecordedBlock: View {
     private enum Act { case play, share, save }
 
     @Environment(PlaysLibrary.self) private var plays
+    @Environment(SharedPlays.self) private var shared
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var app
     @State private var job = MixJob()
@@ -94,6 +96,9 @@ struct RecordedBlock: View {
     @State private var last: Act = .play
     @State private var document: MixDocument?
     @State private var saving = false
+
+    /// A Worker class production's file names no seat (§2.14 rule 11).
+    private var classID: String? { shared.record(for: production, in: plays.store)?.classID }
 
     var body: some View {
         let mine = player.isMade(production.id)
@@ -157,7 +162,7 @@ struct RecordedBlock: View {
     }
 
     private func export(without: Bool) -> MixExport {
-        MixExport(store: plays.store, productionID: production.id, job: job, sources: sources, withoutMissing: without)
+        MixExport(store: plays.store, productionID: production.id, job: job, sources: sources, withoutMissing: without, classID: classID)
     }
 
     /// The sounds this device lacks, named, and the act asked again without them (§2.14 rule 9).
@@ -202,7 +207,7 @@ struct RecordedBlock: View {
                 player.isMuted = app.isMuted
                 player.playMade(id: id, title: production.title, url: url, duration: nil)
             case .save:
-                guard let copy = try? plays.store.namedMixCopy(id, of: url) else { job.copyFailed(); return }
+                guard let copy = try? plays.store.namedMixCopy(id, of: url, classID: classID) else { job.copyFailed(); return }
                 document = MixDocument(url: copy)
                 saving = true
             case .share:

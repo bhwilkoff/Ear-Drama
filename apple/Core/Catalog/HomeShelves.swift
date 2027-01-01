@@ -1,8 +1,7 @@
 import Foundation
 
-// Home's two chip rows (iOS-DESIGN §4.1, Decision 075; js/api.js `homeShelves`): Start a Show and By
-// Length, each chip a published shelf of first episodes. The pipeline publishes the ids; this only
-// orders and names them.
+// Home's Start a show chips (iOS-DESIGN §4.1, Decisions 075 and 105; js/api.js `homeShelves`): each chip a published
+// shelf of first episodes. The pipeline publishes the ids; this only orders and names them.
 
 nonisolated struct HomeChip: Codable, Hashable, Sendable, Identifiable {
     let id: String
@@ -11,9 +10,10 @@ nonisolated struct HomeChip: Codable, Hashable, Sendable, Identifiable {
 }
 
 nonisolated struct HomeShelves: Equatable, Sendable {
-    /// "Most downloaded" first, then each genre's firsts in the published order.
+    /// "Most downloaded" first, then the length bands the catalog publishes (Under 15 min, About 30 min, An hour),
+    /// then each genre's firsts in the published order.
     var start: [HomeChip] = []
-    /// Under 15 min, About 30 min, An hour: only the bands the catalog publishes.
+    /// The length bands alone: the car's browse rows.
     var length: [HomeChip] = []
 
     init() {}
@@ -21,11 +21,12 @@ nonisolated struct HomeShelves: Equatable, Sendable {
     init(_ shelves: [Shelf]) {
         let popular = shelves.filter { $0.rule == .mostDownloaded }
         let genres = shelves.filter { if case .genreFirsts = $0.rule { true } else { false } }
-        start = (popular + genres).map { HomeChip(id: $0.id, title: $0.rule.title, episodes: $0.episodes) }
         length = ShelfRule.lengthBands.compactMap { band in
             shelves.first { $0.rule == .byLength(band.band) }
                 .map { HomeChip(id: $0.id, title: band.title, episodes: $0.episodes) }
         }
+        func chip(_ s: Shelf) -> HomeChip { HomeChip(id: s.id, title: s.rule.title, episodes: s.episodes) }
+        start = popular.map(chip) + length + genres.map(chip)
     }
 }
 

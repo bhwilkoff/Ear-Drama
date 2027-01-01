@@ -27,6 +27,9 @@ struct EarDramaApp: App {
 
     init() {
         LaunchDiag.mark("app.init")
+        #if SHOTS
+        ShotsServer.start()
+        #endif
         LaunchDiag.watchMain()
         #if DEBUG && (os(iOS) || os(macOS))
         if SoundPass.asked { Task { @MainActor in await SoundPass.run() } }
@@ -36,10 +39,19 @@ struct EarDramaApp: App {
         #if os(iOS) || os(macOS)
         LaunchDoors.resetProductionsIfAsked()
         #endif
+        #if os(iOS)
+        NavigationTitleFace.install()
+        #endif
+        DeviceVoices.preload()
         URLCache.shared = URLCache(memoryCapacity: 20_000_000, diskCapacity: 100_000_000)
         let store = AppStore()
         let catalog = CatalogStore()
-        let history = ListeningHistory()
+        #if DEBUG
+        let started = LaunchDoors.current.startedCount
+        #else
+        let started: Int? = nil
+        #endif
+        let history = started == nil ? ListeningHistory() : Self.scratchHistory("door.history")
         let player = AudioPlayer(history: history)
         player.resolveDetail = { [weak catalog] id in await catalog?.episodeDetail(id) }
         player.resolveArc = { [weak catalog] id in await catalog?.arc(id) }
@@ -54,7 +66,7 @@ struct EarDramaApp: App {
         let live = LiveRadio(player: player)
         live.isOnline = { [weak catalog] in catalog?.isOnline ?? true }
         let follows = FollowedSeries()
-        let account = AccountStore(history: history, follows: follows, queue: queue)
+        let account = AccountStore(history: started == nil ? history : Self.scratchHistory("door.sync"), follows: follows, queue: queue)
         player.onTransport = { [weak live] event in live?.handle(event) }
         let room = SharePlayRoom(player: player) { [weak catalog] id in
             await catalog?.whenReady()
@@ -80,6 +92,7 @@ struct EarDramaApp: App {
             #endif
         }
         account.forwarding = { [weak catalog] in catalog?.forwarding ?? IDForwarding() }
+        if let started { Self.seed(history, count: started, from: catalog) }
         #if os(iOS)
         CarPlayServices.catalog = catalog
         CarPlayServices.player = player
@@ -103,6 +116,26 @@ struct EarDramaApp: App {
         _live = State(initialValue: live)
         _account = State(initialValue: account)
         _room = State(initialValue: room)
+    }
+
+    /// A door's own history: emptied at each launch, so nothing of the owner's is read or changed.
+    private static func scratchHistory(_ name: String) -> ListeningHistory {
+        let defaults = UserDefaults(suiteName: name) ?? UserDefaults()
+        defaults.removePersistentDomain(forName: name)
+        return ListeningHistory(defaults: defaults)
+    }
+
+    /// APP_STARTED_COUNT: ten minutes into the first of `count` shows Home can name, newest first.
+    private static func seed(_ history: ListeningHistory, count: Int, from catalog: CatalogStore) {
+        Task { @MainActor [weak catalog] in
+            await catalog?.whenReady()
+            guard let shelves = await catalog?.homeShelves() else { return }
+            var shows = Set<String>()
+            let rows = shelves.start.flatMap(\.episodes).filter { shows.insert($0.seriesKey).inserted }
+            for (i, row) in rows.prefix(count).enumerated() {
+                history.record(row.id, position: 600, duration: 1800, now: Date(timeIntervalSinceNow: -Double(i) * 60))
+            }
+        }
     }
 
     /// The living room is dark-first (tvOS-DESIGN §6.1): the TV never follows Light; a door can still ask.
@@ -179,6 +212,7 @@ struct EarDramaApp: App {
             if let ref {
                 TranscriptWindow_macOS(ref: ref)
                     .environment(catalog)
+                    .environment(player)
                     .tint(Color.brandSecondary)
             }
         }
@@ -278,6 +312,9 @@ struct RootView: View {
 
     var body: some View {
         platformRoot
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsGallery()
+            #endif
             .tint(Color.brandSecondary)
             .task { await catalog.start() }
             .task { await account.start(); LaunchDiag.mark("account.start end") }

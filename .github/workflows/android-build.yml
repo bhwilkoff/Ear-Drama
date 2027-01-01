@@ -2,6 +2,10 @@
 # project). PR runs build + tests; tag push runs release bundle +
 # Play Store upload.
 #
+# Agents build Android on the owner's Mac before a push only while
+# `mac-runner` is on; while it is off, this run is where a Kotlin error
+# is found (owner 2026-12-25: "Only when runner is on").
+#
 # Every build also keeps the APK it made, downloadable from the run's
 # page for 30 days, and a tag ending in -share (v1.2.0-share) publishes
 # it on the repository's Releases page, where anyone can install it
@@ -29,40 +33,38 @@ name: Android Build
 # (GitHub Actions workflow syntax docs).
 on:
   pull_request:
-    paths:
+    paths: &paths
       - 'android/**'
       - 'assets/**'
+      - 'design-radios.json'
+      - 'design-tokens.json'
+      - 'catalog/plays/castable-scripts.json'
+      - 'catalog/plays/craft-words.json'
+      - 'catalog/tests/golden/**'
+      - 'art/radios/**'
+      - 'apple/Resources/RadioArt/**'
+      - 'worker/src/plays.js'
+      - 'worker/src/plays-own.js'
+      - 'worker/src/room-protocol.js'
+      - 'worker/test/read-golden.json'
+      - 'js/read-ui.js'
+      - 'js/qr.test.ref.json'
+      - 'tools/fixtures/sounds/sounds.json'
+      - 'docs/research/design/b32-proto/data.js'
       - 'AppVersion.xcconfig'
       - 'tools/test_version_contract.py'
       - 'tools/set_app_identity.py'
       - 'tools/test_no_model_in_bundle.py'
       - 'tools/bundle_report.py'
-      - 'catalog/tests/golden/part_states.json'
-      - 'catalog/tests/golden/room_floor.json'
       - '.github/workflows/android-build.yml'
   push:
-    # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
-    # (owner 2026-11-29). Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
+    # Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
     # (a duplicate key), and every run failed at 0 s with no job (2026-11-29).
     branches: [main]
     tags:
       - 'v*-android'
       - 'v*-share'
-    paths:
-      - 'android/**'
-      - 'assets/**'
-      - 'design-radios.json'
-      - 'design-tokens.json'
-      - 'catalog/tests/golden/part_states.json'
-      - 'catalog/tests/golden/room_floor.json'
-      - 'art/radios/**'
-      - 'apple/Resources/RadioArt/**'
-      - 'AppVersion.xcconfig'
-      - 'tools/test_version_contract.py'
-      - 'tools/set_app_identity.py'
-      - 'tools/test_no_model_in_bundle.py'
-      - 'tools/bundle_report.py'
-      - '.github/workflows/android-build.yml'
+    paths: *paths
   workflow_dispatch:
 
 concurrency:
@@ -112,6 +114,12 @@ jobs:
       - name: Build debug + unit tests
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --warning-mode all
+
+      # The capture build (src/shots, tools/shots.json) is built again only on main, so it is compiled here. In a run of its
+      # own: compiled beside the debug build in one run, the Kotlin daemon ran out of memory.
+      - name: The screen capture build compiles
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+        run: ./gradlew :app:compileShotsKotlin --no-daemon
 
       - name: Lint the release build (warnings are errors; app/lint.xml holds the reasons)
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
@@ -171,6 +179,7 @@ jobs:
           control "$theme" '/surfaceContainerLow = BrandSurfaceLight,/d' ThemeSlotsTest
           control "$theme" 's/^    primary = BrandSecondaryLight,/    primary = BrandRecordLight,/' ThemeSlotsTest
           control app/src/main/java/com/example/appname/plays/ReadRecord.kt 's/if (got != null) withContext/if (got != null \&\& mine == pickupRun) withContext/' ReadRoomTest
+          control app/src/main/java/com/example/appname/plays/ReadRecord.kt 's/if (expecting(s) \&\& s.you/if (recording \&\& s.you/' ReadRoomTest
           control app/src/main/java/com/example/appname/playback/PlaybackEngine.kt 's/    p.playWhenReady = play$/    p.playWhenReady = true/' RecoveryReloadTest
           control app/src/main/java/com/example/appname/plays/OwnShare.kt 's/if (!own) ReadDoor.Open/if (own) ReadDoor.Open/' OwnScriptDoorsTest
           control app/src/main/java/com/example/appname/plays/PlaysShare.kt '/"bad_script_id" to "This script cannot be shared.",/d' OwnShareTest

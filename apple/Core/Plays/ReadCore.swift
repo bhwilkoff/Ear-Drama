@@ -18,6 +18,9 @@ nonisolated enum ReadCore {
     /// §12.6: a polled cursor slower than this shows "Slow connection".
     static let slowMS: Double = 2000
     static let nameMax = 40
+    static let maxPads = 12
+    static let heardMS: Double = 10 * 1000
+    static let maxHeard = 8
 
     struct Member: Equatable, Sendable {
         var id: String
@@ -55,7 +58,16 @@ nonisolated enum ReadCore {
         var done: [String] = []
         var locked = false
         var ended = false
+        /// The room has left Record: a take may still be waiting on a reader's device.
+        var recorded = false
+        /// The Sound seat (§12.2): who holds it, and the scene's pads.
+        var soundBy: String? = nil
+        var pads: [String] = []
+        /// Parts the leader marked Everyone (§12.3): every reader's lines, held by none.
+        var everyone: [String] = []
     }
+
+    struct Heard: Codable, Equatable, Sendable { var n: Int; var cue: String?; var at: Double }
 
     struct PartRange: Equatable, Sendable { var part: String; var from: String?; var to: String? }
     struct Next: Equatable, Sendable { var line: String; var inLines: Int }
@@ -64,6 +76,7 @@ nonisolated enum ReadCore {
         var seat: String?
         var holder: String?
         var members: [String]
+        var everyone = false
     }
     struct Lead: Equatable, Sendable { var leader: String; var waiting: Bool }
 
@@ -113,6 +126,54 @@ nonisolated enum ReadCore {
         return now - m.seenAt <= memberGoneMS
     }
 
+    // MARK: - The Sound seat (PLAYS-DESIGN §12.2)
+
+    /// A scene's pads: the placed cues, then the added, pack ids only, one each, twelve at most.
+    static func scenePads(_ placed: [String], added: [String]) -> [String] {
+        var out: [String] = []
+        for id in placed + added where id.wholeMatch(of: /[a-z0-9][a-z0-9-]{0,63}/) != nil && !out.contains(id) {
+            out.append(id)
+            if out.count == maxPads { break }
+        }
+        return out
+    }
+
+    static func screenHere(_ members: [Member], now: Double) -> Bool {
+        liveMembers(members, now: now).contains { $0.role == "screen" }
+    }
+
+    /// Whether a member may take Sound now: the refusal's code, or nil.
+    static func soundRefusal(_ room: Room, members: [Member], memberID: String?, now: Double) -> String? {
+        if room.ended { return "room_ended" }
+        if room.mode == "record" { return "not_while_recording" }
+        guard members.first(where: { $0.id == memberID })?.role == "reader" else { return "readers_only" }
+        if let by = room.soundBy, by != memberID, isLive(members.first { $0.id == by }, now: now) { return "sound_taken" }
+        return nil
+    }
+
+    /// Whether a press (`cue` nil is Stop) goes through: the refusal's code, or nil.
+    static func pressRefusal(_ room: Room, members: [Member], memberID: String?, cue: String?, now: Double) -> String? {
+        if room.ended { return "room_ended" }
+        if room.mode == "record" { return "not_while_recording" }
+        guard let memberID, room.soundBy == memberID else { return "sound_holder_only" }
+        if !screenHere(members, now: now) { return "no_screen" }
+        if let cue, !room.pads.contains(cue) { return "bad_pads" }
+        return nil
+    }
+
+    static func soundsAfter(_ heard: [Heard], seen: Int) -> [Heard] { heard.filter { $0.n > seen } }
+
+    /// What this device draws for Sound: nil (nothing), or whether it holds the seat and whether a screen is there.
+    static func soundState(_ snap: ReadSnapshot) -> (mine: Bool, screen: Bool)? {
+        guard !snap.ended, let you = snap.you, you.role == "reader" else { return nil }
+        let members = snap.members.map {
+            Member(id: $0.id, role: $0.role, seat: $0.seat, joinedAt: 0, seenAt: $0.live ? 0 : -.infinity, name: $0.name)
+        }
+        let mine = snap.soundBy == you.id
+        if mine ? snap.mode == "record" : soundRefusal(snap.room, members: members, memberID: you.id, now: 0) != nil { return nil }
+        return (mine, screenHere(members, now: 0))
+    }
+
     private static func byJoined(_ a: Member, _ b: Member) -> Bool {
         a.joinedAt != b.joinedAt ? a.joinedAt < b.joinedAt : a.id < b.id
     }
@@ -131,6 +192,13 @@ nonisolated enum ReadCore {
         return room.claims.filter { $0.value == member.id }.map(\.key).sorted().map { PartRange(part: $0, from: nil, to: nil) }
     }
 
+    /// The line ids of the part an assignment covers: all of them, or the run from `from` to `to`.
+    static func covered(cast: [(String, String)], _ a: Assignment) -> [String] {
+        let lo = a.from == nil ? 0 : (indexOf(cast, a.from!) ?? -1)
+        let hi = a.to == nil ? cast.count - 1 : (indexOf(cast, a.to!) ?? -1)
+        return cast.indices.filter { $0 >= lo && $0 <= hi && cast[$0].1 == a.part }.map { cast[$0].0 }
+    }
+
     static func assignmentFor(_ room: Room, _ cast: [(String, String)], _ i: Int) -> Assignment? {
         let part = cast[i].1
         for a in room.assignments where a.part == part {
@@ -144,6 +212,10 @@ nonisolated enum ReadCore {
     static func whoReads(_ room: Room, cast: [(String, String)], members: [Member], lineID: String, now: Double) -> Reads? {
         guard let i = indexOf(cast, lineID) else { return nil }
         let part = cast[i].1
+        if isEveryone(room, part) {
+            let live = liveMembers(members, now: now).filter { room.mode == "record" ? $0.id == receiverOf(room) : $0.role == "reader" }
+            return Reads(part: part, seat: nil, holder: room.mode == "record" ? receiverOf(room) : nil, members: live.map(\.id), everyone: true)
+        }
         if room.kind == "class" {
             let seat = assignmentFor(room, cast, i)?.seat
             let ids = seat.map { s in liveMembers(members, now: now).filter { $0.seat == s }.map(\.id) } ?? []
@@ -154,8 +226,12 @@ nonisolated enum ReadCore {
         return Reads(part: part, seat: nil, holder: holder, members: ids)
     }
 
+    static func isEveryone(_ room: Room, _ part: String) -> Bool { room.everyone.contains(part) }
+
     static func holds(_ room: Room, _ cast: [(String, String)], _ member: Member?, _ i: Int) -> Bool {
         guard let member else { return false }
+        // An Everyone line is each reader's; in Record the receiving device records it.
+        if isEveryone(room, cast[i].1) { return room.mode == "record" ? member.id == receiverOf(room) : member.role == "reader" }
         if room.kind == "class" {
             guard let a = assignmentFor(room, cast, i), let seat = member.seat else { return false }
             return a.seat == seat
@@ -209,6 +285,25 @@ nonisolated enum ReadCore {
         return at < cast.count ? cast[at].0 : nil
     }
 
+    /// A table read's time against the play's (§12.3): "12:40 of about 30 min". Nil before the first line has turned.
+    static func tableTime(readAt: Double?, serverNow: Double, minutes: Int) -> String? {
+        guard let readAt else { return nil }
+        let s = max(0, Int((serverNow - readAt) / 1000))
+        return "\(s / 60):\(String(format: "%02d", s % 60)) of about \(minutes) min"
+    }
+
+    /// The one-tap notes beside a typed note (§12.4; BIBLE C4).
+    static let noteWords = ["Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more"]
+    static let noteMax = 500
+
+    /// A chip's word put at the end of the note; a note with no room for it is left as it is.
+    static func addNote(_ note: String, _ word: String) -> String {
+        var had = note
+        while had.last?.isWhitespace == true { had.removeLast() }
+        let out = had.isEmpty ? word : had + (had.last.map { ".!?,;:".contains($0) } == true ? " " : ". ") + word
+        return out.utf16.count > noteMax ? note : out
+    }
+
     /// "Next: you, in 3 lines" (a fact); nil when nothing of theirs is left.
     static func nextLine(_ next: Next?) -> String? {
         guard let next else { return nil }
@@ -242,7 +337,7 @@ nonisolated enum ReadCore {
     /// Whether a member may send a take of a line: the refusal's code, or nil.
     static func recordRefusal(_ room: Room, cast: [(String, String)], member: Member?, lineID: String) -> String? {
         if room.ended { return "room_ended" }
-        if room.mode != "record" { return "not_recording" }
+        if room.mode != "record", !room.recorded { return "not_recording" }
         guard let member, member.role == "reader" else { return "readers_only" }
         guard let i = indexOf(cast, lineID) else { return "no_such_line" }
         if member.id == receiverOf(room) { return "receiver_records_here" }
@@ -288,7 +383,7 @@ nonisolated enum ReadCore {
     /// never the receiving device, and not twice for the same arming (`justDid`).
     static func shouldRecord(_ snap: ReadSnapshot?, cast: [(String, String)], justDid: String?) -> Bool {
         guard let snap, !snap.ended, snap.mode == "record", let you = snap.you, you.role == "reader" else { return false }
-        if you.receives == true { return false }
+        if you.receives == true, !isEveryone(snap.room, cast.first { $0.0 == snap.cursor }?.1 ?? "") { return false }
         guard let i = indexOf(cast, snap.cursor), holds(snap.room, cast, snap.meMember, i) else { return false }
         if snap.done.contains(snap.cursor) { return false }
         return justDid != snap.cursor
@@ -329,9 +424,11 @@ nonisolated enum ReadCore {
         var counts: [TakeCount] = []
         for (line, part) in cast where speaking(part) {
             guard let who = whoReads(room, cast: cast, members: members, lineID: line, now: 0) else { continue }
-            let key: String? = room.kind == "class" ? who.seat.map { "seat:\($0)" } : who.holder.map { "member:\($0)" }
-            let state: TakeRow.State = arrived.contains(line) ? .recorded : done.contains(line) ? .away : key != nil ? .waiting : .open
-            rows.append(TakeRow(line: line, part: part, state: state, seat: who.seat, holder: who.holder))
+            let key: String? = who.everyone ? nil : room.kind == "class" ? who.seat.map { "seat:\($0)" } : who.holder.map { "member:\($0)" }
+            // An Everyone line is recorded here, so it is never away on someone's device.
+            let state: TakeRow.State = arrived.contains(line) ? .recorded
+                : who.everyone ? .waiting : done.contains(line) ? .away : key != nil ? .waiting : .open
+            rows.append(TakeRow(line: line, part: part, state: state, seat: who.seat, holder: who.everyone ? nil : who.holder))
             if let key {
                 var at = counts.firstIndex { $0.key == key }
                 if at == nil { counts.append(TakeCount(key: key, seat: who.seat, holder: who.holder, lines: 0, recorded: 0)); at = counts.count - 1 }
@@ -370,6 +467,11 @@ nonisolated enum ReadCore {
         "no_such_pair": "No screen shows that code.",
         "pair_expired": "That code has expired.",
         "not_recording": "The reading is not recording.",
+        "not_a_group_part": "That part is one person.",
+        "sound_taken": "Someone has Sound.",
+        "sound_holder_only": "Take Sound first.",
+        "no_screen": "Add a screen to hear them.",
+        "not_while_recording": "Not while recording.",
         "not_your_line": "That line is someone else\u{2019}s.",
         "school_consent_required": "Waits for the school\u{2019}s consent.",
         "confirmations_required": "Check both boxes first.",
@@ -490,6 +592,7 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
         var seat: String?
         var holder: String?
         var members: [String]
+        var everyone: Bool? = nil
     }
 
     var code: String
@@ -519,16 +622,23 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
     var assignments: [Assignment]
     var done: [String]
     var serverTime: Double
+    /// When this table read's first line turned (PLAYS-DESIGN §12.3); nil until it has, and from a Worker without it.
+    var readAt: Double? = nil
     /// How long a long poll waited in the room before this answer; taken out of the clock sample.
     var heldMS: Double? = nil
     /// The scene the room reads (PLAYS-DESIGN §2.12): the reader cuts the script to it.
     var range: ProductionRange? = nil
+    var recorded: Bool? = nil
+    var soundBy: String? = nil
+    var pads: [String]? = nil
+    var heard: [ReadCore.Heard]? = nil
+    var everyone: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case code, kind, mode, cursor, generation, locked, ended, leader, you, members, present, claims, seats, assignments, done, receiver, range, heldMS = "held_ms"
+        case code, kind, mode, pads, heard, everyone, soundBy = "sound_by", cursor, generation, locked, ended, leader, you, members, present, claims, seats, assignments, done, receiver, range, recorded, heldMS = "held_ms"
         case scriptID = "script_id", scriptRevision = "script_revision", productionID = "production_id", classID = "class_id"
         case cursorGen = "cursor_gen", leaderName = "leader_name", readOpen = "read_open", waitingForLeader = "waiting_for_leader"
-        case nextMine = "next_mine", readsNow = "reads_now", serverTime = "server_time"
+        case nextMine = "next_mine", readsNow = "reads_now", serverTime = "server_time", readAt = "read_at"
     }
 
     /// The room as the protocol's functions read it, rebuilt from a snapshot.
@@ -536,7 +646,8 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
         ReadCore.Room(kind: kind, mode: mode, cursor: cursor, cursorGen: cursorGen, generation: generation, leader: leader,
                       owner: kind == "class" ? receiver ?? "" : "", claims: claims, seats: seats.map { ReadCore.Seat(id: $0.id, label: $0.label) },
                       assignments: assignments.map { ReadCore.Assignment(part: $0.part, seat: $0.seat, from: $0.from, to: $0.to) },
-                      done: done, locked: locked, ended: ended)
+                      done: done, locked: locked, ended: ended, recorded: recorded ?? false,
+                      soundBy: soundBy, pads: pads ?? [], everyone: everyone ?? [])
     }
 
     var meMember: ReadCore.Member? {

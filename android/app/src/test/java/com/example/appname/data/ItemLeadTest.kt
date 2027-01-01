@@ -87,11 +87,26 @@ class ItemLeadTest {
     /** A09 (Google TV, 2026-12-19): Home's hero plate filled the 540 dp screen, so Listen live took focus off screen. */
     @Test fun aTvHeroPlateLeavesRoomForItsWordsAndAPhonesDoesNot() {
         val (tv, tvBeside) = ItemLead.hero(pic("w", 1600, 800), 960f, 540f, tv = true)
-        assertTrue("the hero's window is at most 30% of the screen", tv.height <= 162f + 0.01f)
+        assertTrue("the hero's window leaves the Resume row on the screen", tv.height <= 208f + 0.01f)
         assertTrue("a capped plate stands beside the words", tvBeside)
+        // The label and an upright portrait obey the same cap: a 320 dp disc pushed the Resume row off a TV's first screen.
+        assertTrue("a label is capped on a TV", ItemLead.hero(null, 960f, 540f, tv = true).first.height <= 208f + 0.01f)
+        assertTrue("a portrait is capped on a TV", ItemLead.hero(pic("p", 810, 1000), 960f, 540f, tv = true).first.height <= 208f + 0.01f)
         val (phone, phoneBeside) = ItemLead.hero(pic("w", 1600, 800), 390f, 800f, tv = false)
-        assertEquals(ItemLead.window(pic("w", 1600, 800), 390f), phone)
-        assertTrue("a phone's plate stays over the words", !phoneBeside)
+        assertEquals("a phone takes a full width window that leaves room for Resume, not the TV's cap", ItemLead.Window(390f, 195f, false), phone)
+        assertTrue("a phone's window stays over the words", !phoneBeside)
+    }
+
+    // MEASURES (design): on a phone held sideways Home's hero picture is short enough that the words stand beside it
+    // IF RED (2): fix before merging; the picture fills the screen and hides the show's name and Listen live
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/ItemLead.kt: `val capped = tv || screenHeight < SHORT_WINDOW` -> `val capped = tv`
+    // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
+    @Test fun aSidewaysPhonesHeroLeavesRoomForItsWords() {
+        for (art in listOf(pic("w", 1600, 800), pic("p", 810, 1000), null)) {
+            val (frame, beside) = ItemLead.hero(art, 883f, 412f, tv = false)
+            assertTrue("the window fits between the bars", frame.height <= 208f + 0.01f)
+            assertTrue("the words stand beside it", beside)
+        }
     }
 
     @Test fun anUploadTaggedTitleGivesWayToTheBroadcastDate() {
@@ -111,5 +126,30 @@ class ItemLeadTest {
         assertFalse(ItemLead.dimmed(from1942, 1942))
         assertTrue("the show's other years sit at 45 %", ItemLead.dimmed(from1943, 1942))
         assertFalse("no marked year dims nothing", ItemLead.dimmed(from1943, null))
+    }
+
+    // MEASURES (design): on a phone Home's hero window is small enough that Listen live stays above the tab bar
+    // IF RED (2): fix before merging; a tall portrait pushes both actions off the first screen
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/ItemLead.kt: `if (!tv && width < BESIDE_FROM) return` -> `if (false) return`
+    // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
+    @Test fun aPhonesHeroWindowLeavesRoomForItsActions() {
+        val (frame, beside) = ItemLead.hero(pic("p", 810, 1000), 379f, 914f, tv = false)
+        assertEquals("two thirds of the width", 379f * 2f / 3f, frame.height, 0.01f)
+        assertEquals(379f, frame.width, 0.01f)
+        assertFalse(beside)
+        assertEquals("a short phone keeps a readable window", 120f, ItemLead.hero(null, 343f, 640f, tv = false).first.height, 0.01f)
+    }
+
+    // MEASURES (design): a series' portrait fills its card on a phone, cropped toward the face, leaving no strip of board
+    // IF RED (2): fix before merging; a blank strip stands beside the picture
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/ItemLead.kt: `return Window(width, width, false)` -> `Unit`
+    // EXPECTS: docs/WEB-DESIGN.md "a square at the board's width, cropped toward the face"
+    @Test fun aPhonesPortraitFillsTheCardTowardTheFace() {
+        val face = FaceBox(0.3f, 0.1f, 0.4f, 0.2f)
+        val art = pic("p", 800, 1000).copy(face = face)
+        assertEquals(ItemLead.Window(378f, 378f, false), ItemLead.window(art, 378f))
+        assertEquals("the face at 20% of the height puts the crop at the top", 0f, ItemLead.headCrop(art)!!, 0.001f)
+        assertEquals("a face low in the picture moves the crop down", 1f, ItemLead.headCrop(art.copy(face = FaceBox(0.3f, 0.8f, 0.4f, 0.2f)))!!, 0.001f)
+        assertNull("control: no face, no crop", ItemLead.headCrop(pic("p", 800, 1000)))
     }
 }

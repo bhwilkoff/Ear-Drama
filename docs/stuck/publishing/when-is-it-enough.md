@@ -1,7 +1,5 @@
 # I do not know when it is enough
 
-*Written by Claude, awaiting Ben's review.*
-
 There is always one more feature, and the agent will always build it, so
 "done" never arrives on its own. My own record has no moment where I
 decided a version of an app was finished for its people, only moments
@@ -44,4 +42,4 @@ finished.
 **Who to ask.** One of the people you named, first, and your teacher
 second, because this is a decision no agent can make for you.
 
-Enough for one named person, for now.
+Is it enough for one of them? Then it is enough.

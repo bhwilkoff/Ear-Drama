@@ -9,6 +9,38 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.math.tan
 
+/** A take that is too loud or too quiet (PLAYS-DESIGN 4.7 rule 8). -40 has not been measured on devices. */
+object TakeCheck {
+    const val CLIP_LEVEL = 0.999f
+    const val QUIET_LUFS = -40.0
+    const val TOO_LOUD = "Too loud. Move back."
+    const val TOO_QUIET = "Too quiet. Move closer."
+
+    /** Runs of three or more samples in a row at full scale. */
+    fun clippedRuns(samples: FloatArray): Int {
+        var runs = 0
+        var n = 0
+        for (v in samples) {
+            if (kotlin.math.abs(v) >= CLIP_LEVEL) {
+                n++
+                if (n == 3) runs++
+            } else n = 0
+        }
+        return runs
+    }
+
+    /** A take with no measured loudness is not judged; too loud wins over too quiet. */
+    fun takeFault(loudness: Double?, clippedRuns: Int): String? = when {
+        loudness == null || !loudness.isFinite() -> null
+        clippedRuns >= 2 -> TOO_LOUD
+        loudness < QUIET_LUFS -> TOO_QUIET
+        else -> null
+    }
+
+    /** Advice about a kept take, shown in ink: not a refusal. */
+    fun isFault(notice: String?): Boolean = notice == TOO_LOUD || notice == TOO_QUIET
+}
+
 /**
  * ITU-R BS.1770 integrated loudness of a mono signal: K-weighting (the
  * libebur128 filter design, valid at any sample rate), 400 ms blocks every

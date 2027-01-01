@@ -68,6 +68,7 @@ import com.example.appname.plays.PlayLead
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.SharedPart
 import com.example.appname.plays.SharedPlays
+import com.example.appname.plays.ScriptReading
 import com.example.appname.plays.SharedRecord
 import com.example.appname.ui.AccountRow
 import com.example.appname.ui.Holder
@@ -154,13 +155,32 @@ class SharedSheet(
 
     suspend fun consent(): com.example.appname.plays.Consent? = sharing.consent()
 
-    fun publish(consent: com.example.appname.plays.Consent) = run { sharing.publish(id, script, consent) }
+    fun publish(consent: com.example.appname.plays.Consent) = run {
+        sharing.publish(id, script, consent)
+        send()
+    }
+
+    /** The director's device sends the item's files while the job waits for them (§11.5a). */
+    fun send() {
+        scope.launch {
+            try {
+                sharing.sendFiles(id, script)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = PlaysShare.line(e)
+            }
+        }
+    }
 
     fun agree(consent: com.example.appname.plays.Consent) = run { sharing.agree(id, consent) }
 
     fun block(userId: String) = run { sharing.block(id, userId) }
 
-    fun publishAgain() = run { sharing.publishAgain(id, script) }
+    fun publishAgain() = run {
+        sharing.publishAgain(id, script)
+        send()
+    }
 
     fun removeLine(lineId: String, reason: String) = run { sharing.removeLine(id, lineId, reason) }
 
@@ -267,6 +287,9 @@ fun LazyListScope.sharedCastRows(
     item(key = "shared-parts-h") { SectionHeader("Parts") }
     item(key = "shared-parts") {
         // The Worker's cast lists Sound only where its record holds the part; the board's Sound part stays local (B32).
+        // Parts of mine that share a scene (BIBLE C2).
+        val doubled = ScriptReading.doubledFacts(sheet.script, sheet.script.castParts
+            .filter { PlaysShare.isMine(rec, it.id.raw, me) }.map { ScriptReading.Holding(it.id, me.orEmpty()) })
         PartGrid(sheet.script.castParts.filter { it.id != com.example.appname.plays.PartID.SOUND || rec.parts.containsKey(it.id.raw) }) { part, modifier ->
         val state = rec.parts[part.id.raw] ?: SharedPart()
         SharedCastRow(
@@ -295,6 +318,7 @@ fun LazyListScope.sharedCastRows(
             onRecord = { onRecord(part.id) },
             voiceChip = voiceChip?.let { chip -> { chip(part.id) } },
             held = held,
+            both = doubled.firstOrNull { it.part == part.id }?.line,
         )
         }
     }
@@ -375,7 +399,11 @@ fun LazyListScope.sharedCastRows(
         item(key = "never-publishes") { Text(why, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), style = MaterialTheme.typography.labelMedium) }
     }
     PlaysShare.archiveLine(rec)?.let { line ->
-        item(key = "archive") { ArchiveRow(line, PlaysShare.canPublishAgain(rec, me), sheet) }
+        item(key = "archive") {
+            // The files go from the director's device: again on each visit until the item is published (§11.5a).
+            LaunchedEffect(rec.archive?.status) { sheet.send() }
+            ArchiveRow(line, PlaysShare.canPublishAgain(rec, me), sheet)
+        }
     }
     val changes = PlaysShare.changeableLines(rec, sheet.script, me)
     if (changes.isNotEmpty()) {
@@ -506,6 +534,7 @@ private fun SharedCastRow(
     onRecord: () -> Unit,
     voiceChip: (@Composable () -> Unit)? = null,
     held: Boolean = false,
+    both: String? = null,
 ) {
     val raw = part.id.raw
     // My part reads recorded from this device's takes until the director has them.
@@ -519,6 +548,7 @@ private fun SharedCastRow(
             recorded = status == PartState.Status.Done,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             who = PartWords.line(status, state.performer, have, part.lineCount),
+            note = both,
             highlight = status == PartState.Status.Recording && mine,
             whoSlot = if (status == PartState.Status.Open) voiceChip else null,
         ) {
@@ -661,7 +691,7 @@ fun RemoteProductionRow(row: com.example.appname.plays.RemoteRow, onOpenProducti
     }
 }
 
-/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code at Record's Join field. */
+/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code under Record's Join with a code. */
 @Composable
 fun ClassesBlock() {
     val sharing = LocalAppContainer.current.sharing
@@ -695,7 +725,7 @@ internal fun ClassDialogs(making: Boolean, onMakingDone: () -> Unit, scope: Coro
 }
 
 @Composable
-private fun ClassItem(row: ClassRow) {
+internal fun ClassItem(row: ClassRow) {
     val lines = listOfNotNull(
         row.code?.let { PlaysShare.classCodeDisplay(it) },
         "Waits for the school's consent".takeIf { row.under13 && row.code != null && !row.schoolConsent },

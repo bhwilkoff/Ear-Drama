@@ -45,6 +45,7 @@ const PlaysUI = (() => {
     headphones: 'M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z',
     mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z',
     wave: 'M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z',
+    lines: 'M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z',
     record: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z',
     stop: 'M7 7h10v10H7z',
     play: 'M8 5v14l11-7z',
@@ -165,7 +166,7 @@ const PlaysUI = (() => {
     return remote;
   }
 
-  /** The productions list. Record passes `onEmpty` (the section goes, no sentence) and `classes: false`. */
+  /** The productions list. Record passes `onEmpty` (the section goes, no sentence) and `parts` (a held seat's row leads). */
   async function renderMine(body, helpers, opts = {}) {
     h = helpers;
     lastDraw = () => renderMine(body, helpers, opts);
@@ -185,20 +186,29 @@ const PlaysUI = (() => {
       if (my !== token) return;
     }
     const rows = S.libraryRows(store, remote).filter(r => !opts.play || playKey(r) === opts.play);
-    if (!rows.length && opts.onEmpty) { body.replaceChildren(); opts.onEmpty(); return; }
-    if (!rows.length) out.push(h.stateBox('empty', { text: 'No ear dramas yet.' }));
+    // A class seat this device holds leads the list, so its code is typed once. No name on it (W20).
+    const seated = !!opts.parts && typeof PartsUI !== 'undefined' && PartsUI.seatKeys(store).length > 0;
+    if (!rows.length && !seated && opts.onEmpty) { body.replaceChildren(); opts.onEmpty(); return; }
+    if (!rows.length && !seated) out.push(h.stateBox('empty', { text: 'No ear dramas yet.' }));
     else {
       const ul = h.el('ul', { class: 'play-list' });
-      // One play's productions (Library, Decision 087) share a title, so each says when it was made or last changed.
-      const when = (r) => (opts.play ? ` · ${dayFmt.format(new Date(r.local ? (r.local.created + 978307200) * 1000 : r.remote.updated_at || 0))}` : '');
-      for (const r of rows) {
+      if (seated) {
+        ul.append(h.el('li', { class: 'play-row' }, h.el('a', { class: 'play-link record-seat', href: '?read-room=parts' },
+          h.el('span', { class: 'body-strong' }, 'Your parts'), h.el('span', { class: 'caption' }, 'From your class'))));
+      }
+      // Productions of one play share a title, so each says when it was made (or last changed, for a shared one).
+      const madeMs = (p) => (p.created + 978307200) * 1000;
+      const when = (r) => ` · ${r.local ? S.madeLabel(madeMs(r.local), store.productions.filter(p => p.scriptID === r.local.scriptID).map(madeMs))
+        : dayFmt.format(new Date(r.remote.updated_at || 0))}`;
+      // Record shows two, then All N; the whole list is `?view=record&yours=all`.
+      for (const r of opts.two ? C.yoursShown(rows) : rows) {
         if (r.local) {
           const script = await store.script(r.local);
           if (my !== token) return;
           ul.append(h.el('li', { class: 'play-row' },
             h.el('a', { class: 'play-link', href: `?production=${encodeURIComponent(r.local.id)}` },
               h.el('span', { class: 'body-strong' }, r.local.title),
-              h.el('span', { class: 'caption' }, (r.pid ? sharedLine(r.local, script) : progressLine(r.local, script)) + when(r)))));
+              h.el('span', { class: 'caption' }, (r.pid ? sharedLine(r.local, script) : C.rowLine(r.local, script)) + when(r)))));
         } else {
           const status = h.el('span', { class: 'caption refusal', role: 'alert' });
           ul.append(h.el('li', { class: 'play-row' },
@@ -207,12 +217,9 @@ const PlaysUI = (() => {
               h.el('span', { class: 'caption' }, `Shared${when(r)}`)), status));
         }
       }
+      const all = opts.two && C.allLabel(rows.length);
+      if (all) ul.append(h.el('li', { class: 'play-row' }, h.el('a', { class: 'play-link yours-all', href: '?view=record&yours=all' }, h.el('span', { class: 'body' }, all))));
       out.push(ul);
-    }
-    if (canShare() && opts.classes !== false) {
-      const classes = await classesBox(my);
-      if (my !== token) return;
-      out.push(classes);
     }
     body.replaceChildren(...out);
   }
@@ -257,26 +264,57 @@ const PlaysUI = (() => {
     return { plays, classes, seats };
   }
 
-  /** Record's class door (WEB-DESIGN §4.15 item 4, Decision 087): the classes with Make a class; signed out, the heading and Make a class, which asks for the account. A student joins by the class code at Record's Join field (a seat, no account). */
+  /** Record's Classes (WEB-DESIGN §4.15 item 4): the classes this person teaches, absent when there are none. Make a class is in Record's head; a student joins by the class code at Join (a seat, no account). */
   async function classDoor(body, helpers) {
     h = h || helpers;
     if (!API.plays.available()) { body.replaceChildren(); return; }
     if (!API.account.signedIn()) {
+      body.replaceChildren();
       const off = API.account.onChange(() => {
         if (!API.account.signedIn()) return;
         off();
         if (body.isConnected) classDoor(body, helpers).catch(e => console.error(e));
       });
-      // Signed out the door is still here (December 2026 audit W05): Make a class asks for the account, with its reason.
-      body.replaceChildren(h.el('section', { class: 'block', 'aria-labelledby': 'classes-h' },
-        h.el('h2', { class: 'section-header', id: 'classes-h' }, 'Classes'),
-        h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn', onclick: () => {
-          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'Classes need an account.' });
-        } }, 'Make a class'))));
       return;
     }
-    const my = token;
-    body.replaceChildren(await classesBox(my));
+    const box = await classesBox();
+    body.replaceChildren(...(box ? [box] : []));
+  }
+
+  /** Record's Make a class: the account first, with its reason; then the name and Under 13 in a dialog. */
+  function makeClass(helpers, onMade) {
+    h = h || helpers;
+    if (!API.account.signedIn()) {
+      if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'Classes need an account.' });
+      return;
+    }
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const cname = h.el('input', { class: 'field-input', type: 'text', id: 'class-name', maxlength: '40', required: true, autocomplete: 'off' });
+    const under = h.el('input', { type: 'checkbox', id: 'class-under13' });
+    const make = h.el('button', { type: 'submit', class: 'btn btn-primary' }, 'Make a class');
+    const d = h.el('dialog', { class: 'account-sheet mk-class', 'aria-labelledby': 'mk-class-h' });
+    const away = () => d.close();
+    d.addEventListener('close', () => { window.removeEventListener('popstate', away); d.remove(); });
+    window.addEventListener('popstate', away);
+    d.append(
+      h.el('h2', { class: 'section-header', id: 'mk-class-h' }, 'Make a class'),
+      h.el('form', { class: 'class-form', onsubmit: async (e) => {
+        e.preventDefault();
+        make.disabled = true;
+        line.textContent = '';
+        try {
+          const made = await API.plays.createClass(cname.value, under.checked);
+          d.close();
+          if (made && made.id) h.navigate(`?class=${encodeURIComponent(made.id)}`); else if (onMade) onMade();
+        } catch (err) { console.error(err); line.textContent = S.line(err); make.disabled = false; }
+      } },
+        h.el('label', { class: 'body-strong', for: 'class-name' }, 'Class name'), cname,
+        h.el('label', { class: 'check', for: 'class-under13' }, under, h.el('span', { class: 'body' }, 'Under 13')),
+        line,
+        h.el('div', { class: 'actions' }, make, h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => d.close() }, 'Cancel'))));
+    document.body.append(d);
+    d.showModal();
+    cname.focus();
   }
 
   /** Home's Open parts (WEB-DESIGN §4.2 item 7, owner 2026-11-14): shared productions someone else directs
@@ -377,7 +415,9 @@ const PlaysUI = (() => {
   function face(script, part, { who = null, voice = false, ok = false, size = '', live = false, now = false } = {}) {
     const f = h.el('span', { class: `pl-face${voice ? ' voice' : ''}${size ? ` ${size}` : ''}${live ? ' live' : ''}${now ? ' now' : ''}`,
                              dataset: { hue: hueOf(script, part) }, 'aria-hidden': 'true' });
-    if (voice) f.append(svg('wave'));
+    // Sound and the stage directions are not people: a mark, never an initial (both would be "S").
+    if (voice || part === C.SOUND) f.append(svg('wave'));
+    else if (part === C.DIRECTIONS && !who) f.append(svg('lines'));
     else f.append(((who || C.partTitle(part)).trim().charAt(0) || '?').toUpperCase());
     if (ok) f.append(h.el('span', { class: 'ok' }, svg('check')));
     return f;
@@ -407,14 +447,15 @@ const PlaysUI = (() => {
   }
 
   /** A part card: face, name, length, where it speaks, then who holds it and its one action. */
-  function partCard(script, part, { who = null, voice = false, ok = false, mine = false, status = null, fact = null, state = null, href = null, actions = null } = {}) {
+  function partCard(script, part, { who = null, voice = false, ok = false, mine = false, status = null, fact = null, both = null, state = null, href = null, actions = null } = {}) {
     const name = h.el('span', { class: 'pl-part-name' }, part.title);
     return h.el('li', { class: `pl-part${mine ? ' mine' : ''}`, dataset: { ...(typeof status === 'string' ? { status } : {}), ...(state ? { state } : {}) } },
       h.el('span', { class: 'pl-part-head' }, face(script, part.id, { who, voice, ok, size: 'sm' }),
         href ? h.el('a', { class: 'pl-part-link', href }, name) : name),
       h.el('span', { class: 'caption tabular pl-part-len' }, part.id === C.SOUND ? cues(part.lineCount) : lines(part.lineCount)),
       presence(script, part.id),
-      status ? h.el('span', { class: 'caption pl-part-who' }, status, fact ? h.el('span', { class: 'pl-part-fact' }, fact) : null) : h.el('span', { class: 'pl-part-who' }),
+      status || both ? h.el('span', { class: 'caption pl-part-who' }, status, fact ? h.el('span', { class: 'pl-part-fact' }, fact) : null,
+        both ? h.el('span', { class: 'pl-part-fact' }, both) : null) : h.el('span', { class: 'pl-part-who' }),
       actions && actions.childNodes.length ? actions : h.el('span', { class: 'pl-part-hold' }));
   }
 
@@ -453,7 +494,7 @@ const PlaysUI = (() => {
           : st === 'silent' ? 'Left silent'
             : x.kept ? count : (x.open || null);
     const held = st === 'recording' || st === 'done';
-    return partCard(script, part, { who: held ? x.who : null, voice: !held, ok: st === 'done', mine: held && !!x.mine, status, fact: x.fact || null,
+    return partCard(script, part, { who: held ? x.who : null, voice: !held, ok: st === 'done', mine: held && !!x.mine, status, fact: x.fact || null, both: x.both || null,
                                     state: st, href: x.mine || !held ? x.href : null, actions: acts });
   }
 
@@ -570,9 +611,13 @@ const PlaysUI = (() => {
       [author ? `${script.attributed ? 'Attributed to ' : ''}${author}` : null, script.year ? String(script.year) : null,
        `${num.format(voices)}\u00a0${voices === 1 ? 'voice' : 'voices'}`, `About\u00a0${num.format(minutes)}\u00a0min`],
       null, { hero: true, picture: lead });
+    // Read together stands beside Record this in the same style as Read and Print.
+    const together = typeof ReadUI !== 'undefined' ? ReadUI.startButton(script, h, isOwn(script) ? () => roomFor(script) : null) : null;
+    together?.querySelector?.('button')?.classList.replace('btn-way', 'btn-ghost');
     body.replaceChildren(...[board, h.heroCredit ? h.heroCredit(board, lead) : null].filter(Boolean),
       h.el('div', { class: 'actions actions-one actions-start ear-drama-only' }, startButton(script, h, { primary: true }), readLink(script.id),
-        typeof ReadUI !== 'undefined' ? ReadUI.startButton(script, h, isOwn(script) ? () => roomFor(script) : null) : null),
+        h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => PrintUI.open(script) }, 'Print'),
+        together),
       h.el('section', { class: 'block' },
         h.el('h2', { class: 'section-header', id: 'play-parts-h' }, 'Parts'),
         h.el('ul', { class: 'pl-grid', 'aria-labelledby': 'play-parts-h' },
@@ -628,7 +673,7 @@ const PlaysUI = (() => {
 
   function notOnDevice(body) {
     $('plays-h').textContent = 'Ear drama';
-    body.replaceChildren(h.stateBox('empty', { text: 'This ear drama is not in this browser.' }));
+    body.replaceChildren(h.stateBox('empty', { text: 'This ear drama is not in this browser.', action: { label: 'Record a play', href: '?view=record' } }));
   }
 
   async function renderProduction(body, my, id, given = null) {
@@ -674,6 +719,9 @@ const PlaysUI = (() => {
     voicesOff = StandInVoice.onVoices(() => chips.forEach(c => c.isConnected && c.paint()));
     const recordingPart = C.castParts(script).map(part => part.id).find(pid => C.stateOf(p, pid).status === 'recording') || null;
     const lead = leadOf({ recorded: C.isComplete(p, script), record: !!recordingPart, take: !!next });
+    // Parts held on this device, one holder to a name typed at Take part (BIBLE C2).
+    const doubled = C.doubledFacts(script, C.castParts(script).filter(part => ['recording', 'done'].includes(C.stateOf(p, part.id).status))
+      .map(part => ({ part: part.id, holder: C.stateOf(p, part.id).performer || '' })));
     const cards = C.castParts(script).map(part => {
       const st = C.stateOf(p, part.id);
       const held = st.status === 'recording' || st.status === 'done';
@@ -689,6 +737,7 @@ const PlaysUI = (() => {
       return sheetCard(script, part, {
         status: st.status, who, kept: part.lineCount - C.missingLines(p, script, part.id).length,
         mine: held, free: true, lead: (lead === 'record' && part.id === recordingPart) || (lead === 'take' && part.id === next), href: partHref(part.id), line, redraw: rerender,
+        both: (doubled.find(d => d.part === part.id) || {}).line,
         open: voiced ? voiceChip(script, cast, part.id, chips, () => {
           // A voice for directions or sound changes what the listen-through reads: plan it again.
           if (!C.isSpeaking(part.id) && !(listen && listen.playing)) rerender();
@@ -1007,6 +1056,7 @@ const PlaysUI = (() => {
     const mineLeft = shown.find(part => S.isMine(rec, part.id, me) && part.lineCount - C.missingLines(local, script, part.id).length < part.lineCount) || null;
     const suggested = !held && rec.next && shown.some(part => part.id === rec.next && S.canClaim(rec, part.id)) && !S.ownParts(rec, me).length ? rec.next : null;
     const sharedLead = leadOf({ recorded: C.speechLineIDs(script).every(l => S.mergedChosen(local, script, rec, me)[l]), record: !!mineLeft, take: !!suggested });
+    const doubled = C.doubledFacts(script, shown.filter(part => S.isMine(rec, part.id, me)).map(part => ({ part: part.id, holder: me })));
     const cards = shown.map(part => {
       const s = rec.parts[part.id] || { status: 'open' };
       const mine = S.isMine(rec, part.id, me);
@@ -1016,7 +1066,7 @@ const PlaysUI = (() => {
       const whole = mine && here === part.lineCount;
       return sheetCard(script, part, {
         status: whole ? 'done' : s.status, who: s.status === 'open' ? null : s.performer || null, kept: mine ? Math.max(here, sent) : sent,
-        mine, director: rec.director === me, free: !held && S.canClaim(rec, part.id),
+        mine, director: rec.director === me, free: !held && S.canClaim(rec, part.id), both: (doubled.find(d => d.part === part.id) || {}).line,
         lead: (sharedLead === 'record' && mineLeft && part.id === mineLeft.id) || (sharedLead === 'take' && part.id === suggested),
         href: partHref(part.id), redraw: rerender,
         fact: !mine ? null : !open ? S.line({ code: 'uploads_off' })
@@ -1088,6 +1138,27 @@ const PlaysUI = (() => {
     const off = relay.subscribe((lid) => { if (!ul.isConnected) { off(); return; } if (lid === id) paint(); });
     relay.kick(id);
     return ul;
+  }
+
+  /** Reads the published pack's row for a cue (its source and license go with it); throws when the pack cannot be reached. */
+  function packCue() {
+    const sounds = SoundStore.create({ backend: store.backend });
+    return async (id) => {
+      await sounds.loadPack();
+      if (sounds.pack.status === 'error') throw Object.assign(new Error('sounds'), { code: 'sounds_unreachable' });
+      return sounds.cue(id);
+    };
+  }
+
+  const sending = new Set();
+  /** One sender a production at a time; a refusal is said once by the job's own line on the next visit. */
+  function sendArchive(local, script, pid) {
+    if (sending.has(pid)) return;
+    sending.add(pid);
+    S.sendFiles({ api: API.plays, store, localId: local.id, script, pid })
+      .then((code) => { if (code) h.announce(S.line({ code })); })
+      .catch((err) => console.error(err))
+      .finally(() => sending.delete(pid));
   }
 
   /** The archive.org job in essential words (rule 9): quiet while waiting, the item's link, or the Worker's reason with Publish again. */
@@ -1190,7 +1261,7 @@ const PlaysUI = (() => {
     });
   }
   function sharedListen(rec, local, script, pid, me, rerender, lead = true) {
-    const box = listenThrough(store.production(local.id), script, rerender, { lead });
+    const box = listenThrough(store.production(local.id), script, rerender, { lead, classOnly: !!rec.class_id });
     const own = S.ownState(rec, me);
     // Every line is taken but this device lacks some of the takes: the file is made where they are (Decision 100).
     if (rec.director !== me && C.speechLineIDs(script).every((l) => S.mergedChosen(store.production(local.id), script, rec, me)[l])
@@ -1204,6 +1275,8 @@ const PlaysUI = (() => {
         : `${num.format(rec.hidden_takes)} takes are hidden from you.`));
     }
     const arch = S.archiveStatus(rec);
+    // The director's device holds the takes: it sends the item's files while the job waits for them.
+    if (arch && arch.kind === 'waiting' && rec.director === me && local) sendArchive(local, script, pid);
     // An own script's reason stands with its other facts (ownBox); any other that can't be published says so here.
     if (!arch && !own && S.neverPublishes(rec) && rec.director === me) box.append(h.el('p', { class: 'caption' }, S.neverPublishes(rec)));
     if (arch) {
@@ -1234,7 +1307,7 @@ const PlaysUI = (() => {
         const pub = h.el('button', { type: 'button', class: 'btn', disabled: waiting.length > 0, onclick: async () => (await AgeGate.ask(h)) && consentSheet(c, async () => {
           pub.disabled = true;
           line.textContent = '';
-          try { await S.publishPlay({ api: API.plays, store, local, pid, consent: c }); rerender(); }
+          try { await S.publishPlay({ api: API.plays, store, local, pid, consent: c, script, rec, packCue: packCue() }); rerender(); }
           catch (err) { console.error(err); line.textContent = S.line(err); pub.disabled = false; }
         }, local) }, 'Publish');
         const agreed = h.el('ul', { class: 'cast-list agreed-list', 'aria-label': 'Agreed to publish' },
@@ -1331,48 +1404,30 @@ const PlaysUI = (() => {
 
   /* ---- Classes (rule 10, Decision 059): a teacher makes one and shares its code; a student joins with it at the Join field ---- */
 
-  async function classesBox(my) {
-    const box = h.el('section', { class: 'block', 'aria-labelledby': 'classes-h' },
-      h.el('h2', { class: 'section-header', id: 'classes-h' }, 'Classes'));
-    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
-    const redraw = async () => { const b = await classesBox(my); box.replaceWith(b); };
-    let list = { teaching: [], member_of: [] };
-    try { list = await API.plays.classes(); } catch (err) { console.error(err); line.textContent = S.line(err); }
-    const rows = [
-      ...list.teaching.map(c => h.el('li', { class: 'cast-row' },
-        h.el('div', { class: 'cast-main' }, h.el('a', { class: 'body-strong', href: `?class=${encodeURIComponent(c.id)}` }, c.name),
-          c.under13 && !c.school_consent ? h.el('span', { class: 'caption' }, 'Waits for the school’s consent') : null,
-          c.deletes_on ? h.el('span', { class: 'caption refusal' }, `Deleted ${ClassUI.dateText(c.deletes_on)} unless opened`) : null),
-        h.el('span', { class: 'class-code tabular body-strong', 'aria-label': `Code ${c.code.split('').join(' ')}` },
-          `${c.code.slice(0, 4)} ${c.code.slice(4)}`))),
-      ...list.member_of.map(c => h.el('li', { class: 'cast-row' },
-        h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, c.name)))),
-    ];
-    if (rows.length) box.append(h.el('ul', { class: 'cast-list', 'aria-label': 'Classes' }, rows));
-
-    const cname = h.el('input', { class: 'field-input', type: 'text', maxlength: '40', placeholder: 'Class name',
-                                  'aria-label': 'Class name', required: true });
-    const under = h.el('input', { type: 'checkbox', id: 'class-under13' });
-    const make = h.el('button', { type: 'submit', class: 'btn' }, 'Make a class');
-    const submit = (btn, fn) => async (e) => {
-      e.preventDefault();
-      btn.disabled = true;
-      line.textContent = '';
-      try { await fn(); await redraw(); } catch (err) { console.error(err); line.textContent = S.line(err); btn.disabled = false; }
-    };
-    box.append(
-      h.el('form', { class: 'take-form class-form', onsubmit: submit(make, () => API.plays.createClass(cname.value, under.checked)) },
-        cname, h.el('label', { class: 'check', for: 'class-under13' }, under, h.el('span', { class: 'body' }, 'Under 13')), make),
-      line);
-    return box;
+  async function classesBox() {
+    let list = { teaching: [] };
+    let failed = null;
+    try { list = await API.plays.classes(); } catch (err) { console.error(err); failed = S.line(err); }
+    if (!list.teaching.length && !failed) return null;
+    const rows = list.teaching.map(c => h.el('li', { class: 'cast-row' },
+      h.el('div', { class: 'cast-main' }, h.el('a', { class: 'body-strong', href: `?class=${encodeURIComponent(c.id)}` }, c.name),
+        c.under13 && !c.school_consent ? h.el('span', { class: 'caption' }, 'Waits for the school’s consent') : null,
+        c.deletes_on ? h.el('span', { class: 'caption refusal' }, `Deleted ${ClassUI.dateText(c.deletes_on)} unless opened`) : null),
+      h.el('span', { class: 'class-code tabular body-strong', 'aria-label': `Code ${c.code.split('').join(' ')}` },
+        `${c.code.slice(0, 4)} ${c.code.slice(4)}`)));
+    return h.el('section', { class: 'block', 'aria-labelledby': 'classes-h' },
+      h.el('h2', { class: 'section-header', id: 'classes-h' }, 'Classes'),
+      rows.length ? h.el('ul', { class: 'cast-list', 'aria-label': 'Classes' }, rows) : null,
+      failed ? h.el('p', { class: 'caption refusal', role: 'alert' }, failed) : null);
   }
+
   /**
    * Listen through any time (C5, owner 2026-10-23). Until every speaking line is
    * human, the takes play and the open lines are read live by the device voice,
    * labeled (ListenThrough); then the rendered mix plays, hearing it to the end
    * without seeking ahead finishes the play, and Export is offered.
    */
-  function listenThrough(p, script, rerender, { lead = true } = {}) {
+  function listenThrough(p, script, rerender, { lead = true, classOnly = false } = {}) {
     const box = h.el('section', { class: 'block listen', 'aria-label': 'Listen through' });
     const along = h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(p.scriptID || script.id)}&production=${encodeURIComponent(p.id)}&along=1` }, 'Read along');
     if (!C.isComplete(p, script)) {
@@ -1382,7 +1437,8 @@ const PlaysUI = (() => {
     }
     box.classList.add('pl-recorded');
     box.setAttribute('aria-label', 'Recorded');
-    const from = C.fingerprint(p);
+    // The names go into the file, so a changed one remakes it.
+    const from = `${C.fingerprint(p)}|${C.creditsOf(p, script, { classOnly }).comment}`;
     const status = h.el('p', { class: 'caption', role: 'status' });
     const bar = h.el('progress', { class: 'pl-mixing', max: '1', value: '0', 'aria-label': 'Mixing', hidden: true });
     const slot = h.el('div', { class: 'listen-slot' });
@@ -1405,7 +1461,7 @@ const PlaysUI = (() => {
     async function fileOf(without) {
       if (mixed && mixed.id === p.id && mixed.from === from && !without) return mixed.file;
       const opts = await soundOpts(without);
-      const file = await store.mixFile(p.id, LiveAudio.offlineContext, { ...opts, onProgress: (d, t) => { bar.value = d / t; } });
+      const file = await store.mixFile(p.id, LiveAudio.offlineContext, { ...opts, classOnly, onProgress: (d, t) => { bar.value = d / t; } });
       if (!without) mixed = { id: p.id, from, file };
       return file;
     }
@@ -1670,7 +1726,7 @@ const PlaysUI = (() => {
   }
 
   /** Browse's third scope. */
-  async function renderDramas(body, countLine, helpers) {
+  async function renderDramas(body, countLine, helpers, q = '') {
     h = helpers;
     const my = ++token;
     countLine.replaceChildren();
@@ -1680,9 +1736,16 @@ const PlaysUI = (() => {
       let page;
       try { page = await finishedPage(); } catch (err) { if (my === token) failBox(body, err, draw); return; }
       if (my !== token) return;
-      if (!page.rows.length) { body.replaceChildren(h.stateBox('empty', { text: 'No finished ear dramas yet.' })); return; }
+      if (!page.rows.length) { body.replaceChildren(h.stateBox('empty', { text: 'No finished ear dramas yet.', action: { label: 'Record a play', href: '?view=record' } })); return; }
+      // The field stays on this scope (§4.6): it narrows the loaded ear dramas by title and author.
+      const words = q ? API.tokens(q) : [];
+      const hit = (d, scripts) => {
+        if (!words.length) return true;
+        const have = API.tokens(`${d.title || ''} ${(scripts.find(s => s.id === d.script_id) || {}).author || ''}`);
+        return words.every(w => have.some(t => t.startsWith(w)));
+      };
       const ul = h.el('ul', { class: 'g-grid', 'aria-label': 'Newest first' });
-      const add = (rows) => rows.forEach(d => ul.append(dramaTile(d, page.scripts)));
+      const add = (rows) => rows.filter(d => hit(d, page.scripts)).forEach(d => ul.append(dramaTile(d, page.scripts)));
       add(page.rows);
       const more = h.el('div', { class: 'actions' });
       let next = page.next;
@@ -1690,8 +1753,14 @@ const PlaysUI = (() => {
       const paintCount = (n) => countLine.replaceChildren(...[
         h.el('span', { class: 'g-count nw' }, next ? 'Newest first' : n === 1 ? '1 ear drama' : `${num.format(n)} ear dramas`),
         next ? null : h.el('span', { class: 'caption nw' }, 'Newest first')].filter(Boolean));
+      const paint = (n) => {
+        paintCount(words.length ? ul.children.length : n);
+        none.hidden = !words.length || ul.children.length > 0;
+        if (!none.hidden) countLine.replaceChildren();
+      };
+      const none = h.el('p', { class: 'state caption', hidden: true }, `No matches for \u201c${q.trim()}\u201d.`);
       let shown = page.rows.length;
-      paintCount(shown);
+      paint(shown);
       const button = h.el('button', { type: 'button', class: 'btn', onclick: async () => {
         button.disabled = true;
         moreSaid.hidden = true;
@@ -1700,20 +1769,28 @@ const PlaysUI = (() => {
           if (my !== token) return;
           next = got.next;
           shown += got.rows.length;
-          got.rows.forEach(d => ul.append(dramaTile(d, got.scripts)));
-          paintCount(shown);
+          got.rows.filter(d => hit(d, got.scripts)).forEach(d => ul.append(dramaTile(d, got.scripts)));
+          paint(shown);
           if (!next) more.replaceChildren(); else button.disabled = false;
         } catch (err) { console.error(err); button.disabled = false; moreSaid.hidden = false; }
       } }, 'Show more');
       if (next) more.append(button, moreSaid);
-      body.replaceChildren(ul, more);
+      body.replaceChildren(ul, none, more);
     };
     await draw();
   }
 
+  /** The author's row, from the script's record. */
+  function authorRow(script) {
+    const { author, attributed } = C.authorCredit(script);
+    if (!author) return null;
+    return h.el('li', { class: 'cast-row' }, h.el('div', { class: 'cast-main' },
+      h.el('span', { class: 'body-strong' }, attributed ? 'Attributed to' : 'Author'), h.el('span', { class: 'caption' }, author)));
+  }
+
   /** The cast as a bill: each part, the name its performer chose, a play control for a part with takes. */
-  function billRows(script, parts, play) {
-    return h.el('ul', { class: 'cast-list', 'aria-label': 'Cast' }, parts.map(pt => {
+  function billRows(script, parts, play, head = null) {
+    return h.el('ul', { class: 'cast-list', 'aria-label': 'Cast' }, head, parts.map(pt => {
       const who = pt.name || null;
       return h.el('li', { class: 'cast-row' },
         script ? face(script, pt.part, { who, size: 'sm' }) : null,
@@ -1747,6 +1824,100 @@ const PlaysUI = (() => {
   }
   async function dramaAlongFor(pid, script) { return dramaAlong(await API.plays.finishedOne(pid), script); }
 
+  /**
+   * Listen to a drama that keeps its sound (§11.5a): its line files and cues are mixed on this device as the
+   * maker's was, then played. A cue that cannot be had is named in `notHeard` and the voices play on.
+   */
+  function soundListen(d, script, notHeard) {
+    const button = h.el('button', { type: 'button', class: 'btn btn-primary' });
+    let audio = null, url = null, run = 0;
+    const paint = (on, words = null) => button.replaceChildren(svg(on ? 'stop' : 'play', 'i-inline'), words || (on ? 'Stop' : 'Play'));
+    const stop = () => {
+      run += 1;
+      delete button.dataset.busy;
+      if (audio) { audio.pause(); audio = null; }
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      delete button.dataset.ready;
+      paint(false);
+    };
+    paint(false);
+    /** A browser may refuse sound once the mix has outlasted the press: the mix is kept and the next press plays it. */
+    const start = async () => {
+      try {
+        paint(true);
+        await audio.play();
+        delete button.dataset.ready;
+      } catch (err) {
+        if (err.name !== 'NotAllowedError') throw err;
+        button.dataset.ready = '1';
+        paint(false);
+      }
+    };
+    button.addEventListener('click', async () => {
+      if (button.dataset.ready) {
+        // `openPlayer` is still this one: anything else that played since would have stopped it.
+        if (typeof Player !== 'undefined') Player.pause();
+        await start();
+        return;
+      }
+      if (audio || button.dataset.busy) { stop(); return; }
+      stopOpen();
+      openPlayer = { stop };
+      if (typeof Player !== 'undefined') Player.pause();
+      const mine = ++run;
+      button.dataset.busy = '1';
+      paint(true, 'Preparing');
+      // Made inside the press, so the browser lets it sound once the mix is ready.
+      const player = new Audio();
+      player.muted = muted;
+      try {
+        const made = await dramaMix(d, script, (done, total) => { if (mine === run) paint(true, `Preparing ${Math.round((done / total) * 100)}%`); });
+        if (mine !== run) return;
+        notHeard.hidden = !made.missing.length;
+        notHeard.textContent = `Not heard: ${made.missing.join(', ')}.`;
+        url = URL.createObjectURL(made.blob);
+        audio = player;
+        audio.src = url;
+        audio.defaultPlaybackRate = ReaderCore.savedSpeed();
+        audio.preservesPitch = true;
+        audio.onended = stop;
+        await start();
+      } catch (err) {
+        console.error(err);
+        if (mine === run) { stop(); notHeard.hidden = false; notHeard.textContent = navigator.onLine === false ? 'You are offline.' : 'This ear drama could not be played.'; }
+      } finally {
+        if (mine === run) delete button.dataset.busy;
+      }
+    });
+    return button;
+  }
+
+  /** `{ blob, missing }`: the drama's mix, and the names of the sounds it lacks. */
+  async function dramaMix(d, script, onProgress) {
+    const item = String(d.archive_url).split('/').filter(Boolean).pop();
+    const read = async (file) => {
+      const resp = await fetch(`https://archive.org/download/${encodeURIComponent(item)}/${encodeURIComponent(file)}`, { signal: AbortSignal.timeout(60000) });
+      if (!resp.ok) throw new Error(`take ${resp.status}`);
+      return (await SoundStore.decodeFile(await resp.arrayBuffer())).samples;
+    };
+    const { script: cut, p } = C.dramaProduction(script, d);
+    const sounds = SoundStore.create({ backend: PlayStore.memoryBackend() });
+    const made = await sounds.prepare(p);
+    const timeline = C.buildTimeline(cut, p, { resolveSound: made.resolveSound, withoutMissing: true });
+    const blob = await C.renderMix(timeline, async (x) => {
+      const take = x.takeID || (x.src && x.src.take);
+      return take ? read(x.file) : made.loadSound(x);
+    }, LiveAudio.offlineContext, { onProgress });
+    const titles = new Map((d.cues || []).map((c) => [c.id, c.title]));
+    const missing = [];
+    for (const slot of p.sound.slots) {
+      for (const x of slot.sounds) {
+        if ((timeline.left || []).includes(x.id)) missing.push(x.src.cue ? titles.get(x.src.cue) || 'a sound' : 'a performed sound');
+      }
+    }
+    return { blob, missing };
+  }
+
   /** A finished ear drama's page: the board with its credits, Listen, and the bill. */
   async function renderDrama(body, helpers, pid) {
     h = helpers;
@@ -1778,9 +1949,19 @@ const PlaysUI = (() => {
     const acts = h.el('div', { class: 'actions' }, listen,
       h.el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': `Share ${d.title}`,
                        onclick: () => h.share(d.title, `/drama/${encodeURIComponent(d.id)}`) }, h.icon('share'), 'Share'));
+    const notHeard = h.el('p', { class: 'caption', role: 'status', hidden: true });
     const waiting = () => { if (my === token) listen.replaceChildren(h.el('span', { class: 'caption', dataset: { state: 'preparing' } }, 'The audio is still being prepared.')); };
+    const withSound = !!(d.sound && script && d.script_revision === script.revision && (d.lines || []).length);
+    if (withSound) listen.replaceChildren(soundListen(d, script, notHeard));
     archiveAudio(d.archive_url).then((file) => {
       if (my !== token) return;
+      if (withSound) {
+        dramaAlong(d, script).then((plan) => {
+          if (!plan || my !== token) return;
+          listen.append(h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(script.id)}&finished=${encodeURIComponent(d.id)}&along=1` }, 'Read along'));
+        }).catch((err) => console.error(err));
+        return;
+      }
       if (!file) { waiting(); return; }
       const button = h.el('button', { type: 'button', class: 'btn btn-primary' });
       const paint = (on) => button.replaceChildren(svg(on ? 'stop' : 'play', 'i-inline'), on ? 'Stop' : 'Play');
@@ -1803,10 +1984,10 @@ const PlaysUI = (() => {
         if (!plan || my !== token) return;
         listen.append(h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(script.id)}&finished=${encodeURIComponent(d.id)}&along=1` }, 'Read along'));
       }).catch((err) => console.error(err));
-    }).catch((err) => { console.error(err); waiting(); });
-    body.replaceChildren(...[board, acts,
+    }).catch((err) => { console.error(err); if (!withSound) waiting(); });
+    body.replaceChildren(...[board, acts, notHeard,
       d.credits && d.credits.length ? h.el('section', { class: 'block', 'aria-labelledby': 'bill-h' },
-        h.el('h2', { class: 'section-header', id: 'bill-h' }, 'Cast'), billRows(script, d.credits)) : null,
+        h.el('h2', { class: 'section-header', id: 'bill-h' }, 'Credits'), billRows(script, C.pageCredits(d.credits), null, script ? authorRow(script) : null)) : null,
       d.archive_url ? h.el('p', { class: 'caption' }, h.el('a', { href: d.archive_url, target: '_blank', rel: 'noopener' }, 'View on archive.org')) : null,
       script ? rightsLine(script) : null].filter(Boolean));
     heading.hidden = true;
@@ -1824,8 +2005,8 @@ const PlaysUI = (() => {
     const my = ++token;
     const heading = $('invite-h');
     heading.hidden = false;
-    const say = (text) => body.replaceChildren(h.stateBox('empty', { text }));
-    if (!API.plays.available()) { say('Not available yet.'); return; }
+    const say = (text) => body.replaceChildren(h.stateBox('empty', { text, action: { label: 'Enter a code', href: '?read-room=' } }));
+    if (!API.plays.available()) { body.replaceChildren(h.stateBox('empty', { text: 'Not available yet.' })); return; }
     const tok = S.pendingInvite();
     if (!tok) { say('This invitation link is not complete.'); return; }
     body.replaceChildren(h.stateBox('loading'));
@@ -1974,7 +2155,7 @@ const PlaysUI = (() => {
     return renderScript(body, my, r.p.get('play'));
   }
 
-  return { limitOffer, openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
+  return { limitOffer, openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, makeClass, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
     /** A production's Listen through box for another page (the class page's play card); one at a time, as here. */
     listenBox: (helpers, localId, script, rerender) => { h = h || helpers; return listenThrough(store.production(localId), script, rerender); }, startButton, readLink, leave, fingerprint, BOARD };
 })();

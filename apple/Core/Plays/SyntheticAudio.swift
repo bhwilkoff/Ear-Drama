@@ -1,4 +1,3 @@
-#if os(iOS) || os(macOS)
 import Foundation
 import os
 
@@ -46,4 +45,3 @@ nonisolated enum SyntheticAudio {
         return keys
     }
 }
-#endif

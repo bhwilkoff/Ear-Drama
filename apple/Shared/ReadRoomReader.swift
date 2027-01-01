@@ -49,6 +49,15 @@ final class RoomReaderModel {
         return !ReadCore.mineIndexes(snap.room, cast: cast, member: snap.meMember).isEmpty
     }
 
+    /// The parts that are several people, the ones a leader may mark Everyone (PLAYS-DESIGN §12.3 mode 0).
+    var groupRoles: [String] { script.roles.map(\.name).filter(Crowd.groupPart) }
+
+    /// Whether a line marked Everyone is this device's to read: a receiving device then has a Record row.
+    var holdsEveryone: Bool {
+        guard let snap = snapshot else { return false }
+        return ReadCore.mineIndexes(snap.room, cast: cast, member: snap.meMember).contains { ReadCore.isEveryone(snap.room, cast[$0].1) }
+    }
+
     func send(_ message: [String: Any]) {
         Task { try? await session.send(message) }
     }
@@ -100,6 +109,8 @@ struct RoomBar: View {
     @Environment(\.openWindow) private var openWindow
     #endif
     @State private var ending = false
+    @State private var goingToLine = false
+    @State private var lineNumber = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -110,6 +121,10 @@ struct RoomBar: View {
                     Text(verbatim: text).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).lineLimit(1)
                         .accessibilityIdentifier("room-fact")
                     Spacer(minLength: 0)
+                    if let sound = ReadCore.soundState(snap), !sound.mine, room.session.ended == nil {
+                        Button("Sound") { room.send(["type": "sound", "take": true]) }
+                            .font(TypeRamp.caption).fixedSize().accessibilityIdentifier("room-sound")
+                    }
                     if room.session.ended != nil {
                         Text("\(snap.present) here").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).fixedSize()
                     } else {
@@ -118,8 +133,19 @@ struct RoomBar: View {
                     }
                     Text(verbatim: pageLabel).font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted).fixedSize()
                 }
+                if snap.mode == "read", snap.readAt != nil, room.session.ended == nil {
+                    TimelineView(.periodic(from: .now, by: 1)) { at in
+                        let now = at.date.timeIntervalSince1970 * 1000 + (room.session.clockOffsetMS ?? 0)
+                        Text(verbatim: ReadCore.tableTime(readAt: snap.readAt, serverNow: now, minutes: room.script.minutes) ?? "")
+                            .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                            .accessibilityIdentifier("room-time")
+                    }
+                }
                 if let r = room.session.refusal {
                     Label(ReadCore.refusal(r), systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                }
+                if let sound = ReadCore.soundState(snap), sound.mine, room.session.ended == nil {
+                    RoomSoundPads(room: room, snap: snap, screen: sound.screen)
                 }
                 RoomRecordRow(room: room, snap: snap, pause: pause)
                 controls(snap)
@@ -153,7 +179,8 @@ struct RoomBar: View {
                     .labelStyle(.iconOnly)
                     .accessibilityIdentifier("reader-hide")
             }
-            if snap.kind == "adult" && !room.isScreen && !room.leads {
+            // A class's casting is the teacher's; its leader has the sheet for Everyone alone (§12.3 mode 0).
+            if !room.isScreen && (room.leads ? !room.groupRoles.isEmpty : snap.kind == "adult") {
                 Button("Parts") { room.sheet = .parts }
             }
             Spacer(minLength: 0)
@@ -192,6 +219,7 @@ struct RoomBar: View {
                 }
                 Toggle("Lock Joining", isOn: Binding(get: { snap.locked }, set: { room.send(["type": "lock", "locked": $0]) }))
                 Toggle("Read Open Parts", isOn: Binding(get: { snap.readOpen == true }, set: { room.send(["type": "read-open", "open": $0]) }))
+                Button("Go to Line") { lineNumber = ""; goingToLine = true }
                 Button("Add a Screen") { room.sheet = .screen }
                 Button("Open the Screen") { openScreen(snap.code) }
                 Button("End the Reading", role: .destructive) { ending = true }
@@ -202,9 +230,24 @@ struct RoomBar: View {
             Label("Reading", systemImage: "ellipsis.circle")
         }
         .accessibilityIdentifier("reading-menu")
+        .alert("Go to Line", isPresented: $goingToLine) {
+            TextField("Line number", text: $lineNumber)
+            #if os(iOS)
+                .keyboardType(.numberPad)
+            #endif
+            Button("Go") { goTo(snap) }
+            Button("Cancel", role: .cancel) {}
+        }
         .confirmationDialog("End the reading for everyone?", isPresented: $ending) {
             Button("End the Reading", role: .destructive) { room.send(["type": "end"]) }
         }
+    }
+
+    /// The number on the page moves the room there (§2.7 rule 11a).
+    private func goTo(_ snap: ReadSnapshot) {
+        let lines = room.script.whole.lines
+        guard let n = Int(lineNumber.trimmingCharacters(in: .whitespaces)), lines.indices.contains(n - 1) else { return }
+        room.send(["type": "cursor", "line": lines[n - 1].id, "base": snap.cursorGen])
     }
 
     private func openScreen(_ code: String) {
@@ -229,7 +272,7 @@ struct RoomRecordRow: View {
         let on = snap.mode == "record" && snap.you?.role == "reader"
         if on {
             let receives = room.receives
-            let records = (room.holdsAny && !receives) || (receives && recorder.oneMic)
+            let records = (room.holdsAny && !receives) || (receives && (recorder.oneMic || room.holdsEveryone))
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 HStack(spacing: Spacing.s3) {
                     if recorder.recording != nil {
@@ -245,7 +288,7 @@ struct RoomRecordRow: View {
                         } label: { Label("Start Recording", systemImage: "mic.fill") }
                             .buttonStyle(.play(.record))
                             .accessibilityIdentifier("room-start-recording")
-                    } else if let r = snap.readsNow, (snap.kind == "class" ? r.seat != nil : r.holder != nil),
+                    } else if let r = snap.readsNow, r.everyone == true || (snap.kind == "class" ? r.seat != nil : r.holder != nil),
                               snap.nextMine?.in != 0, !snap.done.contains(snap.cursor) {
                         Text("Quiet while others record").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                     }
@@ -255,6 +298,11 @@ struct RoomRecordRow: View {
                     }
                     Spacer(minLength: 0)
                     if receives { Button("Takes") { room.sheet = .takes }.buttonStyle(.bordered).accessibilityIdentifier("room-takes") }
+                }
+                if records, recorder.recording == nil, let fault = recorder.fault {
+                    Text(verbatim: fault.text).font(TypeRamp.caption).foregroundStyle(Color.brandText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("room-take-fault")
                 }
                 // Why recording did not start, or stopped and waits for another press: one sentence under the control,
                 // and the way to Settings when the microphone was refused (research 11 E3, E29).
@@ -284,16 +332,29 @@ struct RoomRecordRow: View {
 struct RoomPartsSheet: View {
     @Bindable var room: RoomReaderModel
 
+    private var names: [String] { room.snapshot?.kind == "class" ? room.groupRoles : room.script.roles.map(\.name) }
+
     var body: some View {
         NavigationStack {
             List {
-                ForEach(room.script.roles, id: \.name) { role in
-                    let id = PartID.role(role.name).rawValue
+                ForEach(names, id: \.self) { name in
+                    let id = PartID.role(name).rawValue
                     let holder = room.snapshot?.claims[id]
+                    let everyone = room.snapshot.map { ReadCore.isEveryone($0.room, id) } ?? false
+                    let marks = room.leads && room.snapshot?.mode != "record" && Crowd.groupPart(name)
                     HStack {
-                        Text(verbatim: role.name).font(TypeRamp.body)
+                        Text(verbatim: name).font(TypeRamp.body)
                         Spacer()
-                        if holder != nil, holder == room.snapshot?.you?.id {
+                        if marks {
+                            Toggle("Everyone", isOn: Binding(get: { everyone }, set: { room.send(["type": "everyone", "part": id, "on": $0]) }))
+                                .fixedSize()
+                                .accessibilityLabel("Everyone reads \(name)")
+                        }
+                        if everyone {
+                            if !marks { Text("Everyone").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
+                        } else if room.snapshot?.kind == "class" {
+                            EmptyView()
+                        } else if holder != nil, holder == room.snapshot?.you?.id {
                             Button("Release") { room.send(["type": "release", "part": id]) }
                         } else if holder == nil {
                             Button("Take") { room.send(["type": "claim", "part": id]) }
@@ -508,6 +569,7 @@ struct ReadTakesContent<Foot: View>: View {
             .buttonStyle(.bordered)
             .font(TypeRamp.caption)
             if let take, noteFor == row.line, let pid = snap.productionID {
+                NoteChips(note: $note)
                 HStack {
                     TextField("Note (optional)", text: $note).textFieldStyle(.roundedBorder)
                     Button("Send") {
@@ -525,7 +587,7 @@ struct ReadTakesContent<Foot: View>: View {
         guard let id = room.recorder.localID, let p = room.store.production(id) else { return }
         player.stop()
         let url = room.store.takeURL(p, take)
-        Task { await player.play(url) }
+        Task { await player.play(url, gain: 1) }
     }
 
     private func again(_ snap: ReadSnapshot, _ line: String) {

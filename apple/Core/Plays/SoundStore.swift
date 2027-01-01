@@ -1,3 +1,7 @@
+import CryptoKit
+import Foundation
+import Observation
+
 #if os(iOS) || os(macOS)
 import AVFoundation
 import CryptoKit
@@ -184,6 +188,7 @@ final class OwnSoundStore {
         return d
     }
 }
+#endif
 
 /// The sound pack (B32 §5.2), a source that may be absent: `manifestURL` is nil until the owner rules on its archive.org
 /// item, and then the board's library shows nothing (WEB-DESIGN §4.16 item 14a, the same rule). Configured, the
@@ -203,11 +208,23 @@ final class SoundPackStore {
     private(set) var downloading: Set<String> = []
     private(set) var failed: Set<String> = []
     @ObservationIgnored private let root: URL
+    @ObservationIgnored private let fetch: @Sendable (URL) async throws -> Data
 
-    init(manifestURL: URL? = SoundPackStore.manifestURL, root: URL? = nil) {
+    init(manifestURL: URL? = SoundPackStore.manifestURL, root: URL? = nil,
+         fetch: @escaping @Sendable (URL) async throws -> Data = { try await APIClient.shared.soundPackData($0) }) {
         self.manifestURL = manifestURL
-        self.root = root ?? (LaunchDoors.scratchRoot ?? URL.applicationSupportDirectory).appending(path: "Sounds", directoryHint: .isDirectory)
+        self.fetch = fetch
+        self.root = root ?? (LaunchDoors.scratchRoot ?? SoundPackStore.home).appending(path: "Sounds", directoryHint: .isDirectory)
         state = manifestURL == nil ? .absent : .loading
+    }
+
+    /// The Apple TV keeps nothing in Application Support: the pack is a cache there.
+    private static var home: URL {
+        #if os(tvOS)
+        URL.cachesDirectory
+        #else
+        URL.applicationSupportDirectory
+        #endif
     }
 
     var cues: [SoundBoard.PackCue] { manifest?.cues ?? [] }
@@ -216,7 +233,7 @@ final class SoundPackStore {
         guard let manifestURL, manifest == nil else { return }
         state = .loading
         do {
-            let data = try await APIClient.shared.soundPackData(manifestURL)
+            let data = try await fetch(manifestURL)
             manifest = try SoundBoard.readManifest(data)
             state = .ready
         } catch {
@@ -239,25 +256,31 @@ final class SoundPackStore {
 
     /// Downloads a category's files, each checked against its sha256 (a mismatch is deleted and fetched once more).
     func download(_ category: String) async {
-        guard let manifestURL, let manifest, !downloading.contains(category) else { return }
+        guard let manifest, !downloading.contains(category) else { return }
         downloading.insert(category)
         failed.remove(category)
         defer { downloading.remove(category) }
-        for cue in manifest.cues where cue.category == category && !isHere(cue) {
-            guard let dest = fileURL(cue), let src = URL(string: cue.file, relativeTo: manifestURL)?.absoluteURL else { continue }
-            var ok = false
-            for _ in 0..<2 where !ok {
-                guard let data = try? await APIClient.shared.soundPackData(src) else { break }
-                let hex = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard hex == cue.sha256 else { continue }
-                try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-                ok = (try? data.write(to: dest, options: .atomic)) != nil
-            }
-            if !ok { failed.insert(category); return }
+        for cue in manifest.cues where cue.category == category {
+            if !(await fetch(cue)) { failed.insert(category); return }
         }
+    }
+
+    /// One cue's file, checked against its sha256 and kept (a read room's screen fetches only a scene's pads).
+    func fetch(_ cue: SoundBoard.PackCue) async -> Bool {
+        if isHere(cue) { return true }
+        guard let manifestURL, let dest = fileURL(cue), let src = URL(string: cue.file, relativeTo: manifestURL)?.absoluteURL else { return false }
+        for _ in 0..<2 {
+            guard let data = try? await fetch(src) else { return false }
+            let hex = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard hex == cue.sha256 else { continue }
+            try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+            return (try? data.write(to: dest, options: .atomic)) != nil
+        }
+        return false
     }
 }
 
+#if os(iOS) || os(macOS)
 /// What the mix and the live listen read for a pack or own sound (Decision 091's resolver): its length and kind for the
 /// timeline, its samples at the take rate for the renderer, its file for the live listen. A sound this device lacks
 /// resolves to nil, so the timeline names it (`missingSounds`), never drops it.
@@ -274,6 +297,19 @@ nonisolated struct SoundSources: Sendable {
         self.own = { mine[$0] }
         self.pack = { cues[$0] }
     }
+
+    init(own: @escaping @Sendable (String) -> (info: OwnSound, url: URL)?, pack: @escaping @Sendable (String) -> (cue: SoundBoard.PackCue, url: URL)?) {
+        self.own = own
+        self.pack = pack
+    }
+
+    /// Whether the mix treats the source as music, as `info` tells it.
+    func isMusic(_ src: SoundSource) -> Bool {
+        if case let .pack(_, id) = src, let p = pack(id) { return Self.mixKind(p.cue.kind) == "music" }
+        return false
+    }
+
+    private static func mixKind(_ packKind: String) -> String { packKind == "music" ? "music" : "effect" }
 
     func url(_ src: SoundSource) -> URL? {
         switch src {
@@ -293,7 +329,7 @@ nonisolated struct SoundSources: Sendable {
         case let .pack(_, id):
             guard let p = pack(id) else { return nil }
             return SoundInfo(key: "pack:\(id)", frames: SoundMix.msFrames(p.cue.ms, TakeAudio.sampleRate),
-                             kind: p.cue.kind == "effect" ? "effect" : "music", loudness: p.cue.lufs, peak: p.cue.peak ?? 0)
+                             kind: Self.mixKind(p.cue.kind), loudness: p.cue.lufs, peak: p.cue.peak ?? 0)
         case .take:
             return nil
         }

@@ -39,7 +39,8 @@ const C = coreFrom(CORE_SRC);
 
 /* ---- The goldens: every case of a function the client ports ---- */
 const PORTED = ['normalizeCode', 'codeFromBytes', 'clockOffset', 'canLead', 'partsOf', 'whoReads', 'nextMine', 'leaderGone',
-  'cleanName', 'receiverOf', 'recordRefusal', 'leaderName', 'canRemove'];
+  'cleanName', 'receiverOf', 'recordRefusal', 'leaderName', 'canRemove',
+  'scenePads', 'soundRefusal', 'pressRefusal', 'soundsAfter'];
 const norm = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v));
 function goldenFailures(core) {
   const bad = [];
@@ -430,22 +431,97 @@ function answeredCheck(ctx) {
   };
   return k;
 }
-async function recorder(w, c, log) {
+async function recorder(w, c, log, script = RSCRIPT) {
   const store = c.ctx.PlayStore ? c.ctx.PlayStore.open(c.ctx.PlayStore.memoryBackend()) : vm.runInContext('PlayStore.open(PlayStore.memoryBackend())', c.ctx);
   await store.load();
   const RS = vm.runInContext('RecordingSession', c.ctx);
   const RR = vm.runInContext('ReadRecord', c.ctx);
-  const cast = RSCRIPT.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
+  const cast = script.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
   const rr = RR.make({
-    api: c.api, store, session: c.session, script: RSCRIPT, cast, timers: w.timers_, diag: (line) => { (log.diag = log.diag || []).push(line); },
+    api: c.api, store, session: c.session, script, cast, timers: w.timers_, diag: (line) => { (log.diag = log.diag || []).push(line); },
     engine: (o) => RS.create({ ...o, check: answeredCheck(c.ctx), audio: stubMicrophone(log), voice: { available: () => true, speak: async () => { log.spoke += 1; return true; }, cancel() {} }, sleep: async () => {} }),
   });
   return { rr, store };
 }
 
+/* ---- The Sound seat (PLAYS-DESIGN §12.2) ---- */
+const SOUND_SRC = fs.readFileSync(path.join(__dirname, 'read-sound.js'), 'utf8');
+/** The SHIPPED js/read-sound.js against a pack and a player that only note what they are asked. */
+function screenRig(src = SOUND_SRC) {
+  const log = [];
+  const ctx = vm.createContext({ console, Promise, Map, PlaysCore: {}, SoundCore: {}, PlayStore: { memoryBackend: () => ({}) }, ReadCore: C,
+    SoundStore: {
+      create: () => ({ loadPack: async () => {}, cue: (id) => ({ id, loop: id === 'rain', kind: 'effect' }), fetchCue: async (c) => { log.push(`fetch ${c.id}`); return true; }, cueSamples: async (c) => c.id }),
+      player: () => ({ blocked: () => false, warm() {}, stopAll: (ms) => log.push(`stop ${ms}`), play: async (data, o) => { log.push(`play ${data}${o.loop ? ' looping' : ''}`); return { stop() {} }; } }),
+    } });
+  vm.runInContext(src, ctx, { filename: 'read-sound.js' });
+  const screen = vm.runInContext('ReadSound', ctx).screen({ el: () => ({ hidden: true }), muted: true });
+  return { screen, log, settle: () => new Promise((r) => setTimeout(r, 0)) };
+}
+
+// MEASURES (feature): the shared screen fetches a scene's pads, plays each press once, fades on Stop, and plays nothing pressed before it joined
+// IF RED (2): hold the merge; the room would hear nothing, or hear a press twice
+// SEEN RED: js/read-sound.js: `seen = h.n;` -> `void 0;`
+test('the screen plays each press once, fades on Stop, and nothing from before it joined', async () => {
+  const { screen, log, settle } = screenRig();
+  const snap = (heard, mode = 'read') => ({ mode, pads: ['door', 'rain'], heard });
+  screen.paint(snap([{ n: 1, cue: 'door' }]));
+  await settle();
+  eq(log, ['fetch door', 'fetch rain'], 'a late screen fetches and plays nothing');
+  log.length = 0;
+  screen.paint(snap([{ n: 1, cue: 'door' }, { n: 2, cue: 'rain' }]));
+  await settle();
+  screen.paint(snap([{ n: 2, cue: 'rain' }]));
+  await settle();
+  eq(log, ['play rain looping'], 'one press, one sound');
+  log.length = 0;
+  screen.paint(snap([{ n: 2, cue: 'rain' }, { n: 3, cue: null }]));
+  eq(log, ['stop 500'], 'Stop fades');
+  log.length = 0;
+  screen.paint(snap([{ n: 4, cue: 'door' }], 'record'));
+  await settle();
+  eq(log, ['stop 0'], 'nothing sounds while the room records');
+});
+
+// MEASURES (feature): Sound is offered to a reader in Table read and Rehearse, never in Record, never while another reader holds it, and knows when no screen is there
+// IF RED (2): hold the merge; pads would press into a take, or two readers would think they hold them
+// SEEN RED: js/read-core.js: `return { mine, screen: screenHere(members, 0) };` -> `return { mine, screen: true };`
+test('Sound is offered only where it can be taken, and knows whether a screen is there', () => {
+  const snap = (over = {}) => ({ kind: 'adult', mode: 'read', you: { id: 'ann', role: 'reader' },
+    members: [{ id: 'ann', role: 'reader', live: true }, { id: 'bob', role: 'reader', live: true }], ...over });
+  eq(C.soundState(snap()), { mine: false, screen: false }, 'free, no screen');
+  eq(C.soundState(snap({ sound_by: 'bob' })), null, 'held by another');
+  eq(C.soundState(snap({ mode: 'record', sound_by: 'ann' })), null, 'never in Record');
+  eq(C.soundState(snap({ sound_by: 'ann', members: [{ id: 'ann', role: 'reader', live: true }, { id: 'tv', role: 'screen', live: true }] })), { mine: true, screen: true }, 'mine, with a screen');
+});
+
 async function main() {
   const P = await import(pathToFileURL(path.join(ROOT, 'worker', 'src', 'read-protocol.js')).href);
   const body = { script_id: 'gut-1', script_revision: 'r1', cast: [] };
+
+  // MEASURES (feature): a table read's elapsed time against the play's, from the first line turned, gone when the mode changes; a tapped note joined to typed words
+  // IF RED (2): hold the merge; the room would show a wrong time, or a teacher's note would lose a word
+  // SEEN RED: worker/src/read-protocol.js: `room.mode === "read" && !room.read_at` -> `!room.read_at`
+  test('table read time and one-tap notes (PLAYS-DESIGN §12.3, §12.4)', () => {
+    const cast = [['l1', 'role:A'], ['l2', 'role:B'], ['l3', 'role:A']];
+    const room = { mode: 'read', leader: 'm', cursor: 'l1', cursor_gen: 0, generation: 1 };
+    const first = P.applyCursor(room, cast, 'm', { line: 'l2', base: 0 }, 1000).room;
+    eq(first.read_at, 1000, 'the first turn stamps it');
+    eq(P.applyCursor(first, cast, 'm', { line: 'l3', base: 1 }, 5000).room.read_at, 1000, 'later turns keep it');
+    eq(P.applyCursor({ ...room, mode: 'rehearse' }, cast, 'm', { line: 'l2', base: 0 }, 1000).room.read_at, undefined, 'a rehearsal is not timed');
+    const world = { room: { ...first, claims: {}, seats: [], assignments: [], done: [] }, cast, members: [{ id: 'm', role: 'reader', seen_at: 1000 }] };
+    const gone = P.applyMessage(world, 'm', { type: 'mode', mode: 'rehearse' }, 6000).room;
+    eq(JSON.parse(JSON.stringify(gone)).read_at, undefined, 'a change of mode drops it');
+    eq(C.tableTime(null, 9000, 30), null, 'nothing before the first turn');
+    eq(C.tableTime(1000, 1000 + 760000, 30), '12:40 of about 30 min');
+    eq(C.tableTime(1000, 1000 + 3600000, 30), '60:00 of about 30 min', 'no "over"');
+    eq(C.addNote('', 'Slower'), 'Slower');
+    eq(C.addNote('Slower', 'Closer'), 'Slower. Closer');
+    eq(C.addNote('Too loud! ', 'Once more'), 'Too loud! Once more');
+    eq(C.addNote('x'.repeat(499), 'Louder'), 'x'.repeat(499), 'no room');
+    eq((C.addNote('', 'Slower') + ' on the last line').trim(), 'Slower on the last line', 'typing after the chip sends both');
+    eq(C.NOTE_WORDS, ['Slower', 'Faster', 'Louder', 'Softer', 'Closer', 'Farther', 'Once more']);
+  });
 
   test('the socket: the key goes in a first hello message, never in a URL, and the leader\'s Next reaches a reader', async () => {
     const w = world();
@@ -822,7 +898,7 @@ async function main() {
 
   // MEASURES (feature): a take still travelling to the leader's device when the leader leaves Record is in the room's recording afterwards
   // IF RED (3): stop the release; the reader's device has marked the take sent, so the last line read would be on no leader's device
-  // SEEN RED: js/read-record.js: `if (got) await accept(got.take, got.bytes);` -> `if (got && mine === pickupRun) await accept(got.take, got.bytes);`
+  // SEEN RED: js/read-record.js: `await accept(got.take, got.bytes);` -> `if (mine === pickupRun) await accept(got.take, got.bytes);`
   test('Record in the room: a take that was travelling when the leader left Record is kept on the receiving device', async () => {
     const w = world();
     const lead = client(w, stubWorker(P, w));
@@ -882,6 +958,96 @@ async function main() {
     require('node:assert').strictEqual(rooms.length, 1, 'recordings made for the room');
     eq(rooms[0].takes.map((x) => x.id).sort(), ['T-A', 'T-B'], 'both takes are in it:');
     rr.detach();
+  });
+
+  // MEASURES (feature): a line still waiting on a reader's device when the leader leaves Record reaches the leader's recording, and the pickup is let go later
+  // IF RED (3): stop the release; the last line read would stay on the reader's device and never be in the recording
+  // SEEN RED: js/read-record.js: `if (expecting(s) && s.you` -> `if (recording && s.you`
+  test('Record in the room: a take waiting when the leader leaves Record still arrives, and the pickup is let go after 30 idle minutes', async () => {
+    const w = world();
+    const lead = client(w, stubWorker(P, w));
+    const store = vm.runInContext('PlayStore.open(PlayStore.memoryBackend())', lead.ctx);
+    await store.load();
+    const cast = RSCRIPT.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
+    let snap = { code: 'ABC123', kind: 'adult', mode: 'record', cursor: 'l4', cursor_gen: 3, done: [], members: [], you: { receives: true, leads: true } };
+    const hands = [];
+    const rr = vm.runInContext('ReadRecord', lead.ctx).make({
+      api: { read: { inbox: () => new Promise((resolve) => { hands.push(resolve); }) } }, store, script: RSCRIPT, cast, timers: w.timers_, now: w.now,
+      session: { state: () => ({ snap, key: 'k' }), onChange: () => () => {}, send: async () => {} }, engine: () => ({ end() {} }),
+    });
+    rr.onSnapshot();
+    await w.flush();
+    snap = { ...snap, mode: 'read', recorded: true };
+    rr.onSnapshot();
+    await w.flush();
+    require('node:assert').strictEqual(rr.state().receiving, true, 'the pickup is held after leaving Record');
+    hands[0]({ take: { id: 'T-LATE', lineID: 'l4', part: 'role:LUCY', frames: 480, sampleRate: 48000 }, bytes: new Uint8Array([1, 2, 3]).buffer });
+    await w.flush();
+    eq(rr.production() && rr.production().chosen.l4, 'T-LATE', 'the waiting take is in the recording:');
+    await w.advance(31 * 60 * 1000);
+    hands[hands.length - 1](null);
+    await w.flush();
+    const asked = hands.length;
+    rr.onSnapshot();
+    await w.flush();
+    eq([rr.state().receiving, hands.length], [false, asked], 'after 30 idle minutes the pickup is let go and not taken again:');
+    rr.detach();
+  });
+
+  // MEASURES (feature): a line marked Everyone lights as each reader's next line and is nobody's part
+  // IF RED (2): hold the merge; readers would not know to speak the crowd's lines
+  // SEEN RED: js/read-core.js: `member.id === receiverOf(room) : member.role === 'reader';` -> `member.id === receiverOf(room) : false;`
+  test('Everyone: the line is next for each reader and held by none', () => {
+    const cast = [['l1', 'role:LUCY'], ['l2', 'role:ALL']];
+    const room = { kind: 'adult', mode: 'read', claims: { 'role:ALL': 'bob' }, everyone: ['role:ALL'], assignments: [] };
+    const members = ['ann', 'bob'].map((id) => ({ id, role: 'reader', seen_at: 0 }));
+    eq(members.map((m) => C.nextMine(room, cast, m, 'l2')), [{ line: 'l2', in: 0 }, { line: 'l2', in: 0 }]);
+    const reads = C.whoReads(room, cast, members, 'l2', 0);
+    eq([reads.holder, reads.seat, reads.everyone], [null, null, true]);
+  });
+
+  // MEASURES (feature): the Worker's Everyone is offered only for the parts the apps call a group
+  // IF RED (2): hold the merge; the leader's switch would be refused, or one person's part shared out
+  // SEEN RED: worker/src/read-protocol.js: `if (GROUP_FIRST.includes(words[0])) return true;` -> `if (words[0].startsWith('all')) return true;`
+  test('Everyone: the Worker reads a group part as the apps do (group_parts.json)', () => {
+    const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'tests', 'golden', 'group_parts.json'), 'utf8'));
+    eq([P.GROUP_FIRST, P.GROUP_WHOLE, P.GROUP_LAST], [g.first, g.whole, g.last]);
+    eq(g.cases.filter((c) => P.groupPart(c.name) !== c.group).map((c) => c.name), []);
+  });
+
+  // MEASURES (feature): in Record the leader's device records an Everyone line and the reading goes on; no reader's microphone opens for it
+  // IF RED (3): stop the release; the crowd's line would be skipped or the room would stop on it
+  // SEEN RED: js/read-record.js: `session.send({ type: 'line-done', line, base: now.cursor_gen }).catch(() => {});` -> `void 0;`
+  test('Record in the room: the leader\'s device records an Everyone line and the cursor goes on', async () => {
+    const w = world();
+    const server = stubWorker(P, w);
+    server.blockSockets = true;
+    const lead = client(w, server);
+    const ann = client(w, server);
+    const script = { ...RSCRIPT, lines: RSCRIPT.lines.map((l) => (l.id === 'l2' ? { ...l, role: 'ALL' } : l)) };
+    server.cast[1] = ['l2', 'role:ALL'];
+    await lead.session.open(body);
+    await ann.session.join('ABC123', { name: 'Ann' });
+    await ann.session.send({ type: 'claim', part: 'role:LUCY' });
+    await lead.session.send({ type: 'everyone', part: 'role:ALL', on: true });
+    await lead.session.send({ type: 'mode', mode: 'record' });
+    const leadLog = { opened: 0, takes: 0, played: 0, spoke: 0 };
+    const annLog = { opened: 0, takes: 0, played: 0, spoke: 0 };
+    const L = await recorder(w, lead, leadLog, script);
+    const A = await recorder(w, ann, annLog, script);
+    L.rr.onSnapshot();
+    await w.advance(1500);
+    await A.rr.arm();
+    await L.rr.arm();
+    await lead.session.send({ type: 'cursor', line: 'l2', base: lead.session.state().snap.cursor_gen });
+    await w.advance(1500);
+    await w.flush();
+    await w.advance(1500);
+    ok(L.rr.production() && L.rr.production().chosen.l2, 'the leader\'s device holds the take of the Everyone line');
+    eq((annLog.diag || []).includes('l2'), false, 'Ann\'s microphone did not open for it');
+    const s = lead.session.state().snap;
+    eq([s.done.includes('l2'), s.cursor !== 'l2'], [true, true], 'done, and the reading went on');
+    L.rr.detach(); A.rr.detach();
   });
 
   let pass = 0; let fail = 0;

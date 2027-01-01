@@ -372,10 +372,25 @@ const OwnCore = (() => {
 
   /* ---- Rows ---- */
 
-  const CUE_SOUND = ['SOUND EFFECTS', 'SOUND EFFECT', 'SOUND', 'SFX'];
-  const CUE_MUSIC = ['MUSIC', 'THEME', 'ORCHESTRA'];
+  const CUE_SOUND = ['SOUND EFFECTS', 'SOUND EFFECT', 'SOUND', 'SFX', 'SPOT FX', 'FX', 'F/X', 'F.X.', 'ATMOS'];
+  const CUE_MUSIC = ['MUSIC', 'THEME', 'ORCHESTRA', 'GRAMS'];
+  /** Music jobs that are also names: a cue only when the whole row is in capitals, so Sting keeps his lines. */
+  const CUE_CAPS = ['BRIDGE', 'STING', 'SEGUE'];
   const OPENERS = '([*#"“>- \t';
   const skipOpeners = (s) => { let p = 0; while (p < s.length && OPENERS.includes(s[p])) p += 1; return p; };
+  /** "BRIDGE: TO NIGHT", "(STING)", "SEGUE TO WALTZ": never a bare word or "STING.", which is how a name is printed. */
+  function capsCue(s, p) {
+    for (const w of CUE_CAPS) {
+      if (!s.startsWith(w, p) || !isCaps(s)) continue;
+      const r = skipGap(s, p + w.length);
+      const c = s[r];
+      const marked = c === ':' || c === '：' || c === '—' || c === '–' || (c === '-' && r > p + w.length);
+      if (marked && wordsOf(s.slice(r + 1)).length) return true;
+      if ((c === ')' || c === ']') && p > 0) return true;
+      if (r > p + w.length && !s.includes(':') && wordsOf(s).length >= 3) return true;
+    }
+    return false;
+  }
   /** 'sound', 'music' or null: rule 1. The word then a colon, however it is cased; in capitals, also a period, dash, bracket, or nothing. */
   function cueKind(s) {
     const p = skipOpeners(s);
@@ -393,7 +408,7 @@ const OwnCore = (() => {
         if (caps && r > p + w.length && !s.includes(':') && isCaps(s) && wordsOf(s).length >= 3) return kind;
       }
     }
-    return null;
+    return capsCue(s, p) ? 'music' : null;
   }
 
   const HEADS = ['ACT', 'SCENE', 'PROLOGUE', 'EPILOGUE', 'INDUCTION', 'CURTAIN', 'TABLEAU', 'THE END', 'END OF', 'FINIS', 'FADE IN', 'FADE OUT', 'FADE TO', 'CUT TO',
@@ -528,10 +543,22 @@ const OwnCore = (() => {
       established[form] = names >= 2;
     }
     const afterLabel = (i) => !!read[i - 1] && read[i - 1].length > 0 && read[i - 1][0].form === 'colon';
+    /** A scrap of script, too short for any name to repeat: every row a capital "NAME:" line, a cue, a heading, or a direction, with two names or more. */
+    const scrap = (() => {
+      const names = new Set();
+      for (let i = 0; i < rows.length; i++) {
+        const s = rows[i];
+        if (!s || cueKind(s) || isHeading(s) || (opensBracket(s, 0) && bracketEnd(s, 0) === s.length)) continue;
+        const m = read[i] && read[i][0];
+        if (!m || m.form !== 'colon' || !isCaps(m.name)) return false;
+        names.add(m.key);
+      }
+      return names.size >= 2;
+    })();
     const known = (m, i) => {
       const n = seen.get(m.key) || 0;
       if (m.form === 'mixed') return (n >= 2 && opensParagraph(i)) || (starting.get(m.key) || 0) >= 5;
-      if (n >= 2) return true;
+      if (n >= 2 || (scrap && m.form === 'colon')) return true;
       // A part with one line: "OPERATOR: Go ahead.", "FIRST LORD. My liege!", "SOLDIER" over his words.
       if (!established[m.form]) return false;
       if (m.form === 'dot') return opensParagraph(i) && hasLower(m.text);

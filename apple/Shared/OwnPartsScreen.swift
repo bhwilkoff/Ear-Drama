@@ -108,6 +108,12 @@ private struct OwnPartsPage: View {
             .modifier(OwnTitles(title: model.rec.title, sub: OwnText.partsAndLines(model.partCount, model.lines.count)))
             .toolbar { toolbar }
             .sheet(item: $small) { which in smallSheet(which) }
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsHook("OwnPartPanel") { if let part = model.parts.first { small = .part(part.name) } }
+            #endif
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsHook("OwnNameForm") { small = .newPart }
+            #endif
             .onAppear {
                 model.undoManager = undoManager
                 #if DEBUG
@@ -172,6 +178,9 @@ private struct OwnPartsPage: View {
                     }
                     ForEach(model.lines, id: \.k) { line in
                         row(line).id(line.k).ownRow()
+                    }
+                    ForEach(Array(model.facts.enumerated()), id: \.offset) { _, fact in
+                        Text(verbatim: fact).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).ownRow()
                     }
                 }
                 .listStyle(.plain)
@@ -663,8 +672,7 @@ struct OwnLinePanel: View {
             TextEditor(text: $words)
                 .font(OwnLineView.words)
                 .frame(minHeight: 140)
-                .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.brandBorder) }
-                .focused($typing)
+                .pageField(focused: $typing)
                 .accessibilityLabel("Words")
                 .accessibilityIdentifier("own-words")
             HStack(spacing: Spacing.s2) {

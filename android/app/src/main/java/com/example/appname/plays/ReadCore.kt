@@ -39,10 +39,18 @@ object ReadCore {
         val ended: Boolean = false,
         val owner: String? = null,
         val ownerName: String? = null,
+        /** The room has left Record: a take may still be waiting on a reader's device. */
+        val recorded: Boolean = false,
+        /** The Sound seat (§12.2): who holds it, and the scene's pads. */
+        val soundBy: String? = null,
+        val pads: List<String> = emptyList(),
+        /** Parts the leader marked Everyone (§12.3): every reader's lines, held by none. */
+        val everyone: List<String> = emptyList(),
     )
+    @kotlinx.serialization.Serializable data class Heard(val n: Int, val cue: String? = null, val at: Double = 0.0)
     data class PartRange(val part: String, val from: String?, val to: String?)
     data class Next(val line: String, val inLines: Int)
-    data class Reads(val part: String, val seat: String?, val holder: String?, val members: List<String>)
+    data class Reads(val part: String, val seat: String?, val holder: String?, val members: List<String>, val everyone: Boolean = false)
     data class Lead(val leader: String, val waiting: Boolean)
     data class ClockSample(val t0: Double, val serverTime: Double, val t1: Double)
 
@@ -87,6 +95,50 @@ object ReadCore {
 
     private fun isLive(m: Member?, now: Double) = m != null && now - m.seenAt <= MEMBER_GONE_MS
 
+    // ---- The Sound seat (PLAYS-DESIGN §12.2) ----
+
+    private val CUE_ID = Regex("[a-z0-9][a-z0-9-]{0,63}")
+
+    /** A scene's pads: the placed cues, then the added, pack ids only, one each, twelve at most. */
+    fun scenePads(placed: List<String?>, added: List<String?>): List<String> =
+        (placed + added).filterNotNull().filter { CUE_ID.matches(it) }.distinct().take(MAX_PADS)
+
+    fun screenHere(members: List<Member>, now: Double): Boolean = liveMembers(members, now).any { it.role == "screen" }
+
+    /** Whether a member may take Sound now: the refusal's code, or null. */
+    fun soundRefusal(room: Room, members: List<Member>, memberId: String?, now: Double): String? {
+        if (room.ended) return "room_ended"
+        if (room.mode == "record") return "not_while_recording"
+        if (members.firstOrNull { it.id == memberId }?.role != "reader") return "readers_only"
+        val by = room.soundBy
+        if (by != null && by != memberId && isLive(members.firstOrNull { it.id == by }, now)) return "sound_taken"
+        return null
+    }
+
+    /** Whether a press ([cue] null is Stop) goes through: the refusal's code, or null. */
+    fun pressRefusal(room: Room, members: List<Member>, memberId: String?, cue: String?, now: Double): String? {
+        if (room.ended) return "room_ended"
+        if (room.mode == "record") return "not_while_recording"
+        if (memberId == null || room.soundBy != memberId) return "sound_holder_only"
+        if (!screenHere(members, now)) return "no_screen"
+        if (cue != null && cue !in room.pads) return "bad_pads"
+        return null
+    }
+
+    fun soundsAfter(heard: List<Heard>, seen: Int): List<Heard> = heard.filter { it.n > seen }
+
+    data class SoundState(val mine: Boolean, val screen: Boolean)
+
+    /** What this device draws for Sound: null (nothing), or whether it holds the seat and whether a screen is there. */
+    fun soundState(snap: ReadSnapshot): SoundState? {
+        val you = snap.you ?: return null
+        if (snap.ended || you.role != "reader") return null
+        val members = snap.members.map { Member(it.id, it.role, it.seat, 0.0, if (it.live) 0.0 else Double.NEGATIVE_INFINITY, it.name) }
+        val mine = snap.soundBy == you.id
+        if (if (mine) snap.mode == "record" else soundRefusal(snap.room, members, you.id, 0.0) != null) return null
+        return SoundState(mine, screenHere(members, 0.0))
+    }
+
     fun canLead(room: Room, memberId: String?): Boolean = !memberId.isNullOrEmpty() && room.leader == memberId
 
     fun partsOf(room: Room, member: Member?): List<PartRange> {
@@ -96,6 +148,13 @@ object ReadCore {
             return room.assignments.filter { it.seat == seat }.map { PartRange(it.part, it.from, it.to) }
         }
         return room.claims.filter { it.value == member.id }.keys.sorted().map { PartRange(it, null, null) }
+    }
+
+    /** The line ids of the part an assignment covers: all of them, or the run from `from` to `to`. */
+    fun covered(cast: List<Pair<String, String>>, a: Assignment): List<String> {
+        val lo = if (a.from == null) 0 else indexOf(cast, a.from)
+        val hi = if (a.to == null) cast.size - 1 else indexOf(cast, a.to)
+        return cast.indices.filter { it in lo..hi && cast[it].second == a.part }.map { cast[it].first }
     }
 
     fun assignmentFor(room: Room, cast: List<Pair<String, String>>, i: Int): Assignment? {
@@ -113,6 +172,11 @@ object ReadCore {
         val i = indexOf(cast, lineId)
         if (i < 0) return null
         val part = cast[i].second
+        if (isEveryone(room, part)) {
+            val receiver = receiverOf(room)
+            val live = liveMembers(members, now).filter { if (room.mode == "record") it.id == receiver else it.role == "reader" }
+            return Reads(part, null, if (room.mode == "record") receiver else null, live.map { it.id }, everyone = true)
+        }
         if (room.kind == "class") {
             val seat = assignmentFor(room, cast, i)?.seat
             val ids = if (seat != null) liveMembers(members, now).filter { it.seat == seat }.map { it.id } else emptyList()
@@ -123,8 +187,12 @@ object ReadCore {
         return Reads(part, null, holder, ids)
     }
 
+    fun isEveryone(room: Room, part: String): Boolean = part in room.everyone
+
     fun holds(room: Room, cast: List<Pair<String, String>>, member: Member?, i: Int): Boolean {
         if (member == null) return false
+        // An Everyone line is each reader's; in Record the receiving device records it.
+        if (isEveryone(room, cast[i].second)) return if (room.mode == "record") member.id == receiverOf(room) else member.role == "reader"
         if (room.kind == "class") {
             val a = assignmentFor(room, cast, i) ?: return false
             return member.seat != null && a.seat == member.seat
@@ -150,6 +218,9 @@ object ReadCore {
     // ---- Names, the receiver, Record in the room (PLAYS-DESIGN §12.10; golden-checked) ----
 
     const val NAME_MAX = 40
+    const val MAX_PADS = 12
+    const val HEARD_MS = 10 * 1000L
+    const val MAX_HEARD = 8
 
     /** [cleanName]'s answer for a name the room refuses (the golden `false`). */
     const val NAME_REFUSED = "\u0000refused"
@@ -169,7 +240,7 @@ object ReadCore {
     /** Whether a member may send a take of a line: a refusal code or null (any held line, in Record mode). */
     fun recordRefusal(room: Room, cast: List<Pair<String, String>>, member: Member?, lineId: String): String? {
         if (room.ended) return "room_ended"
-        if (room.mode != "record") return "not_recording"
+        if (room.mode != "record" && !room.recorded) return "not_recording"
         if (member == null || member.role != "reader") return "readers_only"
         val i = indexOf(cast, lineId)
         if (i < 0) return "no_such_line"
@@ -216,8 +287,9 @@ object ReadCore {
      */
     fun shouldRecord(snap: ReadSnapshot?, cast: List<Pair<String, String>>, justDid: String?): Boolean {
         val you = snap?.you ?: return false
-        if (snap.ended || snap.mode != "record" || you.role != "reader" || you.receives) return false
+        if (snap.ended || snap.mode != "record" || you.role != "reader") return false
         val i = indexOf(cast, snap.cursor)
+        if (you.receives && !(i >= 0 && isEveryone(snap.room, cast[i].second))) return false
         if (i < 0 || !holds(snap.room, cast, snap.meMember, i)) return false
         if (snap.cursor in snap.done) return false
         return justDid != snap.cursor
@@ -243,14 +315,16 @@ object ReadCore {
         for ((line, part) in cast) {
             if (!speaking(part)) continue
             val who = whoReads(room, cast, members, line, 0.0) ?: continue
-            val key = if (room.kind == "class") who.seat?.let { "seat:$it" } else who.holder?.let { "member:$it" }
+            val key = if (who.everyone) null else if (room.kind == "class") who.seat?.let { "seat:$it" } else who.holder?.let { "member:$it" }
             val state = when {
                 line in arrived -> TakeState.Recorded
+                // An Everyone line is recorded here, so it is never away on someone's device.
+                who.everyone -> TakeState.Waiting
                 line in done -> TakeState.Away
                 key != null -> TakeState.Waiting
                 else -> TakeState.Open
             }
-            rows += TakeRow(line, part, state, who.seat, who.holder)
+            rows += TakeRow(line, part, state, who.seat, if (who.everyone) null else who.holder)
             if (key != null) {
                 val c = counts.getOrPut(key) { TakeCount(key, who.seat, who.holder, 0, 0) }
                 c.lines += 1
@@ -275,6 +349,28 @@ object ReadCore {
         var at = 0
         for (s in starts) if (s <= i && s >= at) at = s
         return cast.getOrNull(at)?.first
+    }
+
+    /** A table read's time against the play's (§12.3): "12:40 of about 30 min"; null before the first line has turned. */
+    fun tableTime(readAt: Double?, serverNow: Double, minutes: Int): String? {
+        if (readAt == null) return null
+        val s = maxOf(0L, ((serverNow - readAt) / 1000).toLong())
+        return "${s / 60}:${(s % 60).toString().padStart(2, '0')} of about $minutes min"
+    }
+
+    /** The one-tap notes beside a typed note (§12.4; BIBLE C4). */
+    val NOTE_WORDS = listOf("Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more")
+    const val NOTE_MAX = 500
+
+    /** A chip's word put at the end of the note; a note with no room for it is left as it is. */
+    fun addNote(note: String, word: String): String {
+        val had = note.trimEnd()
+        val out = when {
+            had.isEmpty() -> word
+            had.last() in ".!?,;:" -> "$had $word"
+            else -> "$had. $word"
+        }
+        return if (out.length > NOTE_MAX) note else out
     }
 
     /** "Next: you, in 3 lines" (a fact); null when nothing of theirs is left. */
@@ -320,6 +416,11 @@ object ReadCore {
         "no_such_pair" to "No screen shows that code.",
         "pair_expired" to "That code has expired.",
         "not_recording" to "The reading is not recording.",
+        "not_a_group_part" to "That part is one person.",
+        "sound_taken" to "Someone has Sound.",
+        "sound_holder_only" to "Take Sound first.",
+        "no_screen" to "Add a screen to hear them.",
+        "not_while_recording" to "Not while recording.",
         "not_your_line" to "That line is someone else's.",
         "school_consent_required" to "Waits for the school's consent.",
         "confirmations_required" to "Check both boxes first.",

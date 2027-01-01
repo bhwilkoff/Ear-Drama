@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.example.appname.plays.TakeCheck
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.wayColors
 
@@ -72,7 +73,8 @@ fun rememberMicrophoneAsk(gate: StudioGate, skip: Boolean, onGate: (StudioGate) 
 fun MicrophoneRefusal(words: String, modifier: Modifier = Modifier, centered: Boolean = false) {
     Text(
         words, modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        textAlign = if (centered) TextAlign.Center else null, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error,
+        textAlign = if (centered) TextAlign.Center else null, style = MaterialTheme.typography.bodySmall,
+        color = if (TakeCheck.isFault(words)) MaterialTheme.colorScheme.onSurface else AppSemantics.colors.error,
     )
 }
 

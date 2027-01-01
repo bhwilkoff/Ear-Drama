@@ -129,6 +129,157 @@ nonisolated enum ScriptReading {
         return kept
     }
 
+    // MARK: Two parts, two voices (BIBLE C2; PLAYS-DESIGN §2.8 rule 4, §12.4)
+
+    /// A part's lines as a holder has them: every one, or only `lines` (a seat's share of a split part).
+    struct Holding: Equatable, Sendable {
+        let part: PartID
+        let holder: String
+        var lines: [String]? = nil
+    }
+
+    struct DoubledFact: Equatable, Sendable {
+        let part: PartID
+        let holder: String
+        let line: String
+    }
+
+    private static let sceneNumber = try! NSRegularExpression(
+        pattern: "(?:SC(?:ENE|ENA|OENA)\\.?\\s+(\(number))\\b|(\(ordinal))\\s+SCENE\\b)", options: [.caseInsensitive])
+    private static let partWord = try! NSRegularExpression(pattern: "PROLOGUE|EPILOGUE|INDUCTION", options: [.caseInsensitive])
+
+    private static func printedNumber(_ n: String) -> String {
+        n.allSatisfy({ "IVXLCivxlc".contains($0) }) || n.allSatisfy(\.isNumber)
+            ? n.uppercased() : n.prefix(1).uppercased() + n.dropFirst().lowercased()
+    }
+
+    /// The scene a section names, from its own printed numbers: "Act II, Scene 1", "Scene 2", "the Prologue".
+    /// -1 is before the first section.
+    static func sceneName(_ script: PlayScript, _ unit: Int) -> String {
+        let secs = sectionsOf(script)
+        guard secs.indices.contains(unit) else { return "the opening" }
+        let s = secs[unit]
+        if s.level == .part {
+            guard let m = matches(partWord, s.title) else { return s.title }
+            let word = (s.title as NSString).substring(with: m.range).lowercased()
+            return "the \(word.prefix(1).uppercased())\(word.dropFirst())"
+        }
+        var act: String?
+        var k = unit
+        while k >= 0 && secs[k].level != .part {
+            if secs[k].level == .act { act = secs[k].act; break }
+            k -= 1
+        }
+        var scene: String?
+        if let m = matches(sceneNumber, s.title) {
+            for group in [1, 2] where m.range(at: group).location != NSNotFound {
+                scene = (s.title as NSString).substring(with: m.range(at: group))
+                break
+            }
+        }
+        let name = [act.map { "Act \(printedNumber($0))" }, scene.map { "Scene \(printedNumber($0))" }]
+            .compactMap { $0 }.joined(separator: ", ")
+        return name.isEmpty ? s.title : name
+    }
+
+    /// Which section each speech line falls in, and the scenes each speaking part speaks in.
+    private static func sceneUse(_ script: PlayScript) -> (byLine: [String: Int], byPart: [PartID: Set<Int>], all: Set<Int>) {
+        let secs = sectionsOf(script)
+        var byLine: [String: Int] = [:]
+        var byPart: [PartID: Set<Int>] = [:]
+        var all: Set<Int> = []
+        var u = -1
+        for (i, l) in script.lines.enumerated() {
+            while u + 1 < secs.count && secs[u + 1].index <= i { u += 1 }
+            guard l.kind == .speech else { continue }
+            byLine[l.id] = u
+            all.insert(u)
+            if l.part.isSpeaking { byPart[l.part, default: []].insert(u) }
+        }
+        return (byLine, byPart, all)
+    }
+
+    static func partScenes(_ script: PlayScript) -> [PartID: Set<Int>] { sceneUse(script).byPart }
+
+    /// The scenes both speak in, in reading order.
+    static func sharedScenes(_ script: PlayScript, _ a: Holding, _ b: Holding) -> [Int] {
+        let use = sceneUse(script)
+        func units(_ h: Holding) -> Set<Int> {
+            guard let lines = h.lines else { return use.byPart[h.part] ?? [] }
+            return Set(lines.compactMap { use.byLine[$0] })
+        }
+        return units(a).intersection(units(b)).sorted()
+    }
+
+    /// The fact beside a second part that shares a scene with one its holder already has. `holds` in cast order.
+    /// Silent on a one-scene script and for a holder with every speaking part.
+    static func doubledFacts(_ script: PlayScript, _ holds: [Holding]) -> [DoubledFact] {
+        guard sceneUse(script).all.count > 1 else { return [] }
+        let speaking = script.castParts.map(\.id).filter(\.isSpeaking)
+        let held = holds.filter { $0.part.isSpeaking }
+        var out: [DoubledFact] = []
+        for (i, h) in held.enumerated() {
+            if speaking.allSatisfy({ p in held.contains { $0.holder == h.holder && $0.part == p } }) { continue }
+            for o in held.prefix(i) where o.holder == h.holder && o.part != h.part {
+                let both = sharedScenes(script, o, h)
+                guard let first = both.first else { continue }
+                let more = both.count > 1 ? ", and \(both.count - 1) more" : ""
+                out.append(DoubledFact(part: h.part, holder: h.holder, line: "Both speak in \(sceneName(script, first))\(more)."))
+                break
+            }
+        }
+        return out
+    }
+
+    // MARK: What a listener would miss (BIBLE C14; PLAYS-DESIGN §13)
+
+    private static let crowd = 6
+    private static let unnamedParts: Set<String> = ["announcer", "narrator", "voice"]
+    private static let titleWords: Set<String> = ["mr", "mrs", "ms", "miss", "dr", "doctor", "sir", "lady", "lord", "the", "a", "an", "old", "young", "little", "first", "second"]
+
+    private static func nameWords(_ s: String) -> [String] {
+        s.lowercased().split { !($0.isLetter || $0.isNumber) }.map(String.init)
+    }
+
+    /// Facts from a count, never advice: each scene with more than six speaking parts, then each part whose name
+    /// no other part speaks in a scene they share.
+    static func writerFacts(_ script: PlayScript) -> [String] {
+        let secs = sectionsOf(script)
+        var said: [Int: [PartID: Set<String>]] = [:]
+        var order: [PartID] = []
+        var u = -1
+        for (i, l) in script.lines.enumerated() {
+            while u + 1 < secs.count && secs[u + 1].index <= i { u += 1 }
+            guard l.kind == .speech, l.part.isSpeaking else { continue }
+            if !order.contains(l.part) { order.append(l.part) }
+            var words = said[u]?[l.part] ?? []
+            for p in l.parts ?? [] where p.isSaid { words.formUnion(nameWords(p.text)) }
+            said[u, default: [:]][l.part] = words
+        }
+        var out: [String] = []
+        for unit in said.keys.sorted() where said[unit]!.count > crowd {
+            let place = secs.isEmpty ? "the script" : sceneName(script, unit)
+            out.append("\(place.prefix(1).uppercased())\(place.dropFirst()) has \(said[unit]!.count) speaking parts.")
+        }
+        for part in order {
+            let name = part.roleName ?? ""
+            if unnamedParts.contains(nameWords(name).joined(separator: " ")) || name.unicodeScalars.contains(where: { $0.properties.generalCategory == .decimalNumber }) { continue }
+            let all = nameWords(name)
+            let real = all.filter { !titleWords.contains($0) }
+            let wanted = real.isEmpty ? all : real
+            var shared = false
+            var named = false
+            for unit in said.values where unit[part] != nil {
+                for (other, heard) in unit where other != part {
+                    shared = true
+                    if wanted.contains(where: heard.contains) { named = true }
+                }
+            }
+            if shared && !named { out.append("No one says \(name)\u{2019}s name.") }
+        }
+        return out
+    }
+
     /// The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an
     /// epilogue, stands alone.
     static func contentsOf(_ script: PlayScript) -> [ContentsEntry] { contents(from: sectionsOf(script)) }
@@ -356,6 +507,50 @@ nonisolated enum ScriptReading {
     private static let noSpaceBefore = Set(".,;:!?)]\u{2019}\u{201D}\u{2026}\u{2014}-")
     private static let noSpaceAfter = Set("([\u{201C}\u{2018}\u{2014}-")
 
+    // MARK: Distance and radio cues
+
+    /// What a distance or radio cue asks of the person reading it (PLAYS-DESIGN §2.7, §2.9 rule 6a).
+    struct MicAct: Equatable, Sendable { let act: String? }
+
+    private static let micActs: [String: String?] = {
+        var out: [String: String?] = [:]
+        let table: [(String?, [String])] = [
+            ("Step back.", ["off", "off mike", "off mic", "off stage", "within"]),
+            ("Come in as you speak.", ["coming in", "fading on", "approaching"]),
+            ("Move off as you speak.", ["going off", "fading", "fading off"]),
+            (nil, ["filter", "on phone", "telephone"]),
+        ]
+        for (act, words) in table { for w in words { out.updateValue(act, forKey: w) } }
+        return out
+    }()
+
+    /// Nil when the piece is not such a cue; a `nil` act is a cue drawn with nothing to do. Display only.
+    static func micAct(_ piece: LinePart) -> MicAct? {
+        let text: String
+        switch piece {
+        case let .mic(t), let .direction(t): text = t
+        case .say, .sound: return nil
+        }
+        let words = text.lowercased()
+            .filter { !"()[]_.,;:!?".contains($0) }
+            .replacingOccurrences(of: "-", with: " ")
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let act = micActs[words] else { return nil }
+        return MicAct(act: act)
+    }
+
+    /// The first act a speech asks for, or nil.
+    static func lineAct(_ line: ScriptLine) -> String? {
+        guard line.kind == .speech else { return nil }
+        return (line.parts ?? []).lazy.compactMap { micAct($0)?.act }.first
+    }
+
+    /// The pieces of a speech that are distance or radio cues, by index.
+    static func micPieces(_ line: ScriptLine) -> Set<Int> {
+        guard line.kind == .speech else { return [] }
+        return Set((line.parts ?? []).enumerated().filter { micAct($0.element) != nil }.map(\.offset))
+    }
+
     /// Whether a space is drawn between two printed pieces: not before closing punctuation, not after an opening one.
     static func spaceBetween(_ before: String, _ after: String) -> Bool {
         if let f = after.first, noSpaceBefore.contains(f) { return false }
@@ -373,6 +568,8 @@ nonisolated struct ReaderPrefs: Codable, Equatable, Sendable {
     var layout: Layout = .pages
     var size: Int = ReaderMath.defaultSize
     var spacing: Spacing = .normal
+    /// Line numbers on the page (§2.7 rule 11a); a reading shows them whatever this says.
+    var numbers = false
 
     /// Settings as stored (or not): anything unknown falls back to the default. Pages by default (owner, Decision 076).
     static func normalized(_ raw: Any?) -> ReaderPrefs {
@@ -381,6 +578,7 @@ nonisolated struct ReaderPrefs: Codable, Equatable, Sendable {
         if let s = p["layout"] as? String, let l = Layout(rawValue: s) { out.layout = l }
         if let n = p["size"] as? Int, n >= 0, n < ReaderMath.sizes.count { out.size = n }
         if let s = p["spacing"] as? String, let sp = Spacing(rawValue: s) { out.spacing = sp }
+        out.numbers = p["numbers"] as? Bool == true
         return out
     }
 
@@ -396,6 +594,12 @@ nonisolated struct ReaderPrefs: Codable, Equatable, Sendable {
 }
 
 nonisolated enum ReaderMath {
+    /// True when the reader's area is a new size. A swipe on a phone held sideways reports 750 and 750.0000000000001 in
+    /// turn; each one laid the pages out again and sent a long speech back to its first page.
+    static func resized(_ old: CGSize, _ new: CGSize) -> Bool {
+        abs(old.width - new.width) > 0.5 || abs(old.height - new.height) > 0.5
+    }
+
     /// Text size steps, as a share of the reading body size; the third is the default.
     static let sizes: [Double] = [0.875, 0.9375, 1, 1.125, 1.25, 1.5, 1.75]
     static let defaultSize = 2
@@ -417,6 +621,13 @@ nonisolated enum ReaderMath {
         if width >= spreadMin { return .pane }
         return compactHeight ? .side : .below
     }
+
+    /// The studio pane's column (points; PLAYS-DESIGN §2.9 rule 7a).
+    static let paneWidth: CGFloat = 360
+    static let paneRange: ClosedRange<CGFloat> = 340...380
+
+    /// The width to ask for; nil while the screen is partly folded, so the system splits at the fold.
+    static func requestedPane(foldActive: Bool) -> CGFloat? { foldActive ? nil : paneWidth }
 
     /// The side dock's width (points).
     static let sideDockWidth: CGFloat = 320
@@ -499,4 +710,50 @@ nonisolated struct ReaderPosition: Codable, Equatable, Sendable {
     let id: String
     var line: String?
     var part: String?
+}
+
+// MARK: - Words (bible B8; PLAYS-DESIGN §2.7 rule 11): the craft words a script uses
+
+nonisolated extension CraftWords {
+    /// The listed words this script prints in a direction, a sound or mic piece, or a speaker's name, never in what
+    /// a character says; in the list's order. A row whose book is missing is never shown.
+    func wordsIn(kind: String, lines: [ScriptLine]) -> [Word] {
+        var cues: [String] = []
+        var names: Set<String> = []
+        for line in lines {
+            guard line.kind == .speech else { cues.append(Self.plain(line.source ?? "")); continue }
+            if let role = line.role { names.insert(Self.plain(role)) }
+            for piece in line.parts ?? [] where !piece.isSaid { cues.append(Self.plain(piece.text)) }
+        }
+        return (words ?? []).filter { word in
+            guard book(word.book) != nil, word.kinds?.contains(kind) ?? true, let re = Self.pattern(word) else { return false }
+            func found(_ t: String) -> Bool { re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil }
+            return cues.contains(where: found) || (word.opens != true && names.contains(where: found))
+        }
+    }
+
+    /// The used word a selection is (its end punctuation ignored), or nil.
+    static func wordFor(_ used: [Word], _ selection: String) -> Word? {
+        let s = plain(selection).trimmingCharacters(in: CharacterSet.alphanumerics.inverted).lowercased()
+        return used.first { $0.forms.contains(s) }
+    }
+
+    /// "Noah Porter (ed.), Webster\u{2019}s International Dictionary, 1898, p. 524".
+    func citation(_ word: Word) -> String {
+        guard let b = book(word.book) else { return "" }
+        return "\(b.author), \(b.title), \(b.year), p. \(word.page)"
+    }
+
+    private static func plain(_ s: String) -> String {
+        s.replacingOccurrences(of: "_", with: "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A form standing alone; with `opens`, only at the start of a direction or after punctuation.
+    private static func pattern(_ word: Word) -> NSRegularExpression? {
+        let forms = word.forms.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+        let lead = word.opens == true
+            ? #"(?:^|[(\[\{,;:.?!—–]|(?<![\p{L}\p{N}])-)\s*"#
+            : #"(?<![\p{L}\p{N}]|[\p{L}\p{N}]-)"#
+        return try? NSRegularExpression(pattern: lead + "(?:" + forms + #")(?![\p{L}\p{N}]|-[\p{L}\p{N}])"#, options: .caseInsensitive)
+    }
 }

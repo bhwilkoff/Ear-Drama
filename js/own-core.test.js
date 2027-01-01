@@ -135,8 +135,29 @@ async function runEar(O) {
 test('golden: own_script_parse (every stack)', () => {
   runParse(CORE);
 });
+// MEASURES (copy): a person adding a script sees the same three-line example everywhere, in the notation the reader reads
+// IF RED (2): fix it before merging; a client would teach a layout that was never checked
+// EXPECTS: docs/PLAYS-DESIGN.md "three lines in the notation people write"
+// SOURCE RULE: the three clients' field placeholders are literals in three languages; one golden case holds them all
+// SEEN RED: js/own-ui.js: `SOUND: A KNOCK.` -> `(A knock.)`
+test('the empty Script field of every client shows the golden example', () => {
+  const want = G.parse.cases.find(c => c.name === 'the example in the empty field').raw.split('\n').join('\\n');
+  for (const f of ['js/own-ui.js', 'apple/Core/Plays/OwnStore.swift', 'android/app/src/main/java/com/example/appname/ui/screens/OwnAddScreen.kt']) {
+    require('node:assert').ok(fs.readFileSync(path.join(ROOT, f), 'utf8').includes(want), `${f} does not show ${want}`);
+  }
+});
 test('golden: own_script_ops (every stack)', () => runOps(CORE));
 test('golden: ear_cast_lines (every stack)', () => runEar(CORE));
+
+// MEASURES (feature): the parts page's two facts, on a script with a crowded scene and a name nobody says, and silence for announcers, narrators, voices and numbers
+// IF RED (2): hold the merge; a writer would be told something untrue about their own script, or nothing at all
+// SEEN RED: js/plays-core.js: `if (n <= CROWD) continue;` -> `if (n <= CROWD + 1) continue;`
+test('golden: writer facts (every stack)', () => {
+  for (const c of G.ops.facts) {
+    const script = CORE.toScript(CORE.newDoc(c.lines), { id: 'own', title: 't' });
+    same(C.writerFacts(script), c.want, c.name);
+  }
+});
 
 /* ---- Nothing is lost, nothing is written ---- */
 
@@ -293,7 +314,7 @@ test('no text makes it slow: 400 KB of each hostile shape, each under two second
 (async () => {
   for (const [name, fn] of tests) {
     try { await fn(); passes += 1; console.log(`  ok    ${name}`); }
-    catch (e) { failures += 1; console.log(`  FAIL  ${name}\n        ${String(e.message).slice(0, 1500)}`); }
+    catch (e) { failures += 1; console.log(`  FAIL  ${name}\n        ${e.name === 'AssertionError' ? 'AssertionError: ' : ''}${String(e.message).slice(0, 1500)}`); }
   }
   console.log(failures ? `FAIL: ${failures} of ${passes + failures} (${G.parse.cases.length} texts)` : `PASS: ${passes} (${G.parse.cases.length} texts, ${G.ops.sequences.length} op sequences, ${G.ear.casts.length} casts)`);
   process.exit(failures ? 1 : 0);

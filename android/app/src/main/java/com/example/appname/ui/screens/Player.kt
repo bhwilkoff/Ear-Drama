@@ -1,5 +1,8 @@
 package com.example.appname.ui.screens
 
+import androidx.core.content.edit
+import androidx.compose.material.icons.filled.ClosedCaptionOff
+import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +16,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -81,6 +88,8 @@ import com.example.appname.together.RoomStatus
 import com.example.appname.data.EpisodeRow
 import com.example.appname.data.Transcript
 import com.example.appname.data.labelItem
+import com.example.appname.data.backer
+import com.example.appname.data.hourET
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.example.appname.navigation.SiteLinks
@@ -205,6 +214,7 @@ fun PlayerSheet(
     val hasTranscript by rememberCatalogQuery(episode?.id) { db ->
         episode?.let { db.episodeDetail(it.id)?.transcriptUrl } != null
     }
+    val broadcast by rememberCatalogQuery(episode?.id) { db -> episode?.let { db.episodeDetail(it.id) } }
     // Decision 069: the episode's face, else the series', else its typographic card.
     val face by rememberCatalogQuery(episode?.id) { db ->
         episode?.let { db.episodeDetail(it.id)?.face ?: it.seriesFace }
@@ -227,15 +237,21 @@ fun PlayerSheet(
             Box(Modifier.padding(Spacing.S6.dp)) { Text("Nothing is playing.") }
             return@ModalBottomSheet
         }
+        // The sheet is a screen of its own: without this, the keys that led here stop Play from taking the D-pad.
+        LaunchedEffect(Unit) { com.example.appname.ui.TvFocusClock.screenOpened() }
         val playerScroll = rememberScrollState()
-        val controls: @Composable () -> Unit = {
-        val playPause = remember { FocusRequester() }
+        // Captions (§4.7a): a TV's, off by default and remembered; offered only once the times were read.
+        val captionUrl = (broadcast as? Loadable.Ready)?.value?.takeIf { it.episode.id == episode.id }?.transcriptUrl
+        val captionCues = rememberTranscriptCues(if (LocalIsTelevision.current) captionUrl else null)
+        val captionStore = remember { context.getSharedPreferences("player", android.content.Context.MODE_PRIVATE) }
+        var captions by remember { mutableStateOf(captionStore.getBoolean("captions", false)) }
+        val tv = LocalIsTelevision.current
+        val head: @Composable () -> Unit = {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The top row (RADIOS-DESIGN §8.1, ANDROID-DESIGN §5.3): the transcript, Radio and Share, never player verbs.
-            val tv = LocalIsTelevision.current
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if ((hasTranscript as? Loadable.Ready)?.value == true) {
                     IconButton(onClick = { onOpenTranscript(episode.id) }, modifier = Modifier.tvFocusMark(CircleShape)) {
@@ -259,6 +275,7 @@ fun PlayerSheet(
                 NowPlayingArt(art, episode.seriesName, episode.seriesGenre, label = episode.labelItem(), maxSide = maxSide)
                 // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
                 art?.credit?.let { ArtCredit(it, art.evidence) }
+                if (captions && captionUrl != null && captionCues != null) TvCaptions(captionUrl, captionCues, now.url, now.positionMs)
             }
             Spacer(Modifier.height(Spacing.S3.dp))
             Column(Modifier.fillMaxWidth()) {
@@ -274,8 +291,19 @@ fun PlayerSheet(
                     episode.seriesName,
                     onClick = { onOpenSeries(episode.seriesKey) },
                 )
-                EventLine(listOf(formatAirDate(episode.airDate), episode.network))
+                // The episode page's facts (bible B12): date, hour, network, sponsor or Sustaining.
+                val airDate = formatAirDate(episode.airDate)
+                val facts = (broadcast as? Loadable.Ready)?.value
+                EventLine(listOf(airDate, airDate?.let { hourET(facts?.airTime) }, episode.network, facts?.let { backer(it.sponsor, it.sustaining) }))
             }
+        }
+        }
+        val transport: @Composable () -> Unit = {
+        val playPause = remember { FocusRequester() }
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             val live = LocalAppContainer.current.live
             val liveDay by live.day.collectAsState()
             val liveStation by live.station.collectAsState()
@@ -329,7 +357,11 @@ fun PlayerSheet(
                     )
                 }
             }
-            PlayerOptionsRow(now, engine, guest, room is RoomStatus.In, onListenTogether, Modifier.padding(vertical = Spacing.S4.dp))
+            PlayerOptionsRow(
+                now, engine, guest, room is RoomStatus.In, onListenTogether, Modifier.padding(vertical = Spacing.S4.dp),
+                captions = if (captionCues != null) captions else null,
+                onCaptions = { captions = !captions; captionStore.edit { putBoolean("captions", captions) } },
+            )
             Row(
                 Modifier.fillMaxWidth().padding(bottom = Spacing.S3.dp),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp, Alignment.CenterHorizontally),
@@ -337,7 +369,7 @@ fun PlayerSheet(
             ) {
                 QueueToggle(episode.id, folded = false)
             }
-            if (now.upNext.isNotEmpty() && !wide) {
+            if (now.upNext.isNotEmpty() && (!wide || tv)) {
                 var queueOpen by remember { mutableStateOf(false) }
                 TextButton(onClick = { queueOpen = true }, modifier = Modifier.tvFocusMark()) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null)
@@ -364,7 +396,9 @@ fun PlayerSheet(
                 }
             }
         }
+        }
         // D3-9: under the controls, each hidden when it has nothing.
+        val people: @Composable () -> Unit = {
         NowPlayingPeople(
             episode,
             onOpenPerson = onOpenPerson,
@@ -373,7 +407,23 @@ fun PlayerSheet(
             modifier = Modifier.padding(bottom = Spacing.S4.dp),
         )
         }
-        if (wide) {
+        val controls: @Composable () -> Unit = { head(); transport(); people() }
+        if (tv && wide) {
+            // §5.3: a TV's screen is short and wide, so the picture and its facts stand beside the controls and Play
+            // is on the first screen with them; Up next is a button, never an empty column. A TV's usual scroll puts
+            // the focused control 30 percent down, which pushed the picture off the top: here it moves only as far
+            // as the focused control needs.
+            @OptIn(ExperimentalFoundationApi::class)
+            CompositionLocalProvider(LocalBringIntoViewSpec provides object : BringIntoViewSpec {}) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(playerScroll)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Box(Modifier.weight(1f)) { head() }
+                        Box(Modifier.weight(1f)) { transport() }
+                    }
+                    people()
+                }
+            }
+        } else if (wide) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
                 Column(Modifier.weight(1f).verticalScroll(playerScroll)) { controls() }
                 VerticalDivider()
@@ -399,6 +449,9 @@ internal fun PlayerOptionsRow(
     onListenTogether: () -> Unit,
     modifier: Modifier = Modifier,
     onMenu: (String, Boolean) -> Unit = { _, _ -> },
+    /** A TV's Captions toggle: its state, or null when there is nothing to caption. */
+    captions: Boolean? = null,
+    onCaptions: () -> Unit = {},
 ) {
     val tv = LocalIsTelevision.current
     val slot = Modifier.heightIn(min = 48.dp)
@@ -413,6 +466,13 @@ internal fun PlayerOptionsRow(
                     contentDescription = "Listen together",
                     tint = if (inRoom) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                 )
+            }
+        }
+        if (captions != null) {
+            Box(slot.weight(1f), contentAlignment = Alignment.Center) {
+                IconToggleButton(checked = captions, onCheckedChange = { onCaptions() }, modifier = Modifier.tvFocusMark(CircleShape)) {
+                    Icon(if (captions) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff, contentDescription = "Captions")
+                }
             }
         }
         Box(slot.weight(1f), contentAlignment = Alignment.Center) {

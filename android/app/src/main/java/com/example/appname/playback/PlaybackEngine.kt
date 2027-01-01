@@ -70,6 +70,8 @@ data class NowPlaying(
     val remote: Boolean = false,
     /** The sleep timer's fade gain now, 1 when none runs. */
     val fade: Float = 1f,
+    /** The copy loaded, as the catalog addresses it (a download keeps its web address): what a transcript follows. */
+    val url: String? = null,
 ) {
     /** The one line a failure shows, or null. */
     val problem: String?
@@ -732,6 +734,7 @@ class PlaybackEngine(
         val current = episodes.getOrNull(index)
         _state.value = _state.value.copy(
             episode = current,
+            url = urls.getOrNull(index),
             isPlaying = p.isPlaying,
             buffering = p.playbackState == Player.STATE_BUFFERING,
             positionMs = p.currentPosition.coerceAtLeast(0),
@@ -763,6 +766,19 @@ class PlaybackEngine(
     /** Stops playback for the test doors' end. */
     fun stop() {
         saveNow()
+        playerOrNull?.stop()
+        publish()
+        onTransport(TransportEvent.Stopped)
+    }
+
+    /** Clear this device: stops and lets go of the episode without saving its place, which would write history back. */
+    fun forget() {
+        // The list the mini player draws from, or it would go on showing the last person's episode.
+        episodes = emptyList()
+        urls = emptyList()
+        offer = null
+        recovery = null
+        playerOrNull?.clearMediaItems()
         playerOrNull?.stop()
         publish()
         onTransport(TransportEvent.Stopped)

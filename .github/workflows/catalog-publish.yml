@@ -382,6 +382,8 @@ jobs:
           path: |
             catalog/out/publish/ear-drama.sqlite.zz
             catalog/out/publish/manifest.json
+            catalog/out/publish-clean/ear-drama.sqlite.zz
+            catalog/out/publish-clean/manifest.json
             catalog/out/publish/tonight.json
             catalog/out/publish/stations.json
             catalog/out/radiologs.tar.xz
@@ -507,6 +509,12 @@ jobs:
           fi
           bash tools/gh_retry.sh gh release upload catalog-latest -R "$REPO" --clobber built/publish/stations.json
           assets+=(stations.json)
+          # The starter catalog store builds bundle (contract §2): cleared recordings only.
+          cp built/publish-clean/ear-drama.sqlite.zz built/publish/ear-drama-seed.sqlite.zz
+          cp built/publish-clean/manifest.json built/publish/seed-manifest.json
+          bash tools/gh_retry.sh gh release upload catalog-latest -R "$REPO" --clobber built/publish/ear-drama-seed.sqlite.zz
+          bash tools/gh_retry.sh gh release upload catalog-latest -R "$REPO" --clobber built/publish/seed-manifest.json
+          assets+=(ear-drama-seed.sqlite.zz seed-manifest.json)
           bash tools/gh_retry.sh gh release upload catalog-latest -R "$REPO" --clobber built/publish/manifest.json
           # Evidence, not a claim: the hosted sizes match what was built.
           for f in "${assets[@]}"; do

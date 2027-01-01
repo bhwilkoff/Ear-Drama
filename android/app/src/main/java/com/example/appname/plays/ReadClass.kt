@@ -251,11 +251,16 @@ object ReadClass {
     )
 
     /** What the casting board needs from a script, computed once: the cast, words per line, scene starts, part facts. */
-    class Facts(script: PlayScript) {
+    class Facts(val script: PlayScript) {
         val cast: List<Pair<String, String>> = script.lines.map { it.id to it.part.raw }
         val words: List<Int> = script.lines.map { l -> l.spokenText.split(Regex("\\s+")).count { it.isNotEmpty() } }
-        val starts: List<Int> = ScriptReading.sectionsOf(script).filter { it.level != ScriptReading.Level.Part }.map { it.index }
+        private val sections = ScriptReading.sectionsOf(script)
+        val starts: List<Int> = sections.filter { it.level != ScriptReading.Level.Part }.map { it.index }
         val facts: List<ReadCore.PartFacts> = ReadCore.partFacts(cast, words, starts).sortedByDescending { it.words }
+        private val places: Map<Int, String> = sections.associate { it.index to it.title }
+
+        /** What a scene range is called, as the web's casting board names it: the play's own heading, never a count of the part's scenes. */
+        fun place(scene: Int): String = places[scene]?.takeIf { it.isNotEmpty() } ?: "Opening"
     }
 
     /** The body that opens a room: an adult room on a play, or a class room over a production's casting. */

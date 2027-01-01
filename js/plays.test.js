@@ -128,6 +128,29 @@ function fakeOffline(channels, length, rate) {
 
 const rmsAround = (x, center, half = 2400) => C.rms(x.subarray(Math.max(0, center - half), Math.min(x.length, center + half)));
 
+/* ---- Record's Yours ---- */
+
+// MEASURES (design): a person sees their two newest ear dramas on Record, then "All N", with Today's Scene still near
+// IF RED (2): fix before merging; old dramas bury the rest of Record again
+// SEEN RED: js/plays-core.js: `rows.slice(0, 2)` -> `rows.slice(0)`
+// EXPECTS: docs/WEB-DESIGN.md "Two rows, then All N"
+test('yours is the two newest, then All N', () => {
+  eq(C.yoursShown(['a', 'b', 'c', 'd']), ['a', 'b'], 'two rows');
+  eq(C.allLabel(4), 'All 4', 'every row counted');
+  eq(C.allLabel(2), null, 'two rows need no third');
+});
+// MEASURES (feature): a row says which part was recorded last and how far it got, so two of one play can be told apart
+// IF RED (2): fix before merging; a person would open or delete the wrong one
+// SEEN RED: js/plays-core.js: `b.created - a.created)[0]` -> `a.created - b.created)[0]`
+test('a row names the part last recorded and how far it got', () => {
+  const script = fixtureScript();
+  let p = C.newProduction(script);
+  p = C.addTake(p, { ...take('t1', 'L0003', C.role('MOLLY'), 4800), created: 1 });
+  p = C.addTake(p, { ...take('t2', 'L0002', C.role('FIBBER'), 4800), created: 2 });
+  eq(C.rowLine(p, script), 'FIBBER, 1 of 3 lines', 'the newest take names the part');
+  eq(C.rowLine(complete(script), script), 'Recorded', 'a whole play');
+});
+
 /* ---- The relay ---- */
 
 test('the relay takes parts in any order, the largest suggested (C7)', () => {
@@ -384,6 +407,31 @@ test('a re-take makes the old mix stale: the fingerprint moves, so a new mix is 
 test('mixFileName follows the golden cases (Decision 100, PLAYS-DESIGN 2.14 item 6)', () => {
   const golden = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'mix_file_name.json'), 'utf8'));
   eq(golden.cases.filter((c) => C.mixFileName(c.title, c.ext) !== c.want).map((c) => c.name), [], 'every case');
+});
+
+test('creditsOf follows the golden cases (PLAYS-DESIGN 2.14 rule 11)', () => {
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'credits.json'), 'utf8'));
+  ok(golden.cases.length >= 7, 'cases read');
+  for (const c of golden.cases) {
+    const p = {
+      title: c.script.title, scriptID: c.script.id, chosen: c.chosen,
+      parts: Object.fromEntries(Object.entries(c.performers).map(([id, performer]) => [id, { status: 'done', performer }])),
+      takes: c.takes.map((t) => ({ id: t.id, lineID: t.line, part: t.cue ? C.SOUND : C.linePart(c.script.lines.find((l) => l.id === t.line)), bleed: t.bleed, cue: t.cue })),
+      sound: { slots: c.takes.filter((t) => t.cue).map((t) => ({ id: t.cue, line: t.line, silent: false, sounds: [{ src: { take: t.id } }] })) },
+    };
+    const got = C.creditsOf(p, c.script, { classOnly: c.class });
+    eq({ title: got.title, parts: got.parts.map((x) => [x.part, x.name]), sound: got.sound, artist: got.artist, comment: got.comment }, c.want, c.name);
+  }
+});
+
+test('a class production is a class room, a seat or the Worker class record, never an adult room (PLAYS-DESIGN 2.14 rule 11)', () => {
+  eq([C.classPlay({ room: 'AB', roomKind: 'class' }), C.classPlay({ room: 'AB' }), C.classPlay({}, { seat: { label: 'Sam' } }), C.classPlay({}, null, { class_id: 'k' }),
+    C.classPlay({ room: 'AB', roomKind: 'adult' }), C.classPlay({}, { pid: 'x' })], [true, true, true, true, false, false], 'which are a class\'s');
+});
+
+test('a published drama lists its parts as they first speak, Sound last', () => {
+  const c = (part) => ({ part, name: 'x' });
+  eq(C.pageCredits([c('directions'), c('sound'), c('role:DEMEA')]).map((x) => x.part), ['directions', 'role:DEMEA', 'sound'], 'Sound moves to the end');
 });
 
 test('PlaysEncode.encode without a browser encoder hands back the WAV rung with its name and type', async () => {
@@ -875,6 +923,20 @@ async function listenWithSyntheticBuffers() {
   return { synthetic: synthetic.length, writes, network, production: store.production(p.id) };
 }
 
+// MEASURES (function): a quiet take is heard in the live listen at the level it has in the exported ear drama
+// IF RED (2): hold the merge; quiet readers would be drowned while listening and fine in the export
+// SEEN RED: js/plays-session.js: `, C.gain(entry.take.loudness, entry.take.peak || 0)` -> ``
+test('a live listen plays each take at the gain the export gives it', async () => {
+  const { script, store, p } = await halfRecorded();
+  const quiet = { ...p, takes: p.takes.map(t => ({ ...t, loudness: -26, peak: 0.2 })) };
+  const gains = [];
+  const audio = { async startPlayback() {}, async playTake(_, gain) { gains.push(gain); }, stopPlayback() {}, stop() {} };
+  const voice = { async speak() {}, cancel() {} };
+  await ListenThrough.create({ production: quiet, script, store, audio, voice }).play();
+  eq(gains, [C.gain(-26, 0.2)], 'ten decibels up, to -16 LUFS');
+  ok(gains[0] > 3 && gains[0] < 3.3, String(gains[0]));
+});
+
 test('guard: no synthetic buffer from a live listen-through reaches a take, the mix, an export, or an upload', async () => {
   const run = await listenWithSyntheticBuffers();
   ok(run.synthetic > 0, 'the device voice read the open lines and handed back buffers');
@@ -1180,6 +1242,18 @@ test('sound cues place against the takes as the golden says (B32 §3.3)', () => 
   throwsKind(() => C.buildTimeline(g.script, goldenProduction({ ...g.sound, v: 2 }), { resolveSound: goldenResolver() }), 'soundVersion', 2, 'a newer sound block is refused');
 });
 
+// MEASURES (function): a bed set to Establish is heard alone for those seconds; the line waits, the bed does not move
+// IF RED (2): hold the merge; a person who chose Establish would hear the place under the first word, or lose sync
+// SEEN RED: js/plays-core.js: `const start = nominal() + waiting;` -> `const start = nominal();`
+test('a bed set to Establish keeps its place and its line waits, as the golden says (PLAYS-DESIGN §4.2)', () => {
+  const g = SOUND_GOLDEN;
+  eq(g.expect.establish.length, 2, 'both cases are in the golden');
+  for (const c of g.expect.establish) {
+    sameShape(C.buildTimeline(g.script, goldenProduction(c.sound), { resolveSound: goldenResolver() }), c.want, `establish ${c.name}`);
+  }
+  eq(g.expect.establish[0].want.placements[0].start - g.expect.full.placements[0].start, 144000, '3 s is 144,000 frames at 48 kHz');
+});
+
 test('the duck is computed from the voice takes, as the golden says (B32 §4.2)', () => {
   const g = SOUND_GOLDEN, e = g.expect;
   for (const [depth, points] of Object.entries(e.envelopes)) eq(C.duckEnvelope(e.full.voice, Number(depth), g.sampleRate), points, `breakpoints at ${depth} dB`);
@@ -1423,6 +1497,43 @@ test('a take the microphone heard nothing in is no take, and says so (W12, E5)',
   s.end();
 });
 
+// MEASURES (feature): a clipped take is told "Too loud. Move back." and a faint one "Too quiet. Move closer."; an ordinary one is told nothing; a soft performed cue is not judged
+// IF RED (2): hold the merge; a person would be told the wrong thing, or nothing, about a take
+// SEEN RED: js/plays-core.js: `if (runs >= 2) return 'loud';` -> `if (runs >= 9999) return 'loud';`
+test('a take that is too loud or too quiet says so, is kept, and a performed cue is not judged (§4.7 rule 8)', async () => {
+  const hz = (amplitude) => Float32Array.from({ length: 48000 }, (_, i) => amplitude * Math.sin((2 * Math.PI * 1000 * i) / 48000));
+  const square = hz(2).map(v => Math.max(-1, Math.min(1, v)));
+  const faint = hz(0.008);   // about -45 LUFS
+  const fine = hz(0.3);
+  ok(Math.abs(C.integratedLoudness(faint, 48000) - -45) < 0.5, 'the faint fixture is -45 LUFS');
+  const judge = (x) => C.takeFault(C.integratedLoudness(x, 48000), C.clippedRuns(x));
+  eq([judge(square), judge(faint), judge(fine)], ['loud', 'quiet', null], 'the three fixtures');
+  eq(C.clippedRuns(Float32Array.from([1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0])), 1, 'a run is three or more in a row, counted once');
+  eq([C.takeFault(-50, 2), C.takeFault(null, 9), C.takeFault(-40, 1)], ['loud', null, null], 'loud wins; unmeasured is not judged; -40 itself is not quiet');
+  const { s, store, audio } = await handSession();
+  s.setMode('lines');
+  const said = [];
+  for (const [line, sound] of [['L0006', square], ['L0007', faint], ['L0009', fine]]) {
+    const done = s.record(line);
+    await until(() => audio.open());
+    audio.say(join(zeros(9600), sound, zeros(60000)));
+    s.stopListening();
+    await done;
+    eq(store.production(s.production.id).takes.filter(t => t.lineID === line).length, 1, `${line} is kept`);
+    said.push(C.micRefusal(s.notice));
+  }
+  eq(said, ['Too loud. Move back.', 'Too quiet. Move closer.', null], 'said after each take, and gone at the next');
+  s.end();
+  const sfx = await handSession(C.SOUND);
+  const cut = sfx.s.recordCue('L0004', (p, t) => C.addTake(p, t));
+  await until(() => sfx.audio.open());
+  sfx.audio.say(join(zeros(9600), faint, zeros(60000)));
+  sfx.s.stopListening();
+  await cut;
+  eq([sfx.store.production(sfx.s.production.id).takes.length, sfx.s.notice], [1, null], 'a soft performed cue is kept, and nothing is said');
+  sfx.s.end();
+});
+
 test('an input that dies mid-take ends the take, keeps what it heard, and never reopens (W12, E29)', async () => {
   const { s, store, audio } = await handSession();
   s.setMode('lines');
@@ -1656,6 +1767,89 @@ test('the way on stays disabled until the meter has moved, and silence says so; 
   ok(k.levels.some(v => v > 0.1), 'the level moved');
 });
 
+/* ---- A finished ear drama keeps its sound (PLAYS-DESIGN §11.5a, bible B18): the listener's timeline is the maker's ---- */
+
+// MEASURES (function): a published drama with sound places every line and cue where the maker's mix had them
+// IF RED (2): fix before merging; a listener would hear a different drama from the one that was made
+// SEEN RED: js/plays-core.js: `takes, chosen, sound: drama.sound` -> `takes, chosen, sound: null`
+test('a published drama with sound builds the maker\'s mix from the item\'s files (§11.5a)', () => {
+  const g = SOUND_GOLDEN;
+  const file = (t) => ({ file: `${t.id}.wav`, frames: t.frames, sample_rate: g.sampleRate, loudness: t.loudness, peak: t.peak });
+  const drama = {
+    id: 'd1', sound: g.sound,
+    lines: g.takes.filter(t => g.chosen[t.lineID] === t.id).map(t => ({ line_id: t.lineID, ...file(t) })),
+    performed: g.takes.filter(t => t.id === 'k-door').map(t => ({ take: t.id, ...file(t) })),
+  };
+  const made = C.dramaProduction(g.script, drama);
+  const t = C.buildTimeline(made.script, made.p, { resolveSound: goldenResolver(), withoutMissing: true });
+  const maker = C.buildTimeline(g.script, goldenProduction(g.sound), { resolveSound: goldenResolver() });
+  sameShape(t, { ...maker, placements: maker.placements.map(x => ({ ...x, takeID: `l-${x.lineID}` })) }, 'listener');
+  // A line taken back off the item: the rest still plays, and nothing is asked of the listener.
+  const gone = C.dramaProduction(g.script, { ...drama, lines: drama.lines.filter(x => x.line_id !== 'L0004') });
+  const left = C.buildTimeline(gone.script, gone.p, { resolveSound: goldenResolver(), withoutMissing: true });
+  eq(left.placements.map(x => x.lineID), ['L0001', 'L0002', 'L0005'], 'the removed line is silent');
+});
+
+/* ---- A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a) ---- */
+
+// MEASURES (feature): Add a voice is offered on a part that is several people (ALL, BOTH, TWO SOLDIERS) and on no single person's (ALLAN, FIRST SOLDIER)
+// IF RED (2): hold the merge; a crowd could not be layered, or one person's part could
+// SEEN RED: js/plays-core.js: `if (GROUP_FIRST.includes(words[0])) return true;` -> `if (words[0].startsWith('all')) return true;`
+test('group parts: the golden every platform runs (group_parts.json)', () => {
+  const g = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'group_parts.json'), 'utf8'));
+  eq([C.GROUP_FIRST, C.GROUP_WHOLE, C.GROUP_LAST], [g.first, g.whole, g.last], 'the lists are the golden\'s');
+  eq(g.cases.filter(c => C.groupPart(c.name) !== c.group).map(c => c.name), [], 'names read wrong');
+});
+
+// MEASURES (feature): voices added to a crowd's line are heard together, never past full scale, the line still has one take, and Remove last voice takes one off
+// IF RED (3): stop the release; a recording would be clipped, lost, or doubled
+// SEEN RED: js/plays-core.js: `out[i] *= ceiling / peak;` -> `out[i] *= 1;`
+test('a crowd: three voices are one take under the ceiling, and come off one at a time', async () => {
+  const script = fixtureScript();
+  for (const l of script.lines) if (l.role === 'DOC') l.role = 'ALL';
+  script.roles = script.roles.map(r => (r.name === 'DOC' ? { ...r, name: 'ALL' } : r));
+  const backend = PlayStore.memoryBackend();
+  const store = PlayStore.open(backend);
+  await store.load();
+  let p = await store.create(script);
+  p = C.take(p, script, 'role:ALL', '');
+  await store.save(p);
+  const room = { speaker: null };
+  const audio = fakeAudio(room, false);
+  const begin = audio.beginCapture;
+  let loud = null;
+  // Every line is shouted at 0.6 of full scale, so two or more summed would pass it.
+  audio.beginCapture = (onChunk) => begin((chunk) => { loud = loud || []; onChunk(Float32Array.from(chunk, x => x * 2)); });
+  const end = audio.endCapture;
+  audio.endCapture = () => { const c = end(); return { ...c, samples: Float32Array.from(c.samples, x => x * 2) }; };
+  const s = RecordingSession.create({ production: p, script, part: 'role:ALL', store, audio, voice: signatureVoice(room), check: answered(), sleep: async () => {} });
+  await s.begin();
+  const id = 'L0005';
+  const takes = () => store.production(p.id).takes.filter(t => t.lineID === id);
+  const peakOf = async (t) => C.samplePeak(C.decodeWav(await store.readTake(p.id, t.file)).samples);
+  const files = async () => (await backend.keys(`${p.id}/takes/`)).map(k => k.split('/').pop()).sort();
+  await s.record(id);
+  const first = takes()[0];
+  await s.addVoice(id);
+  await s.addVoice(id);
+  eq([takes().length, takes()[0].id === store.production(p.id).chosen[id], C.voicesIn(takes()[0]).length], [1, true, 3], 'one take, chosen, of three voices');
+  const summed = await peakOf(takes()[0]);
+  ok(summed <= Math.pow(10, -1 / 20) + 1e-6 && summed > 0.85, `the sum peaks at the ceiling (${summed})`);
+  eq((await files()).length, 4, 'three voices and their sum are on the device');
+  eq(C.voicesIn(takes()[0])[0].file, first.file, 'the first voice is the first take\'s file');
+  const before = C.fingerprint(store.production(p.id));
+  await s.removeVoice(id);
+  eq([takes().length, C.voicesIn(takes()[0]).length, (await files()).length], [1, 2, 3], 'one voice off');
+  ok(C.fingerprint(store.production(p.id)) !== before, 'the mix is made again');
+  await s.removeVoice(id);
+  eq([takes().length, takes()[0].file, takes()[0].layers, await files()], [1, first.file, undefined, [first.file]], 'back to the first take alone');
+  for (let i = 0; i < 9; i++) await s.addVoice(id);
+  eq(C.voicesIn(takes()[0]).length, 7, 'six voices more at most');
+  await store.deleteTake(p.id, takes()[0].id);
+  eq(takes().length, 1, 'the chosen take is never deleted');
+  s.end();
+});
+
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;
@@ -1679,6 +1873,6 @@ test('a quiet reader under a loud room\'s threshold is kept whole, not called si
   s.stopListening();
   await done;
   eq(store.production(s.production.id).takes.length - before, 1, 'sound with no onset is still a take');
-  eq(s.notice, null, 'and nothing is refused');
+  eq(s.notice, 'quiet', 'nothing is refused; the take is kept and called quiet');
   s.end();
 });
