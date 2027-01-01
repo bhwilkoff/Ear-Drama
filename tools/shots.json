@@ -1114,13 +1114,22 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Ear drama"
+   "expect": "Ear drama",
+   "tvos": {
+    "gallery": true,
+    "expect": "A Tender Attachment",
+    "real": true
+   }
   },
   "ReadScreenHost": {
    "apple": {
     "gallery": true
    },
-   "expect": "7K3|Tender Attachment"
+   "expect": "7K3|Tender Attachment",
+   "tvos": {
+    "gallery": true,
+    "expect": "7K3|Tender Attachment"
+   }
   },
   "ReadScreenView": {
    "apple": {
@@ -1133,7 +1142,11 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Add a Screen"
+   "expect": "Add a Screen",
+   "tvos": {
+    "gallery": true,
+    "expect": "Add a Screen|4T7"
+   }
   },
   "ReadPairView": {
    "apple": {
@@ -1833,6 +1846,32 @@
     "expect": "On the air|Most heard voices|Start a show"
    },
    "same_as": "ListenScreen"
+  },
+  "AccountScreen_tvOS": {
+   "tvos": {
+    "gallery": true,
+    "expect": "Sign Out",
+    "real": true
+   }
+  },
+  "HistoryScreen_tvOS": {
+   "tvos": {
+    "gallery": true,
+    "expect": "History"
+   }
+  },
+  "PersonScreen_tvOS": {
+   "tvos": {
+    "gallery": true,
+    "expect": "Arthur Q\\. Bryan",
+    "real": true
+   }
+  },
+  "RadioScreen_tvOS": {
+   "tvos": {
+    "gallery": true,
+    "expect": "WTOP|Tonight|Stations"
+   }
   }
  },
  "cannot": {
@@ -1842,16 +1881,12 @@
   "android:VoiceCast, entry": "It is a lookup in the voice casting code, not a screen."
  },
  "owed": [
-  "AccountScreen_tvOS",
   "ContentProvider",
   "ContinueScreen",
   "ContinueView_watchOS",
-  "HistoryScreen_tvOS",
   "MainScene",
   "PanelPresentation, fullScreenCover",
-  "PersonScreen_tvOS",
   "ReadAlongPanel_tvOS",
-  "RadioScreen_tvOS",
   "SeriesAboutReader_tvOS",
   "ShareCodeSheet_tvOS",
   "SharedPlayScreen_tvOS",
