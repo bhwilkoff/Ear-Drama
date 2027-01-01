@@ -271,7 +271,7 @@ For: play a show on the television or speaker a phone sent it to
 ## A play's page
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/PlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
-From: Record > a play
+From: Record > an item
 For: decide to record this play, read it with others, read it alone, or print it
 
 | Element | Who | Came to | How often | Owner |
