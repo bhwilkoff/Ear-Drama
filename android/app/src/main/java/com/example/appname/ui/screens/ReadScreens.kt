@@ -1,5 +1,10 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Group
+import com.example.appname.ui.bleed
+import com.example.appname.ui.FoldButton
+import com.example.appname.ui.printed
 import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.background
 import androidx.core.content.edit
@@ -133,7 +138,7 @@ val LocalReadNav = androidx.compose.runtime.staticCompositionLocalOf { ReadNav()
 
 /** A play page's door: opens an adult room on this play and lands in it (WEB-DESIGN §4.17's twin). */
 @Composable
-fun ReadTogetherButton(script: PlayScript) {
+fun ReadTogetherButton(script: PlayScript, folded: Boolean = false) {
     val container = LocalAppContainer.current
     val nav = LocalReadNav.current
     val scope = rememberCoroutineScope()
@@ -152,11 +157,11 @@ fun ReadTogetherButton(script: PlayScript) {
             } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = ownSay(e) }
         }
     }
-    OutlinedButton(onClick = {
+    FoldButton(Icons.Outlined.Group, "Read together", folded, {
         failure = null
         when (com.example.appname.plays.OwnShare.readDoor(script.isOwn, container.accounts.account.value != null)) {
-            com.example.appname.plays.OwnShare.ReadDoor.Open -> { open(null); return@OutlinedButton }
-            com.example.appname.plays.OwnShare.ReadDoor.NeedsAccount -> { container.plays.accountAsk.value = "Sharing needs an account."; return@OutlinedButton }
+            com.example.appname.plays.OwnShare.ReadDoor.Open -> { open(null); return@FoldButton }
+            com.example.appname.plays.OwnShare.ReadDoor.NeedsAccount -> { container.plays.accountAsk.value = "Sharing needs an account."; return@FoldButton }
             com.example.appname.plays.OwnShare.ReadDoor.AskAgeThenShare -> Unit
         }
         age.ask {
@@ -167,7 +172,7 @@ fun ReadTogetherButton(script: PlayScript) {
                 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = ownSay(e) }
             }
         }
-    }) { Text("Read together") }
+    })
     failure?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium) }
     if (confirming) {
         androidx.compose.material3.AlertDialog(
@@ -509,7 +514,7 @@ private fun ScreenLine(line: ScriptLine?, large: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (line.kind == ScriptLine.Kind.Speech) Text(line.part.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            line.spokenText.ifEmpty { line.source.orEmpty() },
+            printed(ScriptReading.drawn(line, spokenOnly = line.spokenText.isNotBlank())),
             style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyMedium,
             color = if (large) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -655,7 +660,7 @@ internal fun PairContent(code: String?, refusal: String?, onLeave: () -> Unit) {
             style = MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * 2, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified, letterSpacing = 8.sp) },
             modifier = Modifier.semantics { contentDescription = code.orEmpty().toList().joinToString(" ") },
         )
-        Text("On the leader's device: Reading, then Add a screen.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("On the leader's device, choose Add a screen.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         refusal?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error) }
         OutlinedButton(onClick = onLeave, Modifier.focusRequester(leave).tvFocusMark()) { Text("Leave") }
     }
@@ -804,7 +809,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                 val rec = classRecords[p.id]
                 val local = container.plays.store.findShared(p.id)
                 val script = reviewScripts[recordScripts[p.id]]
-                SectionHeader(p.title)
+                SectionHeader(p.title, Modifier.bleed())
                 rec?.let { OwnClassRow(it, classNotSent[p.id], busy) { guard { sendClassScript(container, it, classNotSent) { n -> classNotSent = n }; attempt += 1 } } }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     val room = ClassRooms.codeFor(p.id)
@@ -821,14 +826,14 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     val approved = row.parts.sumOf { it.approved }
                     val again = row.parts.sumOf { it.again }
                     val facts = listOfNotNull("$done of ${n(lines, "line")} recorded", approved.takeIf { it > 0 }?.let { "$it approved" }, again.takeIf { it > 0 }?.let { "$it again" })
-                    ListItem(headlineContent = { Text(row.label) }, trailingContent = { Text(facts.joinToString(" \u00b7 "), style = MaterialTheme.typography.labelMedium) })
+                    ListItem(modifier = Modifier.bleed(), headlineContent = { Text(row.label) }, trailingContent = { Text(facts.joinToString(" \u00b7 "), style = MaterialTheme.typography.labelMedium) })
                 }
             }
             if (made.isEmpty()) Text("No ear drama yet.", style = MaterialTheme.typography.bodySmall)
             if (made.isEmpty()) Button(onClick = onNewProduction) { Text("New ear drama") } else OutlinedButton(onClick = onNewProduction) { Text("New ear drama") }
             if (receivingIdle) OutlinedButton(onClick = { inbox.keepReceiving() }) { Text("Keep receiving takes") }
             if (waiting.isNotEmpty()) {
-                SectionHeader("Review")
+                SectionHeader("Review", Modifier.bleed())
                 waiting.forEach { item ->
                     val line = reviewScripts[recordScripts[item.pid]]?.lines?.firstOrNull { it.id == item.take.lineID }
                     val local = container.plays.store.findShared(item.pid)
@@ -850,15 +855,17 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     )
                 }
             }
-            SectionHeader("Seats")
+            SectionHeader("Seats", Modifier.bleed())
             if (detail?.pinLocked == true) {
                 ListItem(
+                    modifier = Modifier.bleed(),
                     headlineContent = { Text("Card sign-in is locked.", style = MaterialTheme.typography.bodyMedium) },
                     trailingContent = { TextButton(onClick = { act { wire.unlockCards(id) } }, enabled = !busy) { Text("Unlock") } },
                 )
             }
             detail?.seats.orEmpty().forEach { s ->
                 ListItem(
+                    modifier = Modifier.bleed(),
                     headlineContent = { Text(s.label, style = MaterialTheme.typography.bodyMedium) },
                     supportingContent = if (s.claimed) ({ Text("In") }) else null,
                     trailingContent = {
@@ -1081,13 +1088,13 @@ fun CastingBoardContent(
                 if (onShowCode != null) TextButton(onClick = onShowCode) { Text("Show code") }
             }
             if (facts != null) {
-                SectionHeader("Seats")
+                SectionHeader("Seats", Modifier.bleed())
                 val totals = ReadCore.seatTotals(facts.cast, facts.words, assignments, seats)
                 seats.forEach { s ->
                     val t = totals.first { it.seat == s.id }
-                    ListItem(headlineContent = { Text(s.label) }, supportingContent = { Text("${n(t.lines, "line")}, ${n(t.words, "word")}") })
+                    ListItem(modifier = Modifier.bleed(), headlineContent = { Text(s.label) }, supportingContent = { Text("${n(t.lines, "line")}, ${n(t.words, "word")}") })
                 }
-                SectionHeader("Parts")
+                SectionHeader("Parts", Modifier.bleed())
                 // A seat holding two parts, by the lines each of its assignments covers (BIBLE C2).
                 val doubled = ScriptReading.doubledFacts(facts.script, facts.script.castParts.flatMap { p ->
                     seats.mapNotNull { s ->
@@ -1112,6 +1119,7 @@ private fun PartRow(
     var split by remember { mutableStateOf<ReadCore.SceneRange?>(null) }
     Column(Modifier.fillMaxWidth()) {
         ListItem(
+            modifier = Modifier.bleed(),
             headlineContent = { Text(com.example.appname.plays.PartID(f.part).title, style = MaterialTheme.typography.titleMedium) },
             supportingContent = {
                 Column {

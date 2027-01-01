@@ -482,8 +482,8 @@ const SoundStudio = (() => {
         el('span', { class: 'st-h sb-cuenum tabular' }, `Cue ${num.format(i + 1)} of ${num.format(all.length)}${who ? ` · ${who}` : ''}`),
         el('button', { type: 'button', class: 'btn btn-way sb-done', onclick: () => sheet.close() }, 'Done'));
       const words = slot.text
-        ? el('p', { class: 'sb-words' }, el('span', { class: 'rd-sfx-mark' }, icon('speaker')), el('span', { class: 'rd-sfx-text' }, slot.text))
-        : el('p', { class: 'sb-words sb-line' }, ln ? C.spokenText(ln) : '');
+        ? el('p', { class: 'sb-words' }, el('span', { class: 'rd-sfx-mark' }, icon('speaker')), el('span', { class: 'rd-sfx-text' }, slot.text.replaceAll('_', '')))
+        : el('p', { class: 'sb-words sb-line' }, ln ? C.spokenText(ln).replaceAll('_', '') : '');
       const silent = !slot.sounds.length
         ? el('button', { type: 'button', class: 'btn sb-silent', 'aria-pressed': slot.silent ? 'true' : 'false', onclick: () => {
           const sid = ensureCur();

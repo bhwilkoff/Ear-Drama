@@ -1011,7 +1011,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     the line heard with one before and one after, 28 sp body, no focus.
     **A read room's shared screen** (Decision 082, PLAYS-DESIGN §12.2 and §12.10 item 9; built 2026-11-19, Round 3 T5): **Show a reading** is a row in the
     TV's Library (`Route.ReadPair`; also `eardrama://read/pair` and the DEBUG door `appname_start_read_pair`). `ReadPairScreen` asks `POST /v1/read/pair` and shows the
-    pairing code at `displayLarge`, split 3 + 3, with one line ("On the leader's device: Reading, then Add a screen."); it asks `GET /v1/read/pair/{code}` every
+    pairing code at `displayLarge`, split 3 + 3, with one line ("On the leader's device, choose Add a screen."); it asks `GET /v1/read/pair/{code}` every
     2 seconds, replaces an expired code without a word (`ReadPairing`), and when a leader types the code under Reading, Add a screen, the answer is the room as the TV's
     screen: the same panel follows the **room's cursor** (the current line, one before and one after, part names, the room code and how many are here in a corner). The TV never
     asks for typing. It speaks an unheld line only while the leader's Read open parts is on, never during a take; it records nothing, holds no part, never leads;

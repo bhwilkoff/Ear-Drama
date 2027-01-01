@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.ui.bleed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,7 +53,7 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClassSection(endsOn: String?, busy: Boolean, onChangeDate: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit) {
-    SectionHeader("Class")
+    SectionHeader("Class", Modifier.bleed())
     endsOn?.let { Text("Ends ${ClassDates.text(it)}", style = MaterialTheme.typography.bodyMedium) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
         OutlinedButton(onClick = onChangeDate, enabled = !busy) { Text("Change date") }
@@ -67,7 +68,7 @@ internal fun SchoolApproval(busy: Boolean, error: String?, onRecord: (String) ->
     var ok by remember { mutableStateOf(initialChecked) }
     var reference by remember { mutableStateOf(initialReference) }
     var line by remember { mutableStateOf<String?>(null) }
-    SectionHeader("School approval")
+    SectionHeader("School approval", Modifier.bleed())
     Row(
         Modifier.fillMaxWidth().selectable(ok, role = Role.Checkbox, onClick = { ok = !ok }),
         verticalAlignment = Alignment.CenterVertically,

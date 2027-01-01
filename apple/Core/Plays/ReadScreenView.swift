@@ -67,7 +67,7 @@ struct ReadScreenView: View {
         VStack(spacing: Spacing.s2) {
             if let line {
                 if line.kind == .speech { Text(verbatim: line.part.title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
-                Text(verbatim: line.spokenText.isEmpty ? (line.source ?? "") : line.spokenText)
+                Text(ScriptReading.drawn(line, spokenOnly: !line.spokenText.isEmpty))
                     .font(large ? TypeRamp.pageTitle : TypeRamp.body)
                     .foregroundStyle(large ? Color.brandText : Color.brandTextMuted)
                     .multilineTextAlignment(.center)
@@ -331,7 +331,7 @@ struct ReadPairView: View {
                 .foregroundStyle(Color.brandText)
                 .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "")
                 .accessibilityIdentifier("read-pair-code")
-            Text("On the leader\u{2019}s device: Reading, then Add a Screen.")
+            Text("On the leader\u{2019}s device, choose Add a Screen.")
                 .font(TypeRamp.body)
                 .foregroundStyle(Color.brandTextMuted)
                 .multilineTextAlignment(.center)

@@ -565,7 +565,7 @@ internal fun TakesContent(
         line?.let { Text(it, Modifier.padding(horizontal = Spacing.S4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
         LazyColumn(Modifier.weight(1f, fill = false)) {
             items(rows, key = { it.line }) { r ->
-                val words = byId[r.line]?.spokenText.orEmpty().take(80)
+                val words = byId[r.line]?.spokenText.orEmpty().replace("_", "")
                 val take = local?.chosenTake(r.line)
                 val state = when (r.state) {
                     ReadCore.TakeState.Away -> "On ${who(r) ?: "a reader"}'s device"

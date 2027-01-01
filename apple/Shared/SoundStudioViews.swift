@@ -643,9 +643,9 @@ struct SoundBoardView: View {
                         + (speaker.map { " \u{00B7} \($0)" } ?? ""))
                         .font(TypeRamp.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Color.brandTextMuted)
                     if !slot.text.isEmpty {
-                        Text(verbatim: slot.text).font(TypeRamp.body)
+                        Text(verbatim: slot.text.replacingOccurrences(of: "_", with: "")).font(TypeRamp.body)
                     } else if let line = sound.script.lines.first(where: { $0.id == slot.line }) {
-                        Text(verbatim: line.spokenText).font(TypeRamp.body).foregroundStyle(Color.brandTextMuted).lineLimit(2)
+                        Text(verbatim: line.spokenText.replacingOccurrences(of: "_", with: "")).font(TypeRamp.body).foregroundStyle(Color.brandTextMuted).lineLimit(2)
                     }
                 }
                 .accessibilityElement(children: .combine)

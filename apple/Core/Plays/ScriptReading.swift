@@ -475,6 +475,21 @@ nonisolated enum ScriptReading {
         let said: Bool
     }
 
+    /// A line as a screen outside the reader draws it: `_` marks toggle italics and are never shown, and a direction
+    /// or a cue is italic throughout. `spokenOnly` leaves out the directions printed inside a speech.
+    static func drawn(_ line: ScriptLine, spokenOnly: Bool = false) -> AttributedString {
+        var out = AttributedString()
+        var piece = -1
+        for run in runsOf(line) where run.said || !spokenOnly || line.kind != .speech {
+            if !out.characters.isEmpty, run.piece != piece { out += AttributedString(" ") }
+            piece = run.piece
+            var part = AttributedString(run.text)
+            if run.kind != .say { part.inlinePresentationIntent = .emphasized }
+            out += part
+        }
+        return out
+    }
+
     /// A line as printed runs. A speech's pieces are `say` (the words) or `aside` (a printed direction inside
     /// it); a block's text is `plain`, its `_italic_` marks drawn as `em` and never shown.
     static func runsOf(_ line: ScriptLine) -> [Run] {

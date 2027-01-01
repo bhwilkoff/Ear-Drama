@@ -546,7 +546,7 @@ struct ReadTakesContent<Foot: View>: View {
 
     private func takeRow(_ snap: ReadSnapshot, _ row: ReadCore.TakeRow) -> some View {
         let line = room.script.lines.first { $0.id == row.line }
-        let words = String((line?.spokenText ?? "").prefix(80))
+        let words = (line?.spokenText ?? "").replacingOccurrences(of: "_", with: "")
         let take = room.recorder.production?.chosenTake(for: row.line)
         return VStack(alignment: .leading, spacing: Spacing.s1) {
             HStack(alignment: .firstTextBaseline) {

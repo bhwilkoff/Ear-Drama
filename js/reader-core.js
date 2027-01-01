@@ -105,6 +105,22 @@ const ReaderCore = (() => {
   }
 
   /**
+   * A line as a screen outside the reader draws it: `{ text, italic, said }`. `_` marks toggle italics and are never
+   * shown; a direction or a cue is italic throughout. `spokenOnly` leaves out the directions printed inside a speech.
+   */
+  function drawnRuns(line, spokenOnly) {
+    const out = [];
+    let piece = -1;
+    for (const r of runsOf(line)) {
+      if (spokenOnly && line.kind === 'speech' && !r.said) continue;
+      if (out.length && r.piece !== piece) out.push({ text: ' ', italic: false, said: r.said });
+      piece = r.piece;
+      out.push({ text: r.text, italic: r.kind !== 'say', said: r.said });
+    }
+    return out;
+  }
+
+  /**
    * A line as printed runs: `{ kind, text, at }`. A speech's pieces are `say` (the words) or
    * `aside` (a printed direction inside it); a block's text is `plain`, with its `_italic_` marks
    * drawn as `em` and never shown. `at` is the run's offset into PlaysCore.lineText(line), the
@@ -617,5 +633,5 @@ const ReaderCore = (() => {
   const wordCitation = (w) => `${w.book.author}, ${w.book.title}, ${w.book.year}, p. ${w.page}`;
 
   return { readWords, wordsIn, wordFor, wordCitation, spoken, word, textWords, phonemeWordStarts, kokoroWords, phonemeWordCount, ALONG_SPEEDS, alongSpeed, speedLabel, savedSpeed, saveSpeed, alongLine, alongLineAt, dramaPlan, dramaListen, alongFollow, landingPage, alongPanel, closeTo, myLineStep, SIZES, DEFAULT_SIZE, SPACING, LAYOUTS, SPREAD_MIN, GUTTER_MIN_EM, normalizePrefs, perSpread, pageAt, pageContaining, pageCount, lineAtPage,
-           spreadStart, turn, swipeTurn, tapZone, keyTurn, pageLabel, remember, runsOf, spaceBetween, isVerse, layoutOf, verseRows, cueTail };
+           spreadStart, turn, swipeTurn, tapZone, keyTurn, pageLabel, remember, runsOf, drawnRuns, spaceBetween, isVerse, layoutOf, verseRows, cueTail };
 })();

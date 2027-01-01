@@ -441,6 +441,26 @@ object ScriptReading {
         return runs
     }
 
+    /** A run of a line as a screen draws it; [said] is what a performer speaks, as against a printed direction. */
+    data class Drawn(val text: String, val italic: Boolean, val said: Boolean)
+
+    /**
+     * [line] as drawn: `_` marks toggle italics and are never shown, and a direction or a cue is italic throughout.
+     * [spokenOnly] leaves out the directions printed inside a speech.
+     */
+    fun drawn(line: ScriptLine, spokenOnly: Boolean = false): List<Drawn> {
+        val out = ArrayList<Drawn>()
+        var piece = -1
+        for (run in runsOf(line)) {
+            if (spokenOnly && line.kind == ScriptLine.Kind.Speech && !run.said) continue
+            val italic = run.kind != RunKind.Say && (line.kind != ScriptLine.Kind.Speech || run.kind != RunKind.Plain || !run.said)
+            if (out.isNotEmpty() && run.piece != piece) out += Drawn(" ", italic = false, said = run.said)
+            piece = run.piece
+            out += Drawn(run.text, italic, run.said)
+        }
+        return out
+    }
+
     private val NO_SPACE_BEFORE = Regex("^[.,;:!?)\\]\\u2019\\u201D\\u2026\\u2014-]")
     private val NO_SPACE_AFTER = Regex("[(\\[\\u201C\\u2018\\u2014-]$")
 
