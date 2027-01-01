@@ -359,3 +359,20 @@ A class room is entered with its link, or by typing the room code and then the c
 **Why:** typing a code is rare (a link or a QR code is the usual way in) but urgent, so it is in sight as Record opens and takes none of the page from anyone else.
 
 **How to apply:** never a bare code field on a page. A place that asks for a code first says what it opens and who gives it. A class seat on the device puts Your parts first in Yours, so a class code is typed once. Never on Home (Decision 089).
+
+## 107: The Apple TV keeps the other platforms' sections and patterns, and records a part through a person's own iPhone (owner 2027-01-01)
+
+*Date: 2027-01-01*
+
+**Rule**: (1) The Apple TV has the four sections every platform has, Home, Search, Record, and Library, in that order. Plays live in Record, below your own productions, with their own finder; Search loses its Plays scope. Every TV screen starts from the same screen on iPad, Mac, or the web and keeps its names, order, grouping, and verbs. A difference is allowed only for ten feet or the remote, and is written down with its reason. (2) The TV records, with a person's own iPhone as its microphone, their part in a shared ear drama or a reading. Amends 075 and 092 (three entries on a TV), 076 (a read-along panel only), and 082 and 087 (a TV records nothing). Binding text: `docs/tvOS-DESIGN.md` §2.1 and §4.14 to §4.17; designs and build order: `docs/tvOS-PARITY-PLAN-2027-01.md`. Not built yet.
+
+**Why**: asked where plays should live, the owner wrote: *"I don't mind doing it as a fourth top-level entry, but I don't really understand why we wouldn't use a design skill to make sure we got this right and I further don't understand why we would deviate from the design patterns that users would already be aware of from our other platforms. Can we use actual skills for working on functionality and design rather than just guessing at what might work?"* Asked whether the TV may record with a person's own iPhone as its microphone, for their parts in a shared ear drama or a reading, the owner chose *"Yes, with iPhone mic (Recommended)"*. The old rule's reason, that a TV has no microphone, stopped being the whole truth with tvOS 17's Continuity Microphone.
+
+**How to apply**:
+- Before drawing a TV screen, open the picture of its iPad, Mac, or web version, and use a design skill. Put the two side by side before merging.
+- A new ear drama, Try a Line, mixing, sharing a file, and publishing stay off the TV: it may not keep a file. Record This opens the play on a phone.
+- A take on a TV is temporary. The Worker's row, never the file, says a line is recorded.
+- A student's name never shows on a TV (PLAYS-DESIGN §12.12 item 11): no class pages, no seats.
+- Android TV and the other TVs still record nothing: they have no such microphone.
+
+**Who was in the room, who gains, who pays:** the owner answered two questions; people who know the phone app gain a TV app they can already use, and a performer can record from the sofa; the Worker pays one field (`elsewhere`), so that a director's own take made on a TV reaches their phone.
