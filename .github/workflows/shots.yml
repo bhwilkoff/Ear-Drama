@@ -68,9 +68,21 @@ jobs:
           name: shots-apk
           path: ${{ runner.temp }}/shots-apk
       - name: Set up
+        env:
+          NAMES: ${{ matrix.names }}
+          SHAPE: ${{ matrix.shape }}
         run: |
           python3 .engine/fleet-plugin/scripts/shots.py setup
           python3 .engine/fleet-plugin/scripts/shots.py pull
+          # Forget the published pictures of these screens, so a change too small to count as one is still drawn again.
+          python3 - <<'PY'
+          import json, glob, os
+          names = os.environ['NAMES'].split(';')
+          for f in glob.glob(os.environ['SHOTS_HOME'] + '/*/manifest.json'):
+              m = json.load(open(f))
+              m['pairs'] = {k: v for k, v in m['pairs'].items() if k not in {n + '|' + os.environ['SHAPE'] for n in names}}
+              json.dump(m, open(f, 'w'))
+          PY
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Take them
