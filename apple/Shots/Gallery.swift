@@ -206,6 +206,7 @@ extension View {
 #endif
 
 #if DEBUG && SHOTS && os(tvOS)
+import SwiftUI
 /// The TV's half: the pushes no launch door reaches (APP_SHOW).
 struct Gallery: ViewModifier {
     @Environment(AppStore.self) private var store
@@ -252,6 +253,7 @@ extension View {
 #endif
 
 #if DEBUG && SHOTS
+import SwiftUI
 /// A screen that only its owner can open (its state is private): the capture build presses it here, once it is drawn.
 private struct ShotsHook: ViewModifier {
     let name: String
