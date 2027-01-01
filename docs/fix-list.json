@@ -118,5 +118,21 @@
   "look": "2b4dbcd6383e5e2e",
   "seen": "2026-12-30",
   "pr": 103
+ },
+ {
+  "screen": "ListenScreen",
+  "device": "Android phone",
+  "what": "Finding (level 2): show label art runs into the name. In PictureWindow (ui/Grammar.kt) the label art is taller than its window, so its frame line runs through \"Jack Benny Program\" and the art is cut off at the top.",
+  "look": "35ec1e918f5b8ca1",
+  "seen": "2027-01-01",
+  "pr": 114
+ },
+ {
+  "screen": "ListenScreen",
+  "device": "Android tablet",
+  "what": "Finding (level 2): show label art runs into the name. In PictureWindow (ui/Grammar.kt) the label art is taller than its window, so its frame line runs through \"Jack Benny Program\" and the art is cut off at the top.",
+  "look": "35ec1e918f5b8ca1",
+  "seen": "2027-01-01",
+  "pr": 114
  }
 ]
