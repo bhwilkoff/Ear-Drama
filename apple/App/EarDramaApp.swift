@@ -312,7 +312,7 @@ struct RootView: View {
 
     var body: some View {
         platformRoot
-            #if DEBUG && SHOTS && (os(iOS) || os(macOS) || os(tvOS))
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
             .shotsGallery()
             #endif
             .tint(Color.brandSecondary)
