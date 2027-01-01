@@ -19,19 +19,6 @@ struct ShareCard: View {
     let link: String
     var title = ""
     var layout: Layout = .column
-    #if os(iOS)
-    @Environment(\.verticalSizeClass) private var height
-    #endif
-
-    /// A short window (a phone on its side): the code to type stands beside the QR code, so both are on the screen
-    /// without a scroll (iOS-DESIGN §4.19b).
-    private var short: Bool {
-        #if os(iOS)
-        height == .compact && layout != .row
-        #else
-        false
-        #endif
-    }
 
     /// Each link's code is drawn once a run: a shared screen redraws on every move of the room.
     private static var drawn: [String: CGImage] = [:]
@@ -50,11 +37,10 @@ struct ShareCard: View {
     #endif
 
     private var side: CGFloat {
-        if short { return 160 }
         switch layout {
-        case .column: return 208
-        case .big: return 320
-        case .row: return Self.rowSide
+        case .column: 208
+        case .big: 320
+        case .row: Self.rowSide
         }
     }
 
@@ -65,35 +51,22 @@ struct ShareCard: View {
                     plate
                     VStack(alignment: .leading, spacing: Spacing.s1) { words }
                 }
-            } else if short {
-                HStack(alignment: .center, spacing: Spacing.s6) {
-                    plate
-                    VStack(spacing: Spacing.s3) {
-                        VStack(spacing: Spacing.s1) { words }
-                        share
-                    }
-                }
-                .frame(maxWidth: .infinity)
             } else {
                 VStack(spacing: Spacing.s4) {
                     plate
                     VStack(spacing: Spacing.s1) { words }
-                    share
+                    #if !os(tvOS)
+                    if let url = URL(string: link) {
+                        ShareLink(item: url, subject: Text(verbatim: title)) { Text("Share Link") }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("share-card-link")
+                    }
+                    #endif
                 }
                 .frame(maxWidth: .infinity)
             }
         }
         .accessibilityIdentifier("share-card")
-    }
-
-    @ViewBuilder private var share: some View {
-        #if !os(tvOS)
-        if let url = URL(string: link) {
-            ShareLink(item: url, subject: Text(verbatim: title)) { Text("Share Link") }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("share-card-link")
-        }
-        #endif
     }
 
     private var plate: some View {
