@@ -117,6 +117,70 @@ For: give each sound cue in the script a sound
 | Hide Sound Names | someone who wants to choose by ear | choose by ear, not by what it is called | rarely | |
 | Download, beside each kind of sound | someone who will be somewhere with no connection | keep those sounds on this computer | rarely | |
 
+## Sound
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/SoundScreen.kt
+From: Record > an item > Sound
+For: put noises and music into the scene at the lines that call for them
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Each line that calls for a noise, with what is on it | the person making the sounds | see which moments still need something | most visits | |
+| The board for the chosen line | the same person | pick or make the noise for that moment | most visits | |
+
+## Mic check and read along panels
+
+Files: android/app/src/shots/java/com/example/appname/shots/Gallery.kt
+From: Record > an item > Record
+For: see that the microphone hears them, or follow the words as they are read
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Level meter, and the way on | someone about to record | know their voice is coming through | most visits | |
+| The words being read aloud | someone listening along | keep their place | many visits | |
+
+## Cast by ear
+
+Files: apple/Shared/EarScreen.swift
+From: Search > an item > Cast by Ear
+For: remake a broadcast that has no script, voicing the parts heard in it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Each line, with who says it | someone who wants to perform the broadcast | check the words and who speaks them | most visits | |
+| Hearing a line | the same person | listen to how it was said | many visits | |
+
+## Finished drama and play page
+
+Files: apple/Shared/FinishedViews.swift, apple/Shared/PlaysScreens.swift
+From: Record > an item
+For: hear a finished recording, or decide what to do with a play
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Playing the finished recording | someone who made it or was sent it | hear how it turned out | most visits | |
+| Reading and recording the play | someone choosing a play | perform it themselves | many visits | |
+
+## Sound studio page
+
+Files: js/sound-studio.js
+From: Record > an item > Sound
+For: give the scene its noises and music
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The script with a mark at each noise | the person making the sounds | see which moments still need something | most visits | |
+
+## Sound board sheet
+
+Files: js/sound-studio.js
+From: Record > an item > Sound
+For: fill one moment with a noise
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Making or finding a noise for the chosen line | the person making the sounds | have something play at that moment | most visits | |
+
 ## Class review and publishing
 
 Files: apple/Shared/ClassReviewViews.swift, apple/Shared/ClassPrivacyViews.swift
@@ -153,9 +217,9 @@ For: find an answer about the app, or how to reach a person
 | The links to Security, Take-down requests, and For schools | someone with one of those three needs | have a recording they own come off the site | rarely | |
 | The links to eardrama.org and Google Play | someone who came here first | start using it on another device | rarely | |
 
-## Home in the apps
+## Home
 
-Files: android/app/src/main/java/com/example/appname/ui/screens/ListenScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/HomeOnAir.kt, android/app/src/main/java/com/example/appname/data/ItemLead.kt, apple/Shared/ListScreens.swift, apple/Shared/HomeOnAir.swift, apple/Core/Catalog/ItemLead.swift
+Files: android/app/src/main/java/com/example/appname/ui/screens/ListenScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/HomeOnAir.kt, android/app/src/main/java/com/example/appname/data/ItemLead.kt, android/app/src/main/java/com/example/appname/ui/Grammar.kt, apple/Shared/ListScreens.swift, apple/Shared/HomeOnAir.swift, apple/Core/Catalog/ItemLead.swift
 Views: ListenScreen
 From: open
 For: put on an old radio show
@@ -198,7 +262,7 @@ For: choose an episode of one series
 
 ## Episode
 
-Files: index.html, js/app.js, css/styles.css, tv.css
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/ListScreens.swift
 Views: view episode
 From: Search > an item > an item
 For: hear one broadcast
@@ -310,7 +374,7 @@ For: see which lines have been recorded and hear them
 
 ## Shared reading screen
 
-Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js, android/app/src/main/java/com/example/appname/ui/PrintedText.kt, android/app/src/main/java/com/example/appname/plays/ScriptReading.kt, apple/Core/Plays/ShareCard.swift, apple/Core/Plays/ScriptReading.swift
 Views: ReadScreenScreen, ReadScreenView, ReadScreenHost, ReadScreenWindow_macOS
 From: Read together > More > Open the screen
 For: a room reads along from one large screen
@@ -334,9 +398,9 @@ For: put a reading that someone else leads onto this screen
 
 ## Class page
 
-Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/PrivacyUi.kt
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/PrivacyUi.kt, android/app/src/main/java/com/example/appname/ui/Components.kt
 Views: ClassPageScreen
-From: Record > Classes > an item
+From: Record > Classes > a class
 For: a teacher runs a class and sees how each student is doing
 
 | Element | Who | Came to | How often | Owner |
@@ -349,7 +413,7 @@ For: a teacher runs a class and sees how each student is doing
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
 Views: CastingBoardScreen
-From: Record > Classes > an item > Casting
+From: a class > Casting
 For: a teacher gives each student a part
 
 | Element | Who | Came to | How often | Owner |
@@ -379,5 +443,5 @@ For: say where this link does work
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
-| The sentence and the address | someone on a TV | open it on something else | rarely | |
 | Back | the same person | return to the app | most visits | |
+| The sentence and the address | someone on a TV | open it on something else | rarely | |
