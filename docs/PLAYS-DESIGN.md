@@ -591,8 +591,8 @@ within the script and rerecord any line that you'd like to do another take with.
 Additionally, on an iPhone Duo with the screen open, you should be able to see the script on one
 side and the recording featueres on the other."* Research: `R2-script-reader-and-studio.md`
 §4.3 and §4.5; Q9 and Q11 answered (a). Each platform's design doc says the idiom (WEB-DESIGN
-§4.16 item 14, iOS-DESIGN §4.15 "The studio", macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS
-records nothing). Port spec: `docs/research/design/R2-studio-port-brief.md`. Step 4 of §2 (the
+§4.16 item 14, iOS-DESIGN §4.15 "The studio", macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN
+§4.16, a part only, through an iPhone: Decision 107, not built yet; *replaced* 2027-01-01: "tvOS records nothing"). Port spec: `docs/research/design/R2-studio-port-brief.md`. Step 4 of §2 (the
 three modes) is unchanged in what the engine does; this section is where it happens.
 
 1. **Recording happens in the script.** The studio is the reader (§2.7) with "I'm playing" set
@@ -906,6 +906,8 @@ id feeds `follow(lineID)` on every platform. Nothing is guessed.
    the title-safe area (5%). No word mark (ten feet away the line is the unit), no marks, no recording, no Read
    door, no pages, no speed control; it plays at the device's remembered speed (rule 7). The panel never takes
    focus; focus stays on the transport.
+   **Apple TV gains the reader** in its Scroll layout, with speed, in TV2 (Decision 107, owner 2027-01-01; tvOS-DESIGN
+   §4.15; not built yet); the other TVs keep this rule.
 11. **A finished ear drama** (Decision 073: one archive.org item per production, one file per line, named so a
    retry can only overwrite): the file's name is `NNNN-PART.ext` and `NNNN` is the line's **1-based place in
    the script** (`fileName` in `worker/src/plays-archive.js`). The clients play the item's line files in order,
@@ -1241,7 +1243,8 @@ Same verbs, native idioms (`cross-platform-parity-discipline`).
 | Mac | Yes | A production is a window: the reader with the studio as the window's inspector, and the keyboard drives it (Space to record or stop, Return to keep a take, J and K to move by my lines); the best seat for listening through and fixing timing |
 | Android phone, tablet, foldable | Yes | Material 3: the reader with a bottom dock on a phone, a supporting pane when expanded; recording quality varies by device (§4.2) |
 | Web | Yes | The reader with a dock under the page, a studio column from 860 px; "wait for me" pacing only, no sample-accurate cues, and no bleed check beyond level, because a browser cannot capture synthesized speech (08a §3). It cannot see the audio route, so the microphone check asks (§4.3 rule 3). (*Replaced* 2026-12-18: "Yes, with headphones only".) |
-| Apple TV, Google TV, Fire TV, Roku | No | Play back only (research 08 §5). In phase 1 a finished play reaches a TV by AirPlay or Cast from the device that made it |
+| Apple TV | From TV4 (Decision 107, owner 2027-01-01; not built yet) | A part in a shared ear drama or a reading, through the person's own iPhone as the microphone: the reader with the studio in its right pane, one press from any line (tvOS-DESIGN §4.16). Never a new ear drama, since a TV may not keep a file. *Replaced*: "No" |
+| Google TV, Fire TV, Roku (and Apple TV until TV4) | No | Play back only (research 08 §5). In phase 1 a finished play reaches a TV by AirPlay or Cast from the device that made it |
 
 ---
 
@@ -1676,7 +1679,8 @@ the stand-in out of the microphone, and they let the performer hear the scene wi
    microphone does not open, and the session goes on without headphones; a take being recorded is kept as far
    as it went. Nothing ever starts playing from the speaker into an open microphone (E29). Plugged in, cues
    play from the next line. On the web the answer changes only through **Microphone**.
-9. **Bluetooth.** A2DP output counts as headphones. A Bluetooth microphone is still refused for takes (HFP is
+9. **Bluetooth.** An iPhone serving as an Apple TV's microphone is not a Bluetooth microphone and is allowed (Decision 107).
+   A2DP output counts as headphones. A Bluetooth microphone is still refused for takes (HFP is
    narrowband), so the route is headphone output with the built-in or a wired microphone.
 10. **A reading's Record mode and the sound board** use the same check without the headphones question, since
     no cue ever plays there: the name, the meter, **Start recording**. Their takes are `capture: "room"`, as
@@ -1820,7 +1824,7 @@ no take.
 | A script the person added (§13): its castable shape, the working copy it is corrected in (cast by ear: its lines' times, the parts, the place), and the text as pasted | `Scripts/<id>/script.json`, `doc.json`, `row.json`, swapped in together; `Scripts/draft.json` (never on the TV) | ⏳ (R4-7) `filesDir/Scripts/<id>/` | IndexedDB `ed-plays`, object store `scripts`, keys `scripts/<id>/script.json`, `doc.json` and `row.json`; the text being added, `scripts/draft.json` |
 | The rendered mix of a Recorded play | `Plays/<production>/mix.m4a`, rebuilt from the takes whenever they change | the same | IndexedDB, `<production>/mix.wav`, and beside it the share-sized `<production>/mix.m4a` or `mix.ogg` made from it (§2.14 rule 6); `navigator.storage.persist()` is asked when a play is cast |
 | Stand-in audio, transcripts of takes, analytics | Never stored | Never stored | Never stored |
-| Apple TV | Nothing: it records nothing and stores no plays in phase 1 (tvOS writes only to Caches) | | |
+| Apple TV | No production. From TV4 (Decision 107; not built yet), a take waits in `Caches/Takes` until the Worker accepts it, then is deleted; tvOS may empty Caches, so the Worker's row, never the file, says a line is recorded | | |
 
 The web keeps IndexedDB rather than OPFS (decided 2026-10-23): writing a file
 into OPFS from the page needs `createWritable`, which older Safari lacks (it
@@ -2138,7 +2142,7 @@ sounds on its director's board.
 ### §11.7 Phase 2 in the apps (2026-10-24, binding)
 
 The same verbs on the web, iPhone, iPad, Mac, and Android (§8 rule 7); Apple
-TV and the other TVs play back only (rule 12) and offer none of the rest. Recording stays
+TV and the other TVs play back only (rule 12, which Decision 107 amends for Apple TV) and offer none of the rest. Recording stays
 phase 1's, on the device, line by line; phase 2 adds only the link to the
 Worker. Every call goes through the platform's one API client, refreshed
 first (AGENTS.md hard rules). Words on screen are these, on every platform.
@@ -2254,7 +2258,10 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
 11. **Library's Ear dramas** lists this device's productions and, signed in,
     the shared ones this person is in that the device has not opened
     (`GET /productions`); opening one makes it here as in rule 3.
-12. **Apple TV plays back** (§2's table: TVs record nothing). Signed in,
+12. **Apple TV** plays back today; Take Part and Put Down arrive in TV3 and recording through a person's own iPhone in TV4
+    (Decision 107, owner 2027-01-01; tvOS-DESIGN §4.12, §4.16). Inviting and publishing stay off it. A director's own take
+    made on a TV says `elsewhere`, and is relayed to their phone or computer instead of being recorded only. Until then:
+    signed in,
     Library's **Ear dramas** lists the shared productions this person is in
     (`GET /productions`), newest first. Opening one shows the title, each
     part with its state and performer's chosen name, and **Listen
@@ -2408,7 +2415,7 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 | **Sound** | one reader at a time who takes it (table read and rehearse; bible B22) | presses the scene's sound pads, the shared screen plays them, **Stop** fades them (rule below) |
 | **Everyone** | not a person: a group part (§2.9 rule 11a) the leader marks in Table read or Rehearse | every reader's page treats its lines as theirs (§12.3) |
 | **Reader** | everyone else on their own device | follows the lit line, reads their own lines; in Record, records only their own |
-| **Screen** | an Apple TV, a Google TV, a projector's browser (`/read/CODE?screen`), a Mac window, an Android tablet | shows the page large: the current line, one before and two after, speaker names in part hues, the room code and how many are here; reads open parts aloud only when the leader turns on **Read open parts**, and only between takes. Never leads, holds no part, records nothing |
+| **Screen** | an Apple TV, a Google TV, a projector's browser (`/read/CODE?screen`), a Mac window, an Android tablet | shows the page large: the current line, one before and two after, speaker names in part hues, the room code and how many are here; reads open parts aloud only when the leader turns on **Read open parts**, and only between takes. Never leads, holds no part, records nothing. An Apple TV may instead join as a reader, or start and lead a reading (Decision 107; tvOS-DESIGN §4.17; not built yet) |
 
 In a class, only the teacher or the seat the teacher chose leads, and if the leader's device
 drops the room **holds still** ("Waiting for Ms. Ortiz") rather than passing the lead to a
@@ -2627,7 +2634,8 @@ Same verbs, native idioms (R3c §5.4): the web (`/read/CODE`, `?screen`), iPhone
 (iPad drag to cast; the open Duo's outer display shows the current line when folded,
 Decision 080), Mac (a window per class, a Reading menu, a second window on the projector),
 Android phone and tablet. Apple TV and Google TV are the shared screen with a pairing code
-and record nothing (tvOS-DESIGN §4.13, ANDROID-DESIGN's TV panel rule). Apple uses the
+and as that screen record nothing (tvOS-DESIGN §4.13, ANDROID-DESIGN's TV panel rule); an Apple TV also leads and
+reads from TV5 (tvOS-DESIGN §4.17, Decision 107). Apple uses the
 Worker's read room, not SharePlay.
 
 ### §12.8 As built on the Worker (T2, 2026-11-19)
