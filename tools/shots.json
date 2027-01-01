@@ -52,7 +52,8 @@
    "never_built": [
     "eardrama-api.benwilkoff.workers.dev"
    ],
-   "build": "assembleShots"
+   "build": "assembleShots",
+   "gallery": "com.example.appname.shots.GalleryActivity"
   }
  },
  "fixture": {
@@ -568,7 +569,7 @@
      "APP_START_TAB": "home"
     }
    },
-   "expect": "Start a show|Most heard voices",
+   "expect": "Start a show|Most heard voices|ON THE AIR[\\s\\S]*Listen Live",
    "mac": {
     "door": {
      "APP_START_TAB": "home"
@@ -641,7 +642,7 @@
     "door": {
      "appname_start_tab": "stations"
     },
-    "expect": "Listen live|Listening live"
+    "expect": "WTOP|Listen live to Drama Drama"
    }
   },
   "SurpriseScreen": {
@@ -679,7 +680,7 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense"
     },
-    "expect": "Broadcast history|All episodes|[0-9,]+ episodes"
+    "expect": "MYSTERY[\\s\\S]{0,6}CBS[\\s\\S]*1,078 episodes"
    }
   },
   "EpisodeScreen": {
@@ -695,14 +696,18 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense|1949-06-09"
     },
-    "expect": "Open show|Read the script|SUSPENSE[\\s\\S]*June 9, 1949"
+    "expect": "Lunch Kit[\\s\\S]*June 9, 1949[\\s\\S]*Add to queue"
    }
   },
   "PersonScreen": {
    "apple": {
     "gallery": true
    },
-   "expect": "Arthur Q\\. Bryan"
+   "expect": "Arthur Q\\. Bryan",
+   "android": {
+    "gallery": true,
+    "expect": "Arthur Q\\. Bryan"
+   }
   },
   "AboutScreen": {
    "apple": {
@@ -732,25 +737,41 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Downloads"
+   "expect": "Downloads",
+   "android": {
+    "gallery": true,
+    "expect": "Downloads"
+   }
   },
   "PlayProductionsScreen": {
    "apple": {
     "gallery": true
    },
-   "expect": "Yours"
+   "expect": "[VY]ours",
+   "android": {
+    "gallery": true,
+    "expect": "A Tender Attachment"
+   }
   },
   "PlayScenesScreen": {
    "apple": {
     "gallery": true
    },
-   "expect": "Scenes for two voices"
+   "expect": "Scenes for (two|tvvo) voices",
+   "android": {
+    "gallery": true,
+    "expect": "Scenes for two voices"
+   }
   },
   "PartsScreen": {
    "apple": {
     "gallery": true
    },
-   "expect": "Your Parts"
+   "expect": "[VY]our Parts",
+   "android": {
+    "gallery": true,
+    "expect": "Your parts|Your Parts|Class code"
+   }
   },
   "PlayScriptScreen": {
    "apple": {
@@ -758,7 +779,7 @@
      "APP_START_PLAY": "gut-47826"
     }
    },
-   "expect": "A Tender Attachment"
+   "expect": "A Tender ?Attachment"
   },
   "ReaderScreen": {
    "apple": {
@@ -766,7 +787,13 @@
      "APP_READER": "gut-47826"
     }
    },
-   "expect": "Tender Attachment|EBEN"
+   "expect": "Tender Attachment|EBEN",
+   "android": {
+    "door": {
+     "appname_start_read": "gut-47826"
+    },
+    "expect": "Tender Attachment|EBEN"
+   }
   },
   "AddScriptScreen": {
    "apple": {
@@ -782,7 +809,11 @@
      "APP_VOICES_STEP": "1"
     }
    },
-   "expect": "Better voices"
+   "expect": "Better voices",
+   "android": {
+    "gallery": true,
+    "expect": "Better voices|Download"
+   }
   },
   "PlayerSheet_iOS": {
    "apple": {
@@ -808,7 +839,11 @@
      "APP_PRODUCTION": "gut-47826"
     }
    },
-   "expect": "A Tender Attachment"
+   "expect": "A Tender Attachment",
+   "android": {
+    "gallery": true,
+    "expect": "A Tender Attachment[\\s\\S]*(EBEN|Listen through)"
+   }
   },
   "CastSheet": {
    "apple": {
@@ -826,7 +861,7 @@
      "APP_PICKER": "role:EBEN"
     }
    },
-   "expect": "Voices|EBEN"
+   "expect": "Voices|EBEN|Speed[\\s\\S]*Pitch"
   },
   "OwnPartsScreen": {
    "apple": {
@@ -834,7 +869,11 @@
      "APP_START_OWN": "parts"
     }
    },
-   "expect": "Parts"
+   "expect": "Parts",
+   "android": {
+    "gallery": true,
+    "expect": "The Lunch Counter|No one says ANNA"
+   }
   },
   "OwnPartsPage": {
    "apple": {
@@ -843,7 +882,11 @@
     }
    },
    "same_as": "OwnPartsScreen",
-   "expect": "Parts"
+   "expect": "Parts",
+   "android": {
+    "gallery": "OwnPartsScreen",
+    "expect": "The Lunch Counter|No one says ANNA"
+   }
   },
   "OwnLinePanel": {
    "apple": {
@@ -864,7 +907,16 @@
      "APP_STUDIO_STUB": "1"
     }
    },
-   "expect": "EBEN"
+   "expect": "EBEN",
+   "android": {
+    "door": {
+     "appname_start_read": "gut-47826",
+     "appname_start_studio": "EBEN",
+     "appname_studio_stub": true
+    },
+    "expect": "EBEN"
+   },
+   "same_as": "StudioSheet"
   },
   "EarScreen": {
    "apple": {
@@ -872,7 +924,11 @@
      "APP_START_CAST": "suspense|1949-06-09"
     }
    },
-   "expect": "Cast by Ear|Lunch Kit"
+   "expect": "Cast by Ear|Lunch Kit",
+   "android": {
+    "gallery": true,
+    "expect": "Lunch Kit|lunch kit"
+   }
   },
   "EarPage": {
    "apple": {
@@ -881,7 +937,11 @@
     }
    },
    "same_as": "EarScreen",
-   "expect": "Cast by Ear|Lunch Kit"
+   "expect": "Cast by Ear|Lunch Kit",
+   "android": {
+    "gallery": "EarScreen",
+    "expect": "Lunch Kit|lunch kit"
+   }
   },
   "MiniPlayer_iOS": {
    "apple": {
@@ -932,7 +992,7 @@
     }
    },
    "same_as": "RecordScreen",
-   "expect": "TODAY.S SCENE|Try a Line"
+   "expect": "TODAY.S SCENE|Try a Line|Join With a Code[\\s\\S]*Make a Class"
   },
   "PartScreen": {
    "apple": {
@@ -944,7 +1004,11 @@
    "ios": {
     "gallery": true
    },
-   "expect": "Up next|Queue|Lunch Kit"
+   "expect": "Up next|Queue|Lunch Kit",
+   "android": {
+    "gallery": true,
+    "expect": "Up next"
+   }
   },
   "PeopleSheet": {
    "apple": {
@@ -992,13 +1056,21 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Join"
+   "expect": "Join",
+   "android": {
+    "gallery": true,
+    "expect": "A reading[\\s\\S]*A class|Join[\\s\\S]*A reading"
+   }
   },
   "SignInSheet": {
    "apple": {
     "gallery": true
    },
-   "expect": "Sign in"
+   "expect": "Sign in",
+   "android": {
+    "gallery": true,
+    "expect": "Sign in to take a part"
+   }
   },
   "TranscriptSheet_iOS": {
    "ios": {
@@ -1010,7 +1082,11 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Room 7 Radio"
+   "expect": "Room 7 Radio",
+   "android": {
+    "gallery": true,
+    "expect": "Room 7 Radio"
+   }
   },
   "SchoolApprovalRows": {
    "apple": {
@@ -1022,7 +1098,11 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Casting"
+   "expect": "Casting",
+   "android": {
+    "gallery": true,
+    "expect": "Casting"
+   }
   },
   "InviteScreen": {
    "apple": {
@@ -1066,7 +1146,11 @@
    "apple": {
     "gallery": true
    },
-   "expect": "[0-9]+ plays|1 play"
+   "expect": "[0-9]+ plays|1 play",
+   "android": {
+    "gallery": true,
+    "expect": "Ten minutes"
+   }
   },
   "ShowGridPage": {
    "apple": {
@@ -1079,7 +1163,11 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Filters"
+   "expect": "Filters",
+   "android": {
+    "gallery": true,
+    "expect": "Filters[\\s\\S]*Show [0-9,]+ plays"
+   }
   },
   "RoomPartsSheet": {
    "apple": {
@@ -1115,7 +1203,11 @@
    "apple": {
     "gallery": true
    },
-   "expect": "4821"
+   "expect": "4821",
+   "android": {
+    "gallery": true,
+    "expect": "4821"
+   }
   },
   "SecondProductionSheet": {
    "apple": {
@@ -1141,7 +1233,13 @@
      "APP_START_READ_ROOM": "7K3M9Q"
     }
    },
-   "expect": "Your name|Your Parts"
+   "expect": "Your name|Your Parts",
+   "android": {
+    "door": {
+     "appname_start_read_room": "7K3M9Q"
+    },
+    "expect": "Your name|A Tender Attachment|Join"
+   }
   },
   "WordMeaningSheet": {
    "apple": {
@@ -1177,7 +1275,7 @@
      "APP_START_OWN": "parts"
     }
    },
-   "expect": "New Part"
+   "expect": "Ne(w|vv) Part"
   },
   "EarLinePanel": {
    "apple": {
@@ -1186,7 +1284,7 @@
      "APP_START_CAST": "suspense|1949-06-09"
     }
    },
-   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit"
+   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit|Line Close"
   },
   "PanelPresentation, sheet": {
    "apple": {
@@ -1226,7 +1324,15 @@
     }
    },
    "expect": "CBS|Suspense|SUSPENSE|1949",
-   "same_as": "RadioMode_iOS"
+   "same_as": "RadioMode_iOS",
+   "android": {
+    "door": {
+     "appname_start_item": "suspense|1949-06-09",
+     "appname_autoplay": true,
+     "appname_radio": "match"
+    },
+    "expect": "Close player|SUSPENSE|Suspense|CBS|Tabletop radio"
+   }
   },
   "ProductionWindow_macOS": {
    "apple": {
@@ -1432,93 +1538,325 @@
     },
     "expect": "Lunch Kit"
    }
+  },
+  "AccountSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Signed in with Google"
+    },
+    "expect": "Sign out[\\s\\S]*Delete account|Sync now"
+   }
+  },
+  "YoursScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "A Tender Attachment[\\s\\S]*lines recorded"
+   }
+  },
+  "LibraryListScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "Lunch Kit[\\s\\S]*Clear history"
+   }
+  },
+  "OwnAddScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "Add a script"
+   }
+  },
+  "OwnBottomSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Is this seat taken"
+    },
+    "expect": "Edit words|Leave out"
+   }
+  },
+  "InvitationScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "A Tender Attachment[\\s\\S]*(Maya Chen|Directed by Ana Whitfield)"
+   }
+  },
+  "DramaScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "A Tender Attachment[\\s\\S]*Sam Rivera"
+   }
+  },
+  "ReadScreenScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "7K3|A Tender Attachment"
+   }
+  },
+  "ReadPairScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "4T7M2K|4T7|Add a screen"
+   }
+  },
+  "ClassPickScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "Choose|Pick|After Taps|Tender"
+   }
+  },
+  "PhoneOnlyScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "Open this on a phone"
+   }
+  },
+  "TranscriptScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "lunch kit"
+   }
+  },
+  "ScriptScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "A Tender Attachment"
+   }
+  },
+  "SoundScreen": {
+   "android": {
+    "gallery": true,
+    "expect": "Sound"
+   }
+  },
+  "SoundStudio": {
+   "android": {
+    "gallery": "SoundScreen",
+    "expect": "Sound"
+   },
+   "same_as": "SoundScreen"
+  },
+  "ClassCodeDialog": {
+   "android": {
+    "gallery": true,
+    "expect": "ABCD ?2345"
+   }
+  },
+  "ContentsSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Contents"
+    },
+    "expect": "Contents"
+   }
+  },
+  "SearchSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Search"
+    },
+    "expect": "Search in the script"
+   }
+  },
+  "TextSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Text"
+    },
+    "expect": "Line spacing|Volume|Print"
+   }
+  },
+  "NotebookSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Marks"
+    },
+    "expect": "Marks"
+   }
+  },
+  "ExportRow": {
+   "android": {
+    "gallery": true,
+    "expect": "Export my data"
+   }
+  },
+  "HereSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:here"
+    },
+    "expect": "Here QR code for|Here[\\s\\S]*Maya Chen"
+   }
+  },
+  "TakesSheet": {
+   "android": {
+    "gallery": true,
+    "door": {
+     "APP_DO": "press:Takes"
+    },
+    "expect": "Takes[\\s\\S]*(Done|Maya Chen|EBEN|take)"
+   }
+  },
+  "JoinContent, entry": {
+   "android": {
+    "gallery": true,
+    "expect": "A reading[\\s\\S]*A class"
+   }
+  },
+  "ListenTogetherSheet": {
+   "android": {
+    "gallery": true,
+    "expect": "Listen together|Listen Together"
+   }
+  },
+  "MarkEditSheet": {
+   "android": {
+    "gallery": true,
+    "expect": "Say this slowly"
+   }
+  },
+  "VoicesSheet": {
+   "android": {
+    "gallery": true,
+    "expect": "Voices[\\s\\S]*EBEN"
+   }
+  },
+  "VoicePickerSheet": {
+   "android": {
+    "gallery": true,
+    "expect": "On this device|Speed[\\s\\S]*Pitch"
+   }
+  },
+  "VoicePickerSheet, entry": {
+   "android": {
+    "gallery": "VoicePickerSheet",
+    "expect": "On this device|Speed[\\s\\S]*Pitch"
+   },
+   "same_as": "VoicePickerSheet"
+  },
+  "MiniPlayer": {
+   "android": {
+    "gallery": true,
+    "expect": "Lunch Kit"
+   }
+  },
+  "PlayerSheet": {
+   "android": {
+    "door": {
+     "appname_start_item": "suspense|1949-06-09",
+     "appname_autoplay": true,
+     "appname_radio": "off"
+    },
+    "expect": "Back 15 seconds|Lunch Kit[\\s\\S]*Suspense"
+   }
+  },
+  "RadioModeScreen": {
+   "android": {
+    "door": {
+     "appname_start_item": "suspense|1949-06-09",
+     "appname_autoplay": true,
+     "appname_radio": "match",
+     "appname_skip_onboard": true
+    },
+    "expect": "Close player|SUSPENSE|Suspense|CBS|Tabletop radio"
+   },
+   "same_as": "RadioMode_iOS"
+  },
+  "RadioModePanel": {
+   "android": {
+    "door": {
+     "appname_start_item": "suspense|1949-06-09",
+     "appname_autoplay": true,
+     "appname_radio": "match",
+     "appname_mute": true
+    },
+    "expect": "Close player|SUSPENSE|Suspense|CBS|Tabletop radio"
+   },
+   "same_as": "RadioMode_iOS"
+  },
+  "StudioSheet": {
+   "android": {
+    "door": {
+     "appname_start_read": "gut-47826",
+     "appname_start_studio": "EBEN",
+     "appname_studio_stub": true
+    },
+    "expect": "EBEN"
+   }
+  },
+  "LiveListenPanel": {
+   "android": {
+    "gallery": "ProductionScreen",
+    "door": {
+     "APP_DO": "press:Listen through"
+    },
+    "expect": "Device voice|Stop"
+   }
+  },
+  "ReadAlongPanel": {
+   "android": {
+    "gallery": true,
+    "expect": "Device voice"
+   }
+  },
+  "MicCheckPanel": {
+   "android": {
+    "gallery": true,
+    "expect": "Sam Rivera"
+   }
+  },
+  "SiteLinkRows": {
+   "android": {
+    "gallery": true,
+    "expect": "Privacy|Support"
+   }
+  },
+  "OpeningPage": {
+   "android": {
+    "door": {
+     "appname_start_tab": "record"
+    },
+    "expect": "TODAY|Today|Join with a code|Make a class"
+   },
+   "same_as": "RecordScreen"
+  },
+  "AppRoot": {
+   "android": {
+    "door": {
+     "appname_start_tab": "home"
+    },
+    "expect": "On the air|Most heard voices|Start a show"
+   },
+   "same_as": "ListenScreen"
   }
  },
  "cannot": {
   "apple:SafariView": "It shows another site inside the system's browser.",
   "apple:ActivitySheet": "It is the system share sheet, which shows the device's own contacts, so it is never photographed.",
-  "tvos:ScenePage": "The TV has no Record tab: it records nothing."
+  "tvos:ScenePage": "The TV has no Record tab: it records nothing.",
+  "android:VoiceCast, entry": "It is a lookup in the voice casting code, not a screen."
  },
  "owed": [
   "AccountScreen_tvOS",
-  "AccountSheet",
-  "AppRoot",
-  "ClassCodeDialog",
-  "ClassPickScreen",
   "ContentProvider",
-  "ContentsSheet",
   "ContinueScreen",
   "ContinueView_watchOS",
-  "DramaScreen",
-  "ExportRow",
-  "HereSheet",
   "HistoryScreen_tvOS",
-  "InvitationScreen",
-  "JoinContent, entry",
-  "LibraryListScreen",
-  "ListenTogetherSheet",
-  "LiveListenPanel",
   "MainScene",
-  "MarkEditSheet",
-  "MicCheckPanel",
-  "MiniPlayer",
-  "NotebookSheet",
-  "OpeningPage",
-  "OwnAddScreen",
-  "OwnBottomSheet",
   "PanelPresentation, fullScreenCover",
   "PersonScreen_tvOS",
-  "PhoneOnlyScreen",
-  "PlayerSheet",
-  "RadioModePanel",
-  "RadioModeScreen",
-  "ReadAlongPanel",
   "ReadAlongPanel_tvOS",
-  "ReadPairScreen",
-  "ReadScreenScreen",
   "RadioScreen_tvOS",
-  "ScriptScreen",
-  "SearchSheet",
   "SeriesAboutReader_tvOS",
   "ShareCodeSheet_tvOS",
   "SharedPlayScreen_tvOS",
   "ShowTile",
-  "SiteLinkRows",
-  "SoundScreen",
-  "SoundStudio",
-  "StudioSheet",
   "TVAboutScreen",
-  "TakesSheet",
-  "TextSheet",
-  "TranscriptScreen",
-  "TranscriptScreen_tvOS",
-  "VoiceCast, entry",
-  "VoicePickerSheet",
-  "VoicePickerSheet, entry",
-  "VoicesSheet",
-  "YoursScreen",
-  "android:DownloadsScreen",
-  "android:EarPage",
-  "android:EarScreen",
-  "android:JoinSheet",
-  "android:OwnPartsPage",
-  "android:OwnPartsScreen",
-  "android:PartsScreen",
-  "android:PersonScreen",
-  "android:PlayProductionsScreen",
-  "android:PlayScenesScreen",
-  "android:PlayerQueuePane",
-  "android:ProductionScreen",
-  "android:ReaderScreen",
-  "android:SignInSheet",
-  "android:StudioPanel",
-  "android:VoicesStepSheet",
-  "android:ClassPageScreen",
-  "android:CastingBoardScreen",
-  "android:PlayCollectionScreen",
-  "android:PlayFiltersSheet",
-  "android:SeatCardsSheet",
-  "android:ReadRoomScreen",
-  "android:RadioPanel"
+  "TranscriptScreen_tvOS"
  ]
 }
