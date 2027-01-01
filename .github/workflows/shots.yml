@@ -22,88 +22,12 @@ env:
 # An Android change starts this too now, so a newer push waits for a run that is taking pictures instead of cancelling it
 # (and losing what it had not published). A pull request's check is still replaced.
 concurrency:
-  group: shots-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'try' || 'check' }}
+  group: shots-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  shots:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots.yml@main
+  # Android: the capture APK is built when a picture is owed; the bench takes it, and GitHub's emulators daily.
   android:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots-android.yml@main
-  # TEMPORARY, removed before the merge: the branch's Android pictures, on emulators, published nowhere.
-  try:
-    needs: android
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 24
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: 1
-            shape: 'Android phone'
-            names: 'ScriptScreen;ReadScreenScreen;SoundScreen;SoundStudio;TakesSheet;HereSheet;PhoneOnlyScreen'
-          - part: 2
-            shape: 'Android phone'
-            names: 'InvitationScreen;ClassPageScreen;CastingBoardScreen;ReadAlongPanel;MicCheckPanel;ReadPairScreen;ListenScreen'
-          - part: 3
-            shape: 'Android phone sideways'
-            names: 'HereSheet;ScriptScreen;ListenScreen'
-          - part: 4
-            shape: 'Android tablet'
-            names: 'ListenScreen'
-    env:
-      SHOTS_HOME: ${{ github.workspace }}/.shots-set
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: bhwilkoff/UniversalAppTemplate
-          path: .engine
-          sparse-checkout: fleet-plugin
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v8
-        with:
-          name: shots-apk
-          path: ${{ runner.temp }}/shots-apk
-      - name: Set up
-        env:
-          NAMES: ${{ matrix.names }}
-          SHAPE: ${{ matrix.shape }}
-        run: |
-          python3 .engine/fleet-plugin/scripts/shots.py setup
-          python3 .engine/fleet-plugin/scripts/shots.py pull
-          # Forget the published pictures of these screens, so a change too small to count as one is still drawn again.
-          python3 - <<'PY'
-          import json, glob, os
-          names = os.environ['NAMES'].split(';')
-          for f in glob.glob(os.environ['SHOTS_HOME'] + '/*/manifest.json'):
-              m = json.load(open(f))
-              m['pairs'] = {k: v for k, v in m['pairs'].items() if k not in {n + '|' + os.environ['SHAPE'] for n in names}}
-              json.dump(m, open(f, 'w'))
-          PY
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Take them
-        env:
-          SHOTS_REFUSED: ${{ runner.temp }}/refused
-          NAMES: ${{ matrix.names }}
-          SHAPE: ${{ matrix.shape }}
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: echo "$NAMES" | tr ';' '\n' | while read -r n; do SHOTS_APP="$RUNNER_TEMP/shots-apk/capture.apk" timeout 200 python3 .engine/fleet-plugin/scripts/shots.py run --lane android --shape "$SHAPE" --only "$n" --again --max-minutes 3 < /dev/null || echo "not taken $n"; done
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: try-${{ matrix.part }}
-          include-hidden-files: true
-          path: |
-            ${{ github.workspace }}/.shots-set
-            ${{ runner.temp }}/refused
