@@ -177,7 +177,7 @@ struct OnAirHeroBoard: View {
             if beside {
                 HStack(alignment: .center, spacing: 0) {
                     window
-                    words.padding(low ? Spacing.s3 : Spacing.s6)
+                    words.padding(Spacing.s6)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
