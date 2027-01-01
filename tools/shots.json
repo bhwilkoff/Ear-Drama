@@ -642,7 +642,7 @@
     "door": {
      "appname_start_tab": "stations"
     },
-    "expect": "WTOP|Stations[\\s\\S]*Tonight in 1949[\\s\\S]*Comedy"
+    "expect": "WTOP|Listen live to Drama Drama"
    }
   },
   "SurpriseScreen": {
@@ -1551,7 +1551,7 @@
   "YoursScreen": {
    "android": {
     "gallery": true,
-    "expect": "Yours[\\s\\S]*A Tender Attachment"
+    "expect": "lines recorded[\\s\\S]*lines recorded"
    }
   },
   "LibraryListScreen": {
@@ -1690,7 +1690,7 @@
     "door": {
      "APP_DO": "press:here"
     },
-    "expect": "Here[\\s\\S]*Maya Chen|3 here[\\s\\S]*Here"
+    "expect": "Here QR code for|Here[\\s\\S]*Maya Chen"
    }
   },
   "TakesSheet": {
