@@ -898,6 +898,18 @@
    },
    "expect": "Leave out|Edit words"
   },
+  "SoundBoardPanel": {
+   "apple": {
+    "door": {
+     "APP_READER": "gut-47826",
+     "APP_READER_PART": "sound",
+     "APP_READER_STUDIO": "1",
+     "APP_STUDIO_STUB": "1",
+     "APP_SOUND_BOARD": "1"
+    }
+   },
+   "expect": "Cue \\d+ of|CUE \\d+ OF|Hide Sound Names|Leave Silent"
+  },
   "StudioPanel": {
    "apple": {
     "door": {

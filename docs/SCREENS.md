@@ -103,6 +103,7 @@ For: write a note on the words picked in a script
 ## Sound board
 
 Files: apple/Shared/SoundStudioViews.swift, apple/Shared/StudioViews.swift, android/app/src/main/java/com/example/appname/ui/screens/SoundBoard.kt, js/sound-studio.js, css/styles.css
+Views: SoundBoardPanel, SoundScreen, SoundStudio
 From: Record > an item > Sound
 For: give each sound cue in the script a sound
 
@@ -286,7 +287,7 @@ For: decide to record this play, read it with others, read it alone, or print it
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, android/app/src/main/java/com/example/appname/ui/ShareCard.kt
 Views: HereSheet
-From: a reading > N here
+From: Read together > an item
 For: get another person into this reading
 
 | Element | Who | Came to | How often | Owner |
@@ -299,7 +300,7 @@ For: get another person into this reading
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReaderRoom.kt, apple/Shared/ReadRoomReader.swift, js/read-ui.js
 Views: TakesSheet, ReadTakesSheet
-From: a reading > Record > Takes
+From: Read together > Record > Takes
 For: see which lines have been recorded and hear them
 
 | Element | Who | Came to | How often | Owner |
@@ -311,7 +312,7 @@ For: see which lines have been recorded and hear them
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
 Views: ReadScreenScreen, ReadScreenView, ReadScreenHost, ReadScreenWindow_macOS
-From: a reading > More > Open the screen
+From: Read together > More > Open the screen
 For: a room reads along from one large screen
 
 | Element | Who | Came to | How often | Owner |
@@ -323,7 +324,7 @@ For: a room reads along from one large screen
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
 Views: ReadPairScreen, ReadPairView, ReadPairHost
-From: a TV > Show a reading
+From: Record > Show a reading
 For: put a reading that someone else leads onto this screen
 
 | Element | Who | Came to | How often | Owner |
@@ -335,7 +336,7 @@ For: put a reading that someone else leads onto this screen
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/PrivacyUi.kt
 Views: ClassPageScreen
-From: Record > Classes > a class
+From: Record > Classes > an item
 For: a teacher runs a class and sees how each student is doing
 
 | Element | Who | Came to | How often | Owner |
@@ -348,7 +349,7 @@ For: a teacher runs a class and sees how each student is doing
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
 Views: CastingBoardScreen
-From: a class > Casting
+From: Record > Classes > an item > Casting
 For: a teacher gives each student a part
 
 | Element | Who | Came to | How often | Owner |
@@ -361,7 +362,7 @@ For: a teacher gives each student a part
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/OpenPlaysScreens.kt
 Views: InvitationScreen
-From: a link someone sent
+From: open
 For: take a part in a recording a friend is making
 
 | Element | Who | Came to | How often | Owner |
@@ -373,7 +374,7 @@ For: take a part in a recording a friend is making
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt
 Views: PhoneOnlyScreen
-From: a link opened on a TV
+From: open
 For: say where this link does work
 
 | Element | Who | Came to | How often | Owner |

@@ -540,7 +540,7 @@ private struct SoundMeter: View {
 /// The board (§3.2): the slot, In This Cue with the selected sound's placement, Start, Level and Fades, Until and Hear It
 /// in Place; search; the pack's categories; the results; Mine. A sheet with detents on a phone, the studio's pane from
 /// 860 pt, the Mac inspector. `full` (the pane and the inspector) adds the status and transport, since there is no dock.
-struct SoundBoardView: View {
+struct SoundBoardPanel: View {
     let model: StudioModel
     @Bindable var sound: SoundStudio
     var full = false
