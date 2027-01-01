@@ -30,8 +30,10 @@ class ShotsServer : Interceptor {
         val (code, type, body) = when {
             url.host == "github.com" && path.endsWith("/stations.json") -> json(stations())
             url.host == "github.com" && path.endsWith("/tonight.json") -> json(tonight())
-            url.host == "shots.invalid" && path == "/v1/plays/finished" -> json(finished())
+            url.host == "shots.invalid" -> worker(request, path)
+            url.host == "eardrama.org" && path == "/data/plays/library/collections.json" -> json(collections())
             url.host == "archive.org" && path.startsWith("/metadata/") -> json(JSONObject().put("files", JSONArray()))
+            url.host == "archive.org" && path.endsWith(".mp3") -> Triple(200, "audio/wav", SILENCE)
             url.host == "archive.org" && path.endsWith(".vtt") -> answer("text/vtt", VTT)
             url.host == "archive.org" && path.endsWith(".txt") -> answer("text/plain", WORDS.joinToString("\n"))
             isPicture(url.host, path) -> Triple(200, "image/png", picture(url.toString()))
@@ -41,7 +43,7 @@ class ShotsServer : Interceptor {
             .request(request)
             .protocol(Protocol.HTTP_1_1)
             .code(code)
-            .message(if (code == 200) "OK" else "Not Found")
+            .message(if (code < 300) "OK" else "Not Found")
             .header("Content-Type", type)
             .body(body.toResponseBody(type.toMediaType()))
             .build()
@@ -105,6 +107,108 @@ class ShotsServer : Interceptor {
         return JSONObject().put("id", id).put("series", series).put("title", title)
     }
 
+    /** The Worker, as apple/Shots/ShotsServer.swift answers it: invented people only. */
+    private fun worker(request: okhttp3.Request, path: String): Triple<Int, String, ByteArray> {
+        val method = request.method
+        val now = System.currentTimeMillis()
+        // A long poll is held, so the app never asks in a tight loop.
+        if (method == "GET" && path.endsWith("/takes/inbox")) {
+            Thread.sleep(LONG_POLL)
+            return Triple(204, "application/json", ByteArray(0))
+        }
+        if (method == "GET" && path == "/v1/read/$ROOM_CODE" && request.url.queryParameter("gen") != null) Thread.sleep(LONG_POLL)
+        return when {
+            path == "/v1/account" -> json(
+                JSONObject().put("user_id", "u-sam").put("created_at", now - 90 * DAY).put("providers", JSONArray().put("google")).put("last_sync_at", now),
+            )
+            path == "/v1/sync" && method == "GET" -> json(JSONObject().put("server_time", now).put("history", JSONArray()).put("follows", JSONArray()))
+            path == "/v1/sync" || path == "/v1/sync/merge" -> json(JSONObject().put("server_time", now))
+            path == "/v1/plays/consent" -> json(
+                JSONObject().put("version", "shots").put("text", "Your recording is shared with the people in this ear drama.").put("uploads", true).put("publishes", true),
+            )
+            path == "/v1/plays/classes" -> json(JSONObject().put("teaching", JSONArray().put(klass("C1")).put(klass("C2"))).put("member_of", JSONArray()))
+            path == "/v1/plays/classes/C1" || path == "/v1/plays/classes/C2" -> {
+                val seats = JSONArray()
+                NAMES.forEachIndexed { i, name -> seats.put(JSONObject().put("id", "S${i + 1}").put("label", name).put("claimed", i < 2)) }
+                json(klass(path.takeLast(2)).put("access", "name").put("seats", seats))
+            }
+            path == "/v1/plays/classes/C1/progress" -> {
+                val seats = JSONArray()
+                listOf("POLLY", "BIJAH").forEachIndexed { i, role ->
+                    seats.put(
+                        JSONObject().put("seat", "S${i + 1}").put("label", NAMES[i]).put(
+                            "parts", JSONArray().put(JSONObject().put("part", "role:$role").put("lines", 24 - i * 6).put("recorded", 9).put("approved", 4).put("again", 0)),
+                        ),
+                    )
+                }
+                json(JSONObject().put("class_id", "C1").put("productions", JSONArray().put(JSONObject().put("id", "P1").put("title", "After Taps").put("seats", seats))))
+            }
+            path == "/v1/plays/classes/C2/progress" -> json(JSONObject().put("class_id", "C2").put("productions", JSONArray()))
+            path == "/v1/plays/productions/P1" -> json(
+                JSONObject().put("id", "P1").put("scriptID", "gut-49295").put("scriptRevision", "7977c17c8c34").put(
+                    "assignments",
+                    JSONArray().put(JSONObject().put("part", "role:POLLY").put("seat", "S1")).put(JSONObject().put("part", "role:BIJAH").put("seat", "S2")),
+                ),
+            )
+            path == "/v1/plays/productions" -> json(JSONObject().put("productions", JSONArray()))
+            path == "/v1/plays/finished" -> json(finished())
+            path == "/v1/plays/finished/d0" -> json(finished().getJSONArray("productions").getJSONObject(0))
+            path == "/v1/plays/open/invite" -> json(invite())
+            path == "/v1/plays/invites/view" -> json(invite().put("member", false))
+            path == "/v1/read" && method == "POST" -> json(room().put("member_key", "k0").put("transport", "poll"))
+            path == "/v1/read/pair" && method == "POST" ->
+                json(JSONObject().put("pair_code", "4T7M2K").put("pair_key", "shots").put("expires_at", now + 600_000))
+            path == "/v1/read/pair/4T7M2K" -> json(JSONObject().put("paired", false))
+            path == "/v1/read/$ROOM_CODE/join" -> json(room().put("member_key", "k0").put("transport", "poll"))
+            path == "/v1/read/$ROOM_CODE" || path == "/v1/read/$ROOM_CODE/send" -> json(room())
+            else -> Triple(404, "application/json", "{\"error\":\"not_found\"}".toByteArray())
+        }
+    }
+
+    private fun klass(id: String): JSONObject {
+        val young = id == "C2"
+        return JSONObject().put("id", id).put("name", if (young) "Room 4 Players" else "Room 7 Radio")
+            .put("code", if (young) "WXYZ6789" else "ABCD2345").put("under13", young).put("school_consent", false).put("ends_on", "2027-06-15")
+    }
+
+    private fun invite(): JSONObject {
+        val held = mapOf("EBEN" to "Maya Chen", "CLAP" to "Sam Rivera", "HOR" to "Noah Brooks")
+        val parts = JSONArray()
+        listOf("CLAP", "EBEN", "HOR", "TIM", "PIC", "OAK", "LOOP").forEach { role ->
+            val part = JSONObject().put("id", "role:$role").put("lineCount", if (role == "EBEN") 41 else 17)
+                .put("status", if (role == "HOR") "recording" else if (role in held) "done" else "open")
+            held[role]?.let { part.put("performer", it) }
+            parts.put(part)
+        }
+        val members = JSONArray().put(JSONObject().put("name", "Ana Whitfield").put("director", true))
+            .put(JSONObject().put("name", "Sam Rivera").put("director", false))
+        return JSONObject().put("id", "p1").put("scriptID", "gut-47826").put("scriptRevision", "e59dc8559b3a").put("title", "A Tender Attachment")
+            .put("parts", parts).put("members", members).put("takes", JSONArray()).put("chosen", JSONObject()).put("next", "role:TIM")
+    }
+
+    private fun room(): JSONObject {
+        val members = JSONArray()
+        listOf("Sam Rivera", "Maya Chen", "Noah Brooks").forEachIndexed { i, name ->
+            members.put(JSONObject().put("id", "m$i").put("role", "reader").put("name", name).put("live", true))
+        }
+        val now = System.currentTimeMillis()
+        return JSONObject().put("code", ROOM_CODE).put("kind", "adult").put("mode", roomMode).put("script_id", "gut-47826")
+            .put("script_revision", "e59dc8559b3a").put("cursor", "L0003").put("cursor_gen", 1).put("generation", 1).put("locked", false)
+            .put("ended", false).put("leader", "m0").put("read_open", false).put("waiting_for_leader", false)
+            .put("you", JSONObject().put("id", "m0").put("role", "reader").put("name", "Sam Rivera").put("leads", true).put("owner", true).put("receives", true))
+            .put("reads_now", JSONObject().put("part", "role:CLAP").put("members", JSONArray())).put("members", members)
+            .put("present", 3).put("claims", JSONObject().put("role:EBEN", "m1")).put("seats", JSONArray()).put("assignments", JSONArray())
+            .put("done", JSONArray()).put("server_time", now).put("read_at", now - 760_000)
+    }
+
+    /** One editor's shelf of bundled plays, so a collection's page has one to show. */
+    private fun collections(): JSONObject = JSONObject().put(
+        "data", JSONArray().put(
+            JSONObject().put("id", "ten-minutes").put("title", "Ten minutes").put("kind", "data")
+                .put("plays", JSONArray().put("gut-47826").put("gut-49295")),
+        ),
+    ).put("editor", JSONArray())
+
     private fun finished(): JSONObject {
         val dramas = JSONArray()
         listOf("gut-47826" to "A Tender Attachment", "gut-49295" to "After Taps").forEachIndexed { i, (script, title) ->
@@ -118,7 +222,23 @@ class ShotsServer : Interceptor {
         return JSONObject().put("productions", dramas)
     }
 
-    private companion object {
+    companion object {
+        /** A reading room's mode: the gallery asks for `record` where the takes are. */
+        @Volatile var roomMode = "read"
+        const val ROOM_CODE = "7K3M9Q"
+        private const val DAY = 86_400_000L
+        private const val LONG_POLL = 8_000L
+        private val NAMES = listOf("Sam Rivera", "Maya Chen", "Noah Brooks", "Ivy Osei", "Leo Marin", "Zoe Patel")
+
+        /** Two minutes of silence (8 kHz mono WAV), so a player has something to load. */
+        private val SILENCE: ByteArray by lazy {
+            val data = 8000 * 2 * 120
+            val b = java.nio.ByteBuffer.allocate(44 + data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVEfmt ".toByteArray()).putInt(16)
+            b.putShort(1).putShort(1).putInt(8000).putInt(16000).putShort(2).putShort(16).put("data".toByteArray()).putInt(data)
+            b.array()
+        }
+
         const val HOUR = 3600L
         const val SLOTS = 12
         const val SIDE = 512
