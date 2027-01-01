@@ -267,3 +267,107 @@ For: play a show on the television or speaker a phone sent it to
 | --- | --- | --- | --- | --- |
 | The show | someone who sent it from their phone | hear it in the room | most visits | |
 | The credit | someone waiting for it to start | know it was received | most visits | |
+
+## A play's page
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/PlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
+From: Record > a play
+For: decide to record this play, read it with others, read it alone, or print it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Record this | someone who wants to perform the play | make their own recording of it | most visits | |
+| Read | someone choosing | look through the words first | many visits | |
+| Read together | a group | read it aloud, each on their own phone | some visits | |
+| Print | a teacher or director | hand people paper copies | rarely | |
+
+## Here sheet
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, android/app/src/main/java/com/example/appname/ui/ShareCard.kt
+From: a reading > N here
+For: get another person into this reading
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| QR code, address, and code | the person who started the reading | let a friend beside them in | most visits | |
+| Share link | the same person | send it to someone who is elsewhere | some visits | |
+| Each person, with Remove | the leader | put out someone who should not be there | rarely | |
+
+## Takes
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReaderRoom.kt, apple/Shared/ReadRoomReader.swift, js/read-ui.js
+From: a reading > Record > Takes
+For: see which lines have been recorded and hear them
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Each line, with its part, its words, and where it stands | the person collecting the recording | see what is still missing | most visits | |
+| Play, Approve, and Again | the same person or a teacher | hear a line and ask for another try | many visits | |
+
+## Shared reading screen
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
+From: a reading > More > Open the screen
+For: a room reads along from one large screen
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The line being read, with the one before and after | everyone in the room | follow where the reading is | most visits | |
+| QR code, address, code, and who is here | someone who just walked in | join the reading | some visits | |
+
+## Show a reading
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
+From: a TV > Show a reading
+For: put a reading that someone else leads onto this screen
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The code and what to do with it | the leader in the room | connect the screen to their reading | most visits | |
+| Leave | anyone | get out | rarely | |
+
+## Class page
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/PrivacyUi.kt
+From: Record > Classes > a class
+For: a teacher runs a class and sees how each student is doing
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The code, Show code, and Share link | the teacher | get students in | most visits | |
+| Each ear drama, with Start reading, Casting, and each student's progress | the teacher | start today's reading and check the work | most visits | |
+| Seats, names, dates, and Delete class | the teacher | keep the class list right | rarely | |
+
+## Casting board
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
+From: a class > Casting
+For: a teacher gives each student a part
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Each part, with who has it | the teacher | choose who reads what | most visits | |
+| Fill evenly, Clear, and Save | the teacher | share the lines fairly and keep it | most visits | |
+| Each student's line count | the teacher | check nobody has too little | some visits | |
+
+## Invitation
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/OpenPlaysScreens.kt
+From: a link someone sent
+For: take a part in a recording a friend is making
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Each part, with who has it and Take part | the person invited | choose a part to read | most visits | |
+| Play and Listen through | the same person | hear what is recorded so far | some visits | |
+
+## A link for another device
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt
+From: a link opened on a TV
+For: say where this link does work
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The sentence and the address | someone on a TV | open it on something else | rarely | |
+| Back | the same person | return to the app | most visits | |
