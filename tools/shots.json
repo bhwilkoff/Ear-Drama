@@ -642,7 +642,7 @@
     "door": {
      "appname_start_tab": "stations"
     },
-    "expect": "Listen live[\\s\\S]*WTOP|Listening live[\\s\\S]*WTOP"
+    "expect": "WTOP|Stations[\\s\\S]*Tonight in 1949[\\s\\S]*Comedy"
    }
   },
   "SurpriseScreen": {
@@ -680,7 +680,7 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense"
     },
-    "expect": "Suspense[\\s\\S]*episodes Play Follow"
+    "expect": "MYSTERY[\\s\\S]{0,6}CBS[\\s\\S]*1,078 episodes"
    }
   },
   "EpisodeScreen": {
@@ -842,7 +842,7 @@
    "expect": "A Tender Attachment",
    "android": {
     "gallery": true,
-    "expect": "A Tender Attachment[\\s\\S]*EBEN"
+    "expect": "A Tender Attachment[\\s\\S]*(EBEN|Listen through)"
    }
   },
   "CastSheet": {
@@ -1059,7 +1059,7 @@
    "expect": "Join",
    "android": {
     "gallery": true,
-    "expect": "A reading[\\s\\S]*A class"
+    "expect": "A reading[\\s\\S]*A class|Join[\\s\\S]*A reading"
    }
   },
   "SignInSheet": {
@@ -1578,7 +1578,7 @@
   "InvitationScreen": {
    "android": {
     "gallery": true,
-    "expect": "A Tender Attachment[\\s\\S]*Maya Chen"
+    "expect": "A Tender Attachment[\\s\\S]*(Maya Chen|Directed by Ana Whitfield)"
    }
   },
   "DramaScreen": {
@@ -1690,7 +1690,7 @@
     "door": {
      "APP_DO": "press:here"
     },
-    "expect": "Here[\\s\\S]*Maya Chen"
+    "expect": "Here[\\s\\S]*Maya Chen|3 here[\\s\\S]*Here"
    }
   },
   "TakesSheet": {

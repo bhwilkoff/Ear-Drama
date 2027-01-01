@@ -154,6 +154,8 @@ class GalleryActivity : ComponentActivity() {
             }
             // A narrow window keeps some of a bar's actions behind More.
             if (it == 12 && click("More")) delay(500)
+            // A phone held sideways has not drawn a row that is further down the list.
+            if (it in 4..10) scroll()
         }
         failure.value = "no control says $label"
     }
@@ -167,6 +169,11 @@ class GalleryActivity : ComponentActivity() {
         val found = can.firstOrNull { n -> words(n).any { it.equals(label, ignoreCase = true) } }
             ?: can.firstOrNull { n -> words(n).any { it.contains(label, ignoreCase = true) } }
         return found?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() ?: false
+    }
+
+    private fun scroll() {
+        WindowInspector.getGlobalWindowViews().flatMap(::roots).flatMap(::walk)
+            .forEach { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 300f) }
     }
 
     private fun roots(view: View): List<SemanticsNode> = when (view) {
