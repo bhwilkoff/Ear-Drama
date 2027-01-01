@@ -79,7 +79,6 @@ struct ItemLeadTests {
         #expect(!wide.plate && wide.size.height <= cap && wide.size.width <= 700 * 0.45, "a wide picture stands beside the words, not over them")
         // The bar and the board's top edge end at 94 pt on an iPhone 17 Pro; its tab bar starts at 339 pt, the mini player at 282.
         #expect(94 + cap + 16 + 44 < 339, "the row of buttons under the board")
-        #expect(94 + ItemLead.shortHero(screenHeight: 402) <= 282, "the hero's own buttons, over the mini player")
         #expect(ItemLead.window(art: nil, width: 900, maxHeight: ItemLead.headCap(screenHeight: 744)).size.height == 320, "control: an iPad")
     }
 
@@ -126,6 +125,8 @@ struct ItemLeadTests {
     @Test func aPhonesFirstScreenAndItsPortraits() {
         #expect(ItemLead.heroHeight(width: 358, screenHeight: 844) == 358.0 * 2 / 3)
         #expect(ItemLead.heroHeight(width: 343, screenHeight: 667) == 120)
+        #expect(ItemLead.heroColumn(screenHeight: 402) == 208, "a phone sideways keeps Listen Live on the first screen")
+        #expect(ItemLead.heroColumn(screenHeight: 820) == 320)
         let art = Artwork(url: URL(string: "https://upload.example/f.jpg")!, width: 800, height: 1000, face: Artwork.FaceBox(x: 0.3, y: 0.8, w: 0.4, h: 0.2))
         #expect(ItemLead.window(art: art, width: 378).size == CGSize(width: 378, height: 378))
         #expect(ItemLead.headCrop(art) == 1)

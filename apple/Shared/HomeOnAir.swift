@@ -128,7 +128,6 @@ struct OnAirHeroBoard: View {
 
     /// Past a phone's column the window stands beside the words, 320 pt, as on the web.
     private static let besideFrom: CGFloat = 560
-    private static let window: CGFloat = 320
 
     /// The show's label with the evening's year ticked, for a window with no picture.
     private var label: LabelItem {
@@ -142,9 +141,7 @@ struct OnAirHeroBoard: View {
         let genre = series?.genre
         let ink = Color.onBoard(genre)
         let episode = on.episode
-        // A phone on its side: Listen Live stands above the mini player and the tab bar (iOS-DESIGN §4.3g).
-        let low = beside && ItemLead.isShort(screenHeight)
-        let side = low ? min(Self.window, ItemLead.shortHero(screenHeight: screenHeight)) : beside ? Self.window : max(width, 1)
+        let side = beside ? ItemLead.heroColumn(screenHeight: screenHeight) : max(width, 1)
         let short: CGFloat? = beside ? nil : ItemLead.heroHeight(width: max(width, 1), screenHeight: screenHeight)
         let window = PushLink(value: Route.episode(episode.id)) {
             PictureWindow(art: series?.windowArt, name: episode.series, genre: genre, side: side, label: label, height: short)

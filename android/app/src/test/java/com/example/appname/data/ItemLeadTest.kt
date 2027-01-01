@@ -97,6 +97,18 @@ class ItemLeadTest {
         assertTrue("a phone's window stays over the words", !phoneBeside)
     }
 
+    // MEASURES (design): on a phone held sideways Home's hero picture is short enough that the words stand beside it
+    // IF RED (2): fix before merging; the picture fills the screen and hides the show's name and Listen live
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/ItemLead.kt: `val capped = tv || screenHeight < SHORT_WINDOW` -> `val capped = tv`
+    // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
+    @Test fun aSidewaysPhonesHeroLeavesRoomForItsWords() {
+        for (art in listOf(pic("w", 1600, 800), pic("p", 810, 1000), null)) {
+            val (frame, beside) = ItemLead.hero(art, 883f, 412f, tv = false)
+            assertTrue("the window fits between the bars", frame.height <= 208f + 0.01f)
+            assertTrue("the words stand beside it", beside)
+        }
+    }
+
     @Test fun anUploadTaggedTitleGivesWayToTheBroadcastDate() {
         fun ep(title: String?, date: String?, num: Int? = null) = EpisodeRow("s|${date ?: ""}", "s", "Suspense", date, null, num, title, null)
         val own = { r: EpisodeRow -> r.title ?: "" }

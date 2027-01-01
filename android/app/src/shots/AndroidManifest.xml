@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen capture build (tools/shots.json). With no INTERNET permission the system refuses every connection this
+     app tries to make; ShotsSeam answers its requests from invented data before the app starts. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+
+    <application>
+        <!-- The screens no launch door reaches (APP_SHOW). Exported so `am start` can open it; this build only. -->
+        <activity
+            android:name="com.example.appname.shots.GalleryActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.AppName"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true"
+            tools:ignore="ExportedActivity"/>
+        <provider
+            android:name="com.example.appname.shots.ShotsSeam"
+            android:authorities="${applicationId}.shotsseam"
+            android:exported="false"/>
+    </application>
+</manifest>

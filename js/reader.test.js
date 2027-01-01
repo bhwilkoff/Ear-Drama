@@ -253,6 +253,17 @@ test('runs: every printed run maps back to its line\'s words (the anchor marks w
     [true, false, false, false], 'no space before closing punctuation or after an opening one');
 });
 
+// MEASURES (design): the shared reading screen shows printed italics as italics and never an underscore
+// EXPECTS: docs/WEB-DESIGN.md "Printed `_italic_` marks are drawn as italics, never shown"
+// IF RED (2): fix before merging; a room reads raw markup from the big screen
+// SEEN RED: js/reader-core.js: `italic: r.kind !== 'say'` -> `italic: false`
+test('a line outside the reader is drawn with its italics', () => {
+  const draw = (line, spoken) => R.drawnRuns(line, spoken).map(r => [r.text, r.italic]);
+  eq(draw({ kind: 'direction', source: '_Enter_ BEN.' }, true), [['Enter', true], [' BEN.', true]], 'a direction is italic throughout');
+  eq(draw({ kind: 'speech', role: 'A', parts: [{ say: 'This _is_ it.' }, { direction: '_Bows._' }, { say: 'Go.' }] }, true),
+    [['This ', false], ['is', true], [' it.', false], [' ', false], ['Go.', false]], 'the said words alone, stress in italic');
+});
+
 test('the page: verse keeps its lines, a transcriber\'s wrapping is reflowed', () => {
   ok(R.isVerse(['When shall we three meet again?\nIn thunder, lightning, or in rain?']), 'a couplet is verse');
   ok(R.isVerse(['This is the sergeant\nWho, like a good and hardy soldier, fought\n’Gainst my captivity.']), 'a capital after a quote');

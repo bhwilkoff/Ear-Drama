@@ -326,6 +326,19 @@ struct ScriptReadingTests {
                 && !ScriptReading.spaceBetween("(", "x") && !ScriptReading.spaceBetween("a", ", b"))
     }
 
+    // MEASURES (design): the shared reading screen shows printed italics as italics and never an underscore
+    // EXPECTS: docs/WEB-DESIGN.md "Printed `_italic_` marks are drawn as italics, never shown"
+    // IF RED (2): fix before merging; a room reads raw markup from the big screen
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `if run.kind != .say { part.inlinePresentationIntent = .emphasized }` -> `_ = 0`
+    @Test func aLineOutsideTheReaderIsDrawnWithItsItalics() {
+        let direction = ScriptReading.drawn(block("d", "_Enter_ BEN."), spokenOnly: true)
+        #expect(String(direction.characters) == "Enter BEN.")
+        #expect(direction.runs.allSatisfy { $0.inlinePresentationIntent == .emphasized }, "a direction is italic throughout")
+        let said = ScriptReading.drawn(ScriptLine(id: "m", kind: .speech, role: "A", parts: [.say("This _is_ it."), .direction("_Bows._"), .say("Go.")]), spokenOnly: true)
+        #expect(String(said.characters) == "This is it. Go.")
+        #expect(said.runs.filter { $0.inlinePresentationIntent == .emphasized }.map { String(said[$0.range].characters) } == ["is"])
+    }
+
     // MARK: The studio pane
 
     // MEASURES (design): on the open Duo the studio takes a column and the script stays the wider side

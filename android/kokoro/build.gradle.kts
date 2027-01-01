@@ -17,6 +17,7 @@ android {
     buildTypes {
         debug {}
         release {}
+        create("shots") { initWith(getByName("debug")) } // twin of the app's screen capture build type
     }
 
     compileOptions {

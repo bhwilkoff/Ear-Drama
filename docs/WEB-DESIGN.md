@@ -139,7 +139,7 @@ web app follows today.
   - *Replaced* (2026-10-23): "Six destinations, Listen, Series, Radio,
     Plays, Search, Library (05-design-research §8, plus Plays on
     2026-10-23, as the Apple apps carry a Plays tab, Decision 059)."
-- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. A phone's hero window is the board's width, `min(width*2/3, max(120, screen height - 605))` tall.
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. A phone's hero window is the board's width, `min(width*2/3, max(120, screen height - 605))` tall. In the Android app, on a screen under 480 tall (a phone sideways) the window stands beside the words and is at most 208 tall.
   *Replaced* (2026-12-26): a Continue list under the dial and a By length row of their own.
 - **§4.2 Home** (Decision 075; research R2 Concept B) answers what this is
   by playing it, then names the three jobs, then offers rows each filled by
@@ -1708,8 +1708,8 @@ web app follows today.
   carries Read open parts (`read_open`, the leader's message, which the screen obeys); the voice
   stops the moment the cursor moves, so it never sounds during a take. **Pairing**:
   `?read-room=pair&screen=1` (`/read/pair?screen`) is the screen with no code yet: "Show a reading",
-  the pairing code large in tabular figures split 3 + 3, and one line, "On the leader's device:
-  Reading, then Add a screen."; it waits (every 2 s) and becomes the room's screen when a leader
+  the pairing code large in tabular figures split 3 + 3, and one line, "On the leader's device,
+  choose Add a screen."; it waits (every 2 s) and becomes the room's screen when a leader
   adds it, a fresh code replacing an expired one without a word (PLAYS-DESIGN §12.10 item 9).
   The pairing page wears no share card: its code is typed on the leader's device, not at
   `/read`, and an address above it would send people to a field that refuses it.

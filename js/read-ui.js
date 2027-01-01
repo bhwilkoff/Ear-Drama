@@ -735,7 +735,7 @@ const ReadUI = (() => {
       counts.textContent = per.map((c) => `${label(s, c) || 'A reader'} ${num.format(c.recorded)} of ${num.format(c.lines)}`).join(' · ');
       lines.replaceChildren(...rows.map((r) => {
         const l = byId.get(r.line);
-        const words = (C.spokenText(l) || '').slice(0, 80);
+        const words = (C.spokenText(l) || '').replaceAll('_', '');
         const who = r.seat ? seatLabel(s, r.seat) : ((s.members || []).find((m) => m.id === r.holder) || {}).name;
         const state = r.state === 'away' ? `On ${who || 'a reader'}’s device` : STATE[r.state];
         const take = p && p.chosen[r.line] ? p.takes.find((t) => t.id === p.chosen[r.line]) : null;
@@ -957,7 +957,7 @@ const ReadUI = (() => {
       const hue = C.partHue(script, part) || 'none';
       return h.el('div', { class: `rs-line ${cls}` },
         line.kind === 'speech' ? h.el('p', { class: 'rs-who', dataset: { hue } }, C.partTitle(part)) : null,
-        h.el('p', { class: 'rs-words' }, C.printed(C.spokenText(line) || line.source)));
+        h.el('p', { class: 'rs-words' }, ReaderCore.drawnRuns(line, !!C.spokenText(line)).map((r) => (r.italic ? h.el('em', null, r.text) : r.text))));
     };
     function paint() {
       if (my !== token) return;
@@ -1003,7 +1003,7 @@ const ReadUI = (() => {
     const status = h.el('p', { class: 'caption rs-status', role: 'status' });
     body.replaceChildren(h.el('div', { class: 'rs rs-pair' }, h.el('div', { class: 'rs-page' },
       h.el('h1', { class: 'section-header' }, 'Show a reading'), codeEl,
-      h.el('p', { class: 'body' }, 'On the leader’s device: Reading, then Add a screen.'), status)));
+      h.el('p', { class: 'body' }, 'On the leader’s device, choose Add a screen.'), status)));
     let pair = null;
     const fresh = async () => {
       try {

@@ -43,6 +43,10 @@ nonisolated enum ItemLead {
 
     /// The height of a phone's hero window, which is the board's full width (WEB-DESIGN §4.2r, Decision 105). It does
     /// not depend on the history, so Resume never moves the hero.
+    /// The window's side beside the words: 320, or 208 on a screen under 480 tall (a phone sideways), so the show's name
+    /// and Listen Live are on the first screen (the same numbers as Android's `ItemLead.hero`).
+    static func heroColumn(screenHeight: CGFloat) -> CGFloat { screenHeight < 480 ? 208 : column }
+
     static func heroHeight(width: CGFloat, screenHeight: CGFloat) -> CGFloat { min(width * 2 / 3, max(heroMin, screenHeight - heroReserve)) }
 
     /// Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom);
@@ -100,8 +104,6 @@ nonisolated enum ItemLead {
     /// What such a page holds besides the window: the bar, the row of buttons under the board, and the tab bar.
     static let shortReserve: CGFloat = 232
     static let shortMin: CGFloat = 120
-    /// Home's hero keeps its buttons inside the board, so its window is held only by the bar, the mini player, and the tab bar.
-    static func shortHero(screenHeight: CGFloat) -> CGFloat { max(shortMin, screenHeight - 214) }
 
     private static func uncapped(art: Artwork?, width: CGFloat) -> (size: CGSize, plate: Bool) {
         let beside = width >= besideFrom

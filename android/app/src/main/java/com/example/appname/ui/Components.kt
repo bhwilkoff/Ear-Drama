@@ -1,5 +1,8 @@
 package com.example.appname.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -261,6 +264,13 @@ fun SectionCaption(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp),
     )
+}
+
+/** Draws past a column's 16 dp side margin, for a heading or list row that brings its own: the page then has one margin. */
+fun Modifier.bleed(side: Dp = Spacing.S4.dp): Modifier = layout { measurable, constraints ->
+    val past = side.roundToPx()
+    val placed = measurable.measure(constraints.offset(horizontal = past * 2))
+    layout((placed.width - past * 2).coerceAtLeast(0), placed.height) { placed.place(-past, 0) }
 }
 
 @Composable

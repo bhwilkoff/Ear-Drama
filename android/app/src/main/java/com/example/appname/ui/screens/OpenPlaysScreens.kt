@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.ui.theme.onGenreColor
 import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -398,6 +399,8 @@ fun InvitePartRow(
     )
     val mark = script?.let { partMark(it, id) } ?: MaterialTheme.colorScheme.surfaceContainerHigh
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // The initial and the waveform take the color the palette pairs with the mark (design-system.md, color.onGenre).
+    val onMark = script?.partHue(id)?.let { onGenreColor(it, OnAir.colors.dark) } ?: muted
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Spacing.S4.dp, end = Spacing.S2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -413,9 +416,9 @@ fun InvitePartRow(
             Box(Modifier.size(48.dp).clip(CircleShape).background(mark), contentAlignment = Alignment.Center) {
                 val initial = who?.firstOrNull()?.uppercase()
                 if (initial != null) {
-                    Text(initial, style = MaterialTheme.typography.headlineSmall, color = muted, maxLines = 1)
+                    Text(initial, style = MaterialTheme.typography.headlineSmall, color = onMark, maxLines = 1)
                 } else {
-                    Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = onMark, modifier = Modifier.size(24.dp))
                 }
             }
             Spacer(Modifier.width(Spacing.S3.dp))

@@ -420,7 +420,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 
 ## §4 Surfaces
 
-- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. Resume is `HomeResumeSection` (`HomeStarted`, `apple/Core/Player/HomeStarted.swift`); the page is a scroll view with one 16 pt left edge and an `.inlineLarge` title; the hero is `ItemLead.heroHeight`. A held press or a card's menu offers Open Episode and Remove from History.
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. Resume is `HomeResumeSection` (`HomeStarted`, `apple/Core/Player/HomeStarted.swift`); the page is a scroll view with one 16 pt left edge and an `.inlineLarge` title; the hero is `ItemLead.heroHeight`, and on a screen under 480 tall (a phone sideways) its window stands beside the words, 208 square at most (`ItemLead.heroColumn`). A held press or a card's menu offers Open Episode and Remove from History.
   *Replaced* (2026-12-26): Resume above On the air, a Continue list, and a By length row.
 - **§4.1 Home** (Decision 075; the sections and data rules are the web's
   §4.2, shared; this is the iOS idiom). A `ScrollView` of sections, the
@@ -570,8 +570,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   centered (`ItemLead.headCap`). *Replaced:* the window as tall as the picture's own cap, which on an iPhone 12 put Play,
   Follow and Record This under the tab bar. **A phone on its side** (a window under 500 pt tall; picture audit, 2026-12-31) keeps the
   window beside the words, a wide picture too, and caps it at the screen's height less 232 pt (never under 120 pt;
-  `ItemLead.shortReserve`), with 12 pt around the words and a 24 pt strip; Home's hero, whose buttons are in the board, at the
-  screen's height less 214 pt (`ItemLead.shortHero`), clear of the mini player. *Why:* the 320 pt window put Play and Listen
+  `ItemLead.shortReserve`), with 12 pt around the words and a 24 pt strip; Home's hero, whose buttons are in the board, takes a
+  208 pt window on a screen under 480 pt tall (`ItemLead.heroColumn`, as Android does), its buttons clear of the mini player. *Why:* the 320 pt window put Play and Listen
   Live under the tab bar on every phone held sideways. Today's Scene draws its row of buttons above the opening for the same reason
   (§4.1).
 - **§4.3 A series page** carries Follow / Following as the toolbar's

@@ -9,6 +9,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.example.appname.data.ApiClient
+import com.example.appname.data.standIn
 import coil3.request.crossfade
 import com.example.appname.playback.CastRoute
 import dagger.hilt.android.HiltAndroidApp
@@ -45,6 +46,7 @@ class AppNameApplication : Application(), SingletonImageLoader.Factory, Configur
             //   when Supabase is added; refreshes JWT before every call
             //   that hits a Worker / Storage / Edge Function. See the
             //   shared "refresh-before-call" pattern in AGENTS.md.
+            .standIn()
             .build()
     }
 

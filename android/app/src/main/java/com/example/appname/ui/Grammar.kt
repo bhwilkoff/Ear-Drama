@@ -147,12 +147,15 @@ fun gradeMatrix(g: Grade): ColorMatrix {
 /** The title block (Decision 081): the label, drawn from the item's own data on its genre's board. */
 @Composable
 fun TitleBlock(item: LabelItem, modifier: Modifier = Modifier) {
-    LabelArt(
-        item,
-        modifier
-            .clip(WindowShape)
-            .hairline(onBoard(item.genre ?: item.hue).copy(alpha = 0.32f)),
-    )
+    // A label is square. In a wider or taller window it is drawn whole at the smaller side, centered, never past the edges.
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val square = maxWidth == maxHeight
+        LabelArt(
+            item,
+            if (square) Modifier.clip(WindowShape).hairline(onBoard(item.genre ?: item.hue).copy(alpha = 0.32f))
+            else Modifier,
+        )
+    }
 }
 
 /**

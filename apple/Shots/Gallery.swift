@@ -28,7 +28,7 @@ struct Gallery: ViewModifier {
                     Text("NO SUCH SCREEN: \(unknown)").font(.largeTitle).padding().background(.background)
                 }
             }
-            .sheet(item: $sheet) { sheetBody($0.name).shotsSheet() }
+            .sheet(item: $sheet) { $0.body.shotsSheet() }
             .task {
                 guard let name = Self.name else { return }
                 await catalog.whenReady()
@@ -55,14 +55,14 @@ struct Gallery: ViewModifier {
             guard let detail = await catalog.episodeDetail(Self.episode) else { unknown = name; return }
             PlayEpisodeAction(catalog: catalog, player: player, store: store)(detail.episode.id)
             try? await Task.sleep(for: .seconds(2))
-            sheet = Sheet(name: name)
+            present(name)
         case "PeopleSheet", "ReportSheet", "ReportScriptSheet":
             production = await made()
-            sheet = Sheet(name: name)
+            present(name)
         case "AgeQuestionSheet", "ClassCodeSheet", "ConsentSheet", "InviteSignInSheet", "JoinSheet", "SignInSheet",
              "TranscriptSheet_iOS":
             if name == "TranscriptSheet_iOS" { transcript = await catalog.episodeDetail(Self.episode)?.episode }
-            sheet = Sheet(name: name)
+            present(name)
         case "ClassPageScreen": push(.record, Route.classPage("C1"))
         case "SchoolApprovalRows": push(.record, Route.classPage("C2"))
         case "CastingBoardScreen": push(.record, Route.classCasting("C1", "P1"))
@@ -76,7 +76,7 @@ struct Gallery: ViewModifier {
             push(.record, PlayRoute.collection(first))
         case "PlayFiltersSheet":
             await plays.load()
-            sheet = Sheet(name: name)
+            present(name)
         case "RoomPartsSheet", "RoomPeopleSheet", "RoomScreenSheet", "ReadTakesSheet", "RoomSoundSearch":
             guard let script = try? await plays.script(id: "gut-47826") else { unknown = name; return }
             let session = ReadSession.system()
@@ -86,16 +86,16 @@ struct Gallery: ViewModifier {
                 soundPack = SoundPackStore()
                 await soundPack?.load()
             }
-            sheet = Sheet(name: name)
-        case "SeatCardsSheet", "SecondProductionSheet": sheet = Sheet(name: name)
+            present(name)
+        case "SeatCardsSheet", "SecondProductionSheet": present(name)
         case "MarkComposeSheet":
             guard let script = try? await plays.script(id: "gut-47826") else { unknown = name; return }
             reader = ReaderModel(script: script, startLine: nil)
-            sheet = Sheet(name: name)
+            present(name)
         case "CueRecord":
             soundPack = SoundPackStore()
             await soundPack?.load()
-            sheet = Sheet(name: name)
+            present(name)
         #if os(macOS)
         case "ProductionWindow_macOS":
             guard let drama = await made() else { unknown = name; return }
@@ -179,7 +179,11 @@ struct Gallery: ViewModifier {
         }
     }
 
-    private struct Sheet: Identifiable { let name: String; var id: String { name } }
+    /// The sheet's view is built here, from the state just loaded: a `sheet` closure can still see the values of the
+    /// last drawing (all nil), and the sheet came up empty.
+    private func present(_ name: String) { sheet = Sheet(name: name, body: AnyView(sheetBody(name))) }
+
+    private struct Sheet: Identifiable { let name: String; let body: AnyView; var id: String { name } }
 
     private func push(_ tab: AppTab, _ route: some Hashable) {
         store.selectedTab = tab
@@ -187,6 +191,69 @@ struct Gallery: ViewModifier {
     }
 }
 
+extension View {
+    func shotsGallery() -> some View { modifier(Gallery()) }
+
+    /// A sheet on the Mac takes its size from what is in it.
+    @ViewBuilder fileprivate func shotsSheet() -> some View {
+        #if os(macOS)
+        frame(minWidth: 460, minHeight: 480)
+        #else
+        self
+        #endif
+    }
+}
+#endif
+
+#if DEBUG && SHOTS && os(tvOS)
+import SwiftUI
+/// The TV's half: the pushes no launch door reaches (APP_SHOW).
+struct Gallery: ViewModifier {
+    @Environment(AppStore.self) private var store
+    @Environment(CatalogStore.self) private var catalog
+    @State private var unknown: String?
+    private static let name = ProcessInfo.processInfo.environment["APP_SHOW"]
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if let unknown { Text("NO SUCH SCREEN: \(unknown)").font(.largeTitle).padding().background(.black) }
+            }
+            .task {
+                guard let name = Self.name else { return }
+                await catalog.whenReady()
+                // A path set before the shell is on screen draws the page over Home (tvOS-DESIGN §2.1a).
+                for _ in 0..<50 where !store.shellReady { try? await Task.sleep(for: .milliseconds(200)) }
+                try? await Task.sleep(for: .seconds(1.5))
+                switch name {
+                case "AccountScreen_tvOS": push(.library, Route.account)
+                case "HistoryScreen_tvOS": push(.library, LibraryRoute.history)
+                case "PersonScreen_tvOS": push(.search, Route.person("otrr:801"))
+                case "RadioScreen_tvOS": push(.home, Route.stations)
+                case "FinishedDramaScreen": push(.library, Route.drama("d0"))
+                case "ReadScreenHost": push(.library, Route.readScreen(ShotsServer.roomCode))
+                case "ReadPairHost": push(.library, Route.readPair)
+                default: unknown = name
+                }
+            }
+    }
+
+    private func push(_ tab: AppTab, _ route: some Hashable) {
+        store.selectedTab = tab
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            store.push(route)
+        }
+    }
+}
+
+extension View {
+    func shotsGallery() -> some View { modifier(Gallery()) }
+}
+#endif
+
+#if DEBUG && SHOTS
+import SwiftUI
 /// A screen that only its owner can open (its state is private): the capture build presses it here, once it is drawn.
 private struct ShotsHook: ViewModifier {
     let name: String
@@ -203,16 +270,5 @@ private struct ShotsHook: ViewModifier {
 
 extension View {
     func shotsHook(_ name: String, _ act: @escaping () -> Void) -> some View { modifier(ShotsHook(name: name, act: act)) }
-
-    func shotsGallery() -> some View { modifier(Gallery()) }
-
-    /// A sheet on the Mac takes its size from what is in it.
-    @ViewBuilder fileprivate func shotsSheet() -> some View {
-        #if os(macOS)
-        frame(minWidth: 460, minHeight: 480)
-        #else
-        self
-        #endif
-    }
 }
 #endif
