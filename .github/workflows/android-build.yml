@@ -115,6 +115,12 @@ jobs:
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --warning-mode all
 
+      # The capture build (src/shots, tools/shots.json) is built again only on main, so it is compiled here. In a run of its
+      # own: compiled beside the debug build in one run, the Kotlin daemon ran out of memory.
+      - name: The screen capture build compiles
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+        run: ./gradlew :app:compileShotsKotlin --no-daemon
+
       - name: Lint the release build (warnings are errors; app/lint.xml holds the reasons)
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
         run: ./gradlew :app:lintRelease --no-daemon

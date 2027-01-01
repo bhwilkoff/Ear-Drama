@@ -5,7 +5,7 @@ name: Screen pictures
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'android/**', 'pulse/**']
+    paths-ignore: ['docs/**', '**/*.md', 'pulse/**']
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', 'pulse/**']
   schedule:
@@ -19,10 +19,15 @@ permissions:
 env:
   NATIVE_PICTURES: simulator
 
+# An Android change starts this too now, so a newer push waits for a run that is taking pictures instead of cancelling it
+# (and losing what it had not published). A pull request's check is still replaced.
 concurrency:
   group: shots-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   shots:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots.yml@main
+  # Android: the capture APK is built when a picture is owed; the bench takes it, and GitHub's emulators daily.
+  android:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots-android.yml@main

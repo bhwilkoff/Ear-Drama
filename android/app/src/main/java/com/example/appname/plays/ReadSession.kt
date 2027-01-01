@@ -1,5 +1,6 @@
 package com.example.appname.plays
 
+import com.example.appname.data.standIn
 import com.example.appname.account.WorkerApi
 import com.example.appname.account.WorkerException
 import io.ktor.http.HttpMethod
@@ -169,7 +170,7 @@ interface ReadWire {
     fun socket(code: String, listener: ReadSocketListener): ReadSocket?
 }
 
-class WorkerReadWire(private val worker: WorkerApi, private val ok: OkHttpClient = OkHttpClient()) : ReadWire {
+class WorkerReadWire(private val worker: WorkerApi, private val ok: OkHttpClient = OkHttpClient.Builder().standIn().build()) : ReadWire {
     private fun at(code: String) = "/v1/read/" + URLEncoder.encode(code, "UTF-8")
 
     private suspend fun <T> guarded(block: suspend () -> T): T = try {
