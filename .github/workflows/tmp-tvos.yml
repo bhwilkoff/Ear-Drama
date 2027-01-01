@@ -38,3 +38,52 @@ jobs:
           name: shots-tvos
           path: build/bench/capture-tv.zip
           retention-days: 3
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SHOTS_HOME: ${{ github.workspace }}/shots-set
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          repository: bhwilkoff/UniversalAppTemplate
+          path: .engine
+          sparse-checkout: fleet-plugin
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Set up
+        run: |
+          python3 .engine/fleet-plugin/scripts/shots.py setup
+          python3 .engine/fleet-plugin/scripts/shots.py pull
+          gh run download 53179377460 -n shots-apk -D "$RUNNER_TEMP/shots-apk"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Take what the branch changed, in an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: SHOTS_APP="$RUNNER_TEMP/shots-apk/capture.apk" python3 .engine/fleet-plugin/scripts/shots.py run --lane android --max-minutes 45
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: shots-android
+          path: |
+            shots-set/*/
+            !shots-set/venv/**
+            !shots-set/*.git/**
+          retention-days: 3
