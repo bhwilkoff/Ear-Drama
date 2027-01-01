@@ -271,6 +271,7 @@ For: play a show on the television or speaker a phone sent it to
 ## A play's page
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/PlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
+Views: ScriptScreen
 From: Record > an item
 For: decide to record this play, read it with others, read it alone, or print it
 
@@ -284,6 +285,7 @@ For: decide to record this play, read it with others, read it alone, or print it
 ## Here sheet
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, android/app/src/main/java/com/example/appname/ui/ShareCard.kt
+Views: HereSheet
 From: a reading > N here
 For: get another person into this reading
 
@@ -296,6 +298,7 @@ For: get another person into this reading
 ## Takes
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReaderRoom.kt, apple/Shared/ReadRoomReader.swift, js/read-ui.js
+Views: TakesSheet, ReadTakesSheet
 From: a reading > Record > Takes
 For: see which lines have been recorded and hear them
 
@@ -307,6 +310,7 @@ For: see which lines have been recorded and hear them
 ## Shared reading screen
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
+Views: ReadScreenScreen, ReadScreenView, ReadScreenHost, ReadScreenWindow_macOS
 From: a reading > More > Open the screen
 For: a room reads along from one large screen
 
@@ -318,6 +322,7 @@ For: a room reads along from one large screen
 ## Show a reading
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, apple/Core/Plays/ReadScreenView.swift, js/read-ui.js
+Views: ReadPairScreen, ReadPairView, ReadPairHost
 From: a TV > Show a reading
 For: put a reading that someone else leads onto this screen
 
@@ -329,6 +334,7 @@ For: put a reading that someone else leads onto this screen
 ## Class page
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/PrivacyUi.kt
+Views: ClassPageScreen
 From: Record > Classes > a class
 For: a teacher runs a class and sees how each student is doing
 
@@ -341,6 +347,7 @@ For: a teacher runs a class and sees how each student is doing
 ## Casting board
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt
+Views: CastingBoardScreen
 From: a class > Casting
 For: a teacher gives each student a part
 
@@ -353,6 +360,7 @@ For: a teacher gives each student a part
 ## Invitation
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/OpenPlaysScreens.kt
+Views: InvitationScreen
 From: a link someone sent
 For: take a part in a recording a friend is making
 
@@ -364,6 +372,7 @@ For: take a part in a recording a friend is making
 ## A link for another device
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt
+Views: PhoneOnlyScreen
 From: a link opened on a TV
 For: say where this link does work
 
