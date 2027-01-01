@@ -109,6 +109,8 @@ struct ItemLeadTests {
     @Test func aPhonesFirstScreenAndItsPortraits() {
         #expect(ItemLead.heroHeight(width: 358, screenHeight: 844) == 358.0 * 2 / 3)
         #expect(ItemLead.heroHeight(width: 343, screenHeight: 667) == 120)
+        #expect(ItemLead.heroColumn(screenHeight: 402) == 208, "a phone sideways keeps Listen Live on the first screen")
+        #expect(ItemLead.heroColumn(screenHeight: 820) == 320)
         let art = Artwork(url: URL(string: "https://upload.example/f.jpg")!, width: 800, height: 1000, face: Artwork.FaceBox(x: 0.3, y: 0.8, w: 0.4, h: 0.2))
         #expect(ItemLead.window(art: art, width: 378).size == CGSize(width: 378, height: 378))
         #expect(ItemLead.headCrop(art) == 1)

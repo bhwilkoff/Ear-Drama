@@ -19,16 +19,20 @@ object ItemLead {
     fun cappedPlate(frame: Window, width: Float): Boolean = frame.plate && width >= BESIDE_FROM && frame.width < width * PLATE_SPAN_MIN
 
     /**
-     * Home's hero: its window, and whether the words stand beside it. A TV caps the picture at [TV_HERO_PICTURE], so
-     * the name and Listen live are drawn on the first screen and not under a full-screen picture where a focus ring cannot be seen.
+     * Home's hero: its window, and whether the words stand beside it. A TV, and a window under [SHORT_WINDOW] tall (a
+     * phone sideways), cap the picture at [TV_HERO_PICTURE], so the name and Listen live are drawn on the first screen.
      */
     fun hero(art: Artwork?, width: Float, screenHeight: Float, tv: Boolean): Pair<Window, Boolean> {
         if (!tv && width < BESIDE_FROM) return Window(width, heroHeight(width, screenHeight), false) to false
-        var frame = window(art, width, if (tv) TV_HERO_PICTURE else null)
-        // window() caps only a plate; on a TV the label and an upright portrait are held to the same height.
-        if (tv && frame.height > TV_HERO_PICTURE) frame = Window(frame.width * TV_HERO_PICTURE / frame.height, TV_HERO_PICTURE, frame.plate)
+        val capped = tv || screenHeight < SHORT_WINDOW
+        var frame = window(art, width, if (capped) TV_HERO_PICTURE else null)
+        // window() caps only a plate; the label and an upright portrait are held to the same height.
+        if (capped && frame.height > TV_HERO_PICTURE) frame = Window(frame.width * TV_HERO_PICTURE / frame.height, TV_HERO_PICTURE, frame.plate)
         return frame to (width >= BESIDE_FROM && (!frame.plate || cappedPlate(frame, width)))
     }
+
+    /** Under this window height (dp) the screen is a phone held sideways: Material's compact height class. */
+    const val SHORT_WINDOW = 480f
 
     /** What a phone's first screen holds besides the hero's window: bars, Resume, the words, and the actions (dp). */
     const val HERO_RESERVE = 605f
