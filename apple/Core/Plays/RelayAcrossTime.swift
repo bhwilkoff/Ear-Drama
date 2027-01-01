@@ -217,6 +217,11 @@ nonisolated struct KeychainSeatVault: SeatKeyVault {
 #else
 nonisolated struct KeychainSeatVault: SeatKeyVault {
     var service = "app.eardrama.seat"
+    /// A test run keeps secrets in memory and never touches a keychain: a test Mac may
+    /// have none, and one write then raises a dialog on the owner's screen (2027-01-01).
+    static let underTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        || NSClassFromString("XCTestCase") != nil
+    private static let testMemory = MemorySeatVault()
     private func query(_ classID: String) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: classID]
         #if os(macOS)
@@ -225,6 +230,7 @@ nonisolated struct KeychainSeatVault: SeatKeyVault {
         return q
     }
     func key(forClass classID: String) -> String? {
+        if Self.underTests { return Self.testMemory.key(forClass: classID) }
         var q = query(classID)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -233,6 +239,7 @@ nonisolated struct KeychainSeatVault: SeatKeyVault {
         return String(data: d, encoding: .utf8)
     }
     func set(_ key: String, forClass classID: String) {
+        if Self.underTests { Self.testMemory.set(key, forClass: classID); return }
         let update: [String: Any] = [kSecValueData as String: Data(key.utf8), kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
         if SecItemUpdate(query(classID) as CFDictionary, update as CFDictionary) == errSecItemNotFound {
             var add = query(classID)
@@ -240,7 +247,10 @@ nonisolated struct KeychainSeatVault: SeatKeyVault {
             SecItemAdd(add as CFDictionary, nil)
         }
     }
-    func forget(classID: String) { SecItemDelete(query(classID) as CFDictionary) }
+    func forget(classID: String) {
+        if Self.underTests { Self.testMemory.forget(classID: classID); return }
+        SecItemDelete(query(classID) as CFDictionary)
+    }
 }
 #endif
 
