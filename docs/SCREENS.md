@@ -7,6 +7,7 @@ they want, and never names the control. The Owner column holds only the owner's 
 ## Record
 
 Files: apple/Shared/RecordScreen.swift, apple/Shared/TodaysScene.swift, apple/Shared/PlayFind.swift, apple/Shared/PageParts.swift, apple/Shared/HomeBrowse.swift, apple/Shared/OwnScreens.swift, apple/Shared/PlaysScreens.swift, apple/App/EarDramaApp.swift, apple/macOS/ContentView_macOS.swift, android/app/src/main/java/com/example/appname/ui/screens/RecordScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/PlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/LibrarySides.kt, android/app/src/main/java/com/example/appname/ui/screens/SharedPlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/AppRoot.kt, css/styles.css, index.html, js/plays-ui.js, js/app.js, apple/Shared/ScriptReader.swift
+Views: view plays
 From: Record
 For: choose a play or a scene and record it, or go on with one already started
 
@@ -58,6 +59,7 @@ For: correct the words of one line
 ## Reader
 
 Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js, css/styles.css, tv.css
+Views: NotebookSheet
 From: Record > Read
 For: read a play, alone or aloud with a part
 
@@ -73,6 +75,7 @@ For: read a play, alone or aloud with a part
 ## Studio
 
 Files: apple/Shared/StudioViews.swift, apple/Shared/ScriptReader.swift, apple/Shared/SoundStudioViews.swift, js/studio.js, css/styles.css, android/app/src/main/java/com/example/appname/ui/screens/StudioUi.kt, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt
+Views: StudioPanel
 From: Record > Read > Record
 For: perform one part of a play line by line, reading from the script the whole time
 
@@ -142,6 +145,7 @@ For: see that the microphone hears them, or follow the words as they are read
 ## Cast by ear
 
 Files: apple/Shared/EarScreen.swift
+Views: EarScreen
 From: Search > an item > Cast by Ear
 For: remake a broadcast that has no script, voicing the parts heard in it
 
@@ -153,6 +157,7 @@ For: remake a broadcast that has no script, voicing the parts heard in it
 ## Finished drama and play page
 
 Files: apple/Shared/FinishedViews.swift, apple/Shared/PlaysScreens.swift
+Views: DramaScreen, ProductionScreen
 From: Record > an item
 For: hear a finished recording, or decide what to do with a play
 
@@ -164,6 +169,7 @@ For: hear a finished recording, or decide what to do with a play
 ## Sound studio page
 
 Files: js/sound-studio.js
+Views: dialog attach in sound-studio.js
 From: Record > an item > Sound
 For: give the scene its noises and music
 
@@ -220,7 +226,7 @@ For: find an answer about the app, or how to reach a person
 ## Home
 
 Files: android/app/src/main/java/com/example/appname/ui/screens/ListenScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/HomeOnAir.kt, android/app/src/main/java/com/example/appname/data/ItemLead.kt, android/app/src/main/java/com/example/appname/ui/Grammar.kt, apple/Shared/ListScreens.swift, apple/Shared/HomeOnAir.swift, apple/Core/Catalog/ItemLead.swift
-Views: ListenScreen
+Views: ListenScreen, ContentView_macOS
 From: open
 For: put on an old radio show
 
@@ -263,7 +269,7 @@ For: choose an episode of one series
 ## Episode
 
 Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/ListScreens.swift
-Views: view episode
+Views: view episode, EpisodeScreen, EpisodeScreen_tvOS
 From: Search > an item > an item
 For: hear one broadcast
 
