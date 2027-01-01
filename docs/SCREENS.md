@@ -152,6 +152,22 @@ For: find an answer about the app, or how to reach a person
 | The links to Security, Take-down requests, and For schools | someone with one of those three needs | have a recording they own come off the site | rarely | |
 | The links to eardrama.org and Google Play | someone who came here first | start using it on another device | rarely | |
 
+## Home in the apps
+
+Files: android/app/src/main/java/com/example/appname/ui/screens/ListenScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/HomeOnAir.kt, android/app/src/main/java/com/example/appname/data/ItemLead.kt, apple/Shared/ListScreens.swift, apple/Shared/HomeOnAir.swift, apple/Core/Catalog/ItemLead.swift
+From: opening the app
+For: put on an old radio show
+
+On a phone held sideways, the show on now, its name, and the button that plays it are all on the first screen.
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| On the air, with the show's name and Listen Live | someone who wants company | hear whatever is playing now | most visits | |
+| Start a show | someone choosing for the evening | find a series to follow | most visits | |
+| Resume | someone partway through an episode | carry on from where they stopped | many visits | |
+| The station dial, and All Stations | someone in a mood for one kind of story | hear a mystery, or a comedy, right now | many visits | |
+| Surprise | someone who cannot decide | be handed something | some visits | |
+
 ## Listening home
 
 Files: index.html, js/app.js, css/styles.css, tv.css
