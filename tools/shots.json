@@ -642,7 +642,7 @@
     "door": {
      "appname_start_tab": "stations"
     },
-    "expect": "Listen live|Listening live"
+    "expect": "Listen live[\\s\\S]*WTOP|Listening live[\\s\\S]*WTOP"
    }
   },
   "SurpriseScreen": {
@@ -680,7 +680,7 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense"
     },
-    "expect": "Broadcast history|All episodes|[0-9,]+ episodes"
+    "expect": "Suspense[\\s\\S]*episodes Play Follow"
    }
   },
   "EpisodeScreen": {
@@ -696,7 +696,7 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense|1949-06-09"
     },
-    "expect": "Open show|Read the script|SUSPENSE[\\s\\S]*June 9, 1949"
+    "expect": "Lunch Kit[\\s\\S]*June 9, 1949[\\s\\S]*Add to queue"
    }
   },
   "PersonScreen": {
