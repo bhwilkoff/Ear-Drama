@@ -588,6 +588,13 @@ struct MarkComposeSheet: View {
     @State private var text: String
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
+    #if os(iOS)
+    /// A phone held sideways: the keyboard leaves room for one line of the words and a short field.
+    @Environment(\.verticalSizeClass) private var heightClass
+    private var short: Bool { heightClass == .compact }
+    #else
+    private let short = false
+    #endif
 
     init(model: ReaderModel, compose: MarkCompose) {
         self.model = model
@@ -610,17 +617,18 @@ struct MarkComposeSheet: View {
     private var disabled: Bool { compose.kind == .note && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        let content = VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(words).font(TypeRamp.body).lineLimit(4)
+        let content = VStack(alignment: .leading, spacing: short ? Spacing.s2 : Spacing.s4) {
+            Text(words).font(TypeRamp.body).lineLimit(short ? 1 : 4)
             if compose.kind == .note {
-                TextField("Note", text: $text, prompt: fieldPrompt("Note"), axis: .vertical).lineLimit(3...8).pageField(focused: $focused)
+                TextField("Note", text: $text, prompt: fieldPrompt("Note"), axis: .vertical).lineLimit(short ? 1...2 : 3...8).pageField(focused: $focused)
             } else {
                 TextField("Label", text: $text, prompt: fieldPrompt("Label")).pageField(focused: $focused)
                     .onChange(of: text) { _, new in if new.count > MarksCore.labelMax { text = String(new.prefix(MarksCore.labelMax)) } }
             }
             Spacer(minLength: 0)
         }
-        .padding(Spacing.s4)
+        .padding(.horizontal, Spacing.s4)
+        .padding(.vertical, short ? Spacing.s2 : Spacing.s4)
         .onAppear { focused = true }
         .accessibilityIdentifier("mark-compose")
         #if os(iOS)

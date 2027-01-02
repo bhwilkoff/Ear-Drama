@@ -436,12 +436,13 @@ struct PlayScenesScreen: View {
     let voices: Int
     @Environment(PlaysLibrary.self) private var plays
 
-    /// Two columns on every upright iPhone (375 pt less the margins and the gap is 165 each). The Mac's column is a card's
-    /// own width, so a title keeps the room it has on a rail.
-    #if os(macOS)
-    private static let column = SceneCard.width
+    /// Two columns on every upright iPhone (375 pt less the margins and the gap is 165 each). A wider window keeps a
+    /// card's own width, so a title keeps the room it has on a rail.
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var column: CGFloat { widthClass == .compact ? 160 : SceneCard.width }
     #else
-    private static let column: CGFloat = 160
+    private let column = SceneCard.width
     #endif
 
     private var title: String { "Scenes for \(["", "", "two", "three", "four"][min(4, max(0, voices))]) voices" }
@@ -449,7 +450,7 @@ struct PlayScenesScreen: View {
     var body: some View {
         let all = FindCore.sceneRows(plays.rows, voices: voices)
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.column), spacing: Spacing.s3, alignment: .top)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: Spacing.s3, alignment: .top)],
                       alignment: .leading, spacing: Spacing.s3) {
                 ForEach(all) { SceneCard(hit: $0, fills: true) }
             }
