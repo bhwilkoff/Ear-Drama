@@ -63,16 +63,18 @@ page." The chart stays: iOS-DESIGN §4.2b, "The Genre-by-decade field in the res
 **Changes a rule.** iOS-DESIGN R11c: "The field sits beside the grid at regular width and above it on iPhone." WEB-DESIGN §6.4c: "From
 1024 px the field sits beside the grid." Both become: *beside the grid where there is room, and after the first rows of shows where
 there is not.* Copy "pictures before charts" into WEB-DESIGN §6.4c, and point to it from iOS, macOS, and Android's R11c. iOS-DESIGN
-§4.2 gains: *at compact width the field is always drawn.*
+§4.2 gains: *on the iPhone and iPad the field is always drawn, under the title.*
 
 **Build**
 
-1. `apple/Shared/ListScreens.swift`, `SearchScreen`: at compact width use
-   `.searchable(text:, placement: .navigationBarDrawer(displayMode: .always), prompt:)`, as Record does. Regular width keeps the
-   system's own place, which is right on the iPad. First check on a phone with iOS 26 or later whether the tab's own field
+1. `apple/Shared/ListScreens.swift`, `SearchScreen`: on the iPhone and the iPad use
+   `.searchable(text:, placement: .navigationBarDrawer(displayMode: .always), prompt:)`, as Record does at both widths. On the iPad
+   the field is now a small one in the corner, its words cut to "Titles, people, spoken...", and newcomers began with a show
+   instead. Record's runs the width of the page under the title. The Mac keeps its toolbar field. First check on a phone with iOS 26 or later whether the tab's own field
    (`Tab(role: .search)`) still opens from the tab bar. If both show, keep the one in the page.
 2. The same file, `results(_:proxy:)`, the stacked branch: draw the count line, the heading, the first **six** tiles, then the
-   field under the heading **By decade and genre** (Apple has no heading there now, and the web does), then the rest and Show More.
+   field under the heading **By decade and genre** (Apple has no heading there now, and the web does), then the rest and Show More. Beside
+   the grid it gets the same heading: on the iPad nobody knew what the chart was for.
    Under six shows, the field follows them all. A to Z keeps its letters and draws no field at compact width.
 3. `apple/Core/Catalog/GrammarRules.swift`, `BrowseLayout`: `sideMinColumns` is 3. Make it 2 on the Mac, where the column is
    about 800 wide. The iPad keeps 3.
@@ -367,7 +369,7 @@ Each is a line or two. Each needs a picture before and after.
 | The title is shown twice, in the bar and in the head, on a show, a person, an ear drama, and a play. Draw the bar's when the head has scrolled away, as Android's episode page does | `ListScreens.swift`, `PlaysScreens.swift`, and the Android screens | a UI test: no bar title at the top, and one after a swipe. VoiceOver still reads the page's name |
 | On an iPhone the script begins on its second page, and the first holds the title and the parts alone. The web's "front ... opens the flow". Begin the script under the front when a heading and two speeches fit there. An act still opens a page | `apple/Core/Plays/ScriptPagination.swift:461`; iOS-DESIGN §4.15 | `ScriptReadingTests`: The Reckoning's first line is on page 1 at 402 by 874; Hamlet's Act 1 opens page 2 |
 | Android's Stations writes two times, "1:00 PM · 7:00 PM ET", with no word on either. Keep the time it plays here. The first broadcast's time is on the episode's page | `ui/screens/RadioScreen.kt`; WEB-DESIGN §6.4f says both, so change it there first, on every platform | a row has one time |
-| Stations opens on Tonight, which cannot be played until its evening starts. Newcomers who wanted to know what they would join pressed its arrow and missed the line under each station. Put Tonight first only while it is on; before that, under the stations | `apple/Shared/RadioScreen.swift`, `ui/screens/RadioScreen.kt`, `js/app.js`; iOS-DESIGN §4.9 and WEB-DESIGN §6.4f | the first row has a play button at noon, and Tonight is first during its hours |
+| Stations opens on Tonight, which cannot be played until its evening starts. Newcomers who wanted to know what they would join pressed its arrow and missed the line under each station. Put Tonight first only while it is on; before that, under the stations | `apple/Shared/RadioScreen.swift`, `ui/screens/RadioScreen.kt`, `js/app.js`; iOS-DESIGN §4.9 says "Tonight in 19xx first", so change it there and in WEB-DESIGN §4.9 | the first row has a play button at noon, and Tonight is first during its hours |
 | A rail of shows on an iPhone's person page stops at the margin. Let it run to the screen's edge, as Home's do | `ListScreens.swift`, `PersonScreen` | the last tile's `maxX` passes the margin |
 | Library's two sides on an iPhone stand 47 px in from the title. iOS-DESIGN: "The title and the search field stand on the page's margin" | `LibraryScreen` | both `minX` are equal |
 | Android's Library tab is a bookmark, and the other platforms have books | `ui/AppRoot.kt:80` (`Icons.Filled.Bookmarks`) | the icon is `LibraryBooks` |
@@ -412,7 +414,7 @@ Nielsen's ten, out of 5, across the platforms seen. 38 of 50.
 
 ## What was looked at and left alone
 
-- **Home** on the iPhone, iPad, and web, **Stations**, **Library**, **Search beside the grid** on the iPad and a wide web page, **Record** on
+- **Home** on the iPhone, iPad, and web, **Library**, **Search** on a wide web page, **Record** on
   the iPad and web, the web's class page, and the web's class code page do their jobs. Leave them.
 - **Join's words** explain two kinds of code. They are long, and they were chosen after people got them wrong. Leave them.
 - **Today's Scene** on Android once showed a play for 14 voices. That was the small catalog the pictures are taken with, not the rule.
