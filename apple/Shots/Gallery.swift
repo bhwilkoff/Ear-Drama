@@ -185,9 +185,16 @@ struct Gallery: ViewModifier {
 
     private struct Sheet: Identifiable { let name: String; let body: AnyView; var id: String { name } }
 
+    /// The tab first, then the push: a stack that has not been drawn yet can drop a route pushed in the same turn, and the
+    /// picture is then of the tab's root (iPad and Duo, Jan 1, 2027). Asked once more when the path is still empty.
     private func push(_ tab: AppTab, _ route: some Hashable) {
         store.selectedTab = tab
-        store.push(route)
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            store.push(route)
+            try? await Task.sleep(for: .seconds(2))
+            if store.paths[tab]?.isEmpty ?? true { store.push(route) }
+        }
     }
 }
 

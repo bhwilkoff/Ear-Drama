@@ -166,7 +166,8 @@ class GalleryActivity : ComponentActivity() {
         fun words(n: SemanticsNode) =
             n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-        val can = nodes.filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
+        // A disabled control takes the press and does nothing (Listen through before its voices load): wait for it.
+        val can = nodes.filter { it.config.getOrNull(SemanticsActions.OnClick) != null && SemanticsProperties.Disabled !in it.config }
         val found = can.firstOrNull { n -> words(n).any { it.equals(label, ignoreCase = true) } }
             ?: can.firstOrNull { n -> words(n).any { it.contains(label, ignoreCase = true) } }
         return found?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() ?: false

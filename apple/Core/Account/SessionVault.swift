@@ -23,6 +23,11 @@ nonisolated struct KeychainVault: SessionVault {
 nonisolated struct KeychainVault: SessionVault {
     var service = "app.eardrama.session"
     var account = "worker"
+    /// A test run keeps secrets in memory and never touches a keychain: a test Mac may
+    /// have none, and one write then raises a dialog on the owner's screen (2027-01-01).
+    static let underTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        || NSClassFromString("XCTestCase") != nil
+    private static let testMemory = MemoryVault()
 
     private var query: [String: Any] {
         var q: [String: Any] = [
@@ -37,6 +42,7 @@ nonisolated struct KeychainVault: SessionVault {
     }
 
     func load() -> WorkerSession? {
+        if Self.underTests { return Self.testMemory.load() }
         var q = query
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -46,6 +52,7 @@ nonisolated struct KeychainVault: SessionVault {
     }
 
     func save(_ session: WorkerSession) {
+        if Self.underTests { Self.testMemory.save(session); return }
         guard let data = try? JSONEncoder().encode(session) else { return }
         let update: [String: Any] = [
             kSecValueData as String: data,
@@ -59,6 +66,7 @@ nonisolated struct KeychainVault: SessionVault {
     }
 
     func clear() {
+        if Self.underTests { Self.testMemory.clear(); return }
         SecItemDelete(query as CFDictionary)
     }
 }
