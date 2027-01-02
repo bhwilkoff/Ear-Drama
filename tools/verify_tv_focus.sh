@@ -32,6 +32,13 @@ TAG="${TV_FOCUS_TAG:-APPFOCUS}"
 PASS=0
 FAIL=0
 
+# A device with an accessibility service on is doing a job with it, and uiautomator suspends every such service.
+ON="$($ADB -s "$SERIAL" shell settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')"
+if [ "$ON" != "null" ]; then
+  echo "Left alone: an accessibility service is on, or the device did not say ($ON)." >&2
+  exit 2
+fi
+
 key()   { $ADB -s "$SERIAL" shell input keyevent "KEYCODE_DPAD_$1" >/dev/null 2>&1; sleep "${2:-1.1}"; }
 trace() { $ADB -s "$SERIAL" logcat -d -s "$TAG" 2>/dev/null | sed "s/.*$TAG *: *//" | grep -v '^$'; }
 

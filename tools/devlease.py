@@ -213,6 +213,56 @@ def _refusal(held):
             f"{held.get('task') or 'unnamed work'}, {left}s left")
 
 
+PICTURE, OTHER = 0, 1       # who builds first when several wait: somebody is waiting to see a picture
+
+
+def waiting():
+    """Everybody in line for the build slot, first first. A ticket whose process has ended is dropped."""
+    line = []
+    for p in (DIR / "queue").glob("*.json"):
+        try:
+            ticket = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if _alive(ticket.get("pid")):
+            line.append(ticket)
+        else:
+            with contextlib.suppress(OSError):
+                p.unlink()
+    return sorted(line, key=lambda t: (t["rank"], t["at"]))
+
+
+@contextlib.contextmanager
+def in_line(rank=OTHER, task=""):
+    """A place in line for the build slot, for as long as the block waits."""
+    path = DIR / "queue" / f"{os.getpid()}.json"
+    if path.exists():           # a caller further out already holds the place
+        yield
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".new")
+    tmp.write_text(json.dumps({"pid": os.getpid(), "rank": rank, "at": time.time(), "owner": OWNER, "task": task}))
+    os.replace(tmp, path)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            path.unlink()
+
+
+def _before_me():
+    """The tickets ahead of this process. Without a ticket of its own it stands behind everybody."""
+    line = waiting()
+    mine = next((i for i, t in enumerate(line) if t["pid"] == os.getpid()), len(line))
+    return line[:mine]
+
+
+def place():
+    """"place 2 of 3 in line to build", for a process that is waiting."""
+    line, ahead = waiting(), _before_me()
+    return f"place {len(ahead) + 1} of {max(len(line), len(ahead) + 1)} in line to build"
+
+
 def try_lease(dev, task="", ttl=DEFAULT_TTL):
     """Take `dev` if it is free. Returns (ok, holder_description)."""
     path = _path(dev)
@@ -223,6 +273,11 @@ def try_lease(dev, task="", ttl=DEFAULT_TTL):
             if held and held.get("pid") != os.getpid():
                 # Inherited from the suite that spawned us, or somebody else's.
                 return (True, "") if _ours(held) else (False, _refusal(held))
+            ahead = _before_me() if dev == SLOT and not held else []
+            if ahead:
+                first = ahead[0]
+                what = "a picture build" if first["rank"] == PICTURE else first["task"] or "a build"
+                return False, f"{first['owner']} (pid {first['pid']}), which is ahead in line with {what}"
             record = _record(task, ttl)
             tmp.write_text(json.dumps(record))
             path.unlink(missing_ok=True)     # ours already, expired, or a dead holder's
@@ -371,6 +426,42 @@ def _stop_the_run():
     signal.pthread_kill(threading.main_thread().ident, sig)
 
 
+# ---------------------------------------------------------------- no device on an old guard
+
+# The fleet plugin's own check (scripts/fresh.py), asked where every runner takes its device.
+# The machine's build slot and browser turns are not devices.
+_ASK = ("import sys; sys.path.insert(0, sys.argv[1]); import common, fresh; "
+        "why = None if common.guards_off() else fresh.gate(); print(why or ''); sys.exit(3 if why else 0)")
+
+
+def _fleet_scripts():
+    """The newest installed copy of the fleet plugin's scripts, or None where it is not installed."""
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    try:
+        book = json.loads((claude / "plugins" / "installed_plugins.json").read_text())
+        rows = book["plugins"]["fleet@universal-app-skills"]
+        roots = [Path(r["installPath"]) for r in rows if r.get("installPath")]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    number = lambda root: [int(n) for n in re.findall(r"\d+", root.name)]
+    return max((r / "scripts" for r in roots if (r / "scripts" / "fresh.py").is_file()),
+               key=lambda s: number(s.parent), default=None)
+
+
+def old_guard():
+    """Why no device may be taken now, or "". A check that cannot run holds nothing back."""
+    scripts = _fleet_scripts()
+    if not scripts:
+        return ""
+    try:
+        r = subprocess.run([sys.executable, "-c", _ASK, str(scripts)], capture_output=True, text=True,
+                           timeout=90, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as err:
+        print(f"the newest guard could not be asked for: {err}", file=sys.stderr)
+        return ""
+    return r.stdout.strip() if r.returncode == 3 else ""
+
+
 @contextlib.contextmanager
 def hold(devs, task="", ttl=DEFAULT_TTL, wait=0):
     """Hold EVERY device in `devs` for the whole block, renewed in the background.
@@ -381,16 +472,24 @@ def hold(devs, task="", ttl=DEFAULT_TTL, wait=0):
     count as held and are neither renewed nor released here."""
     devs = [d for d in dict.fromkeys(devs) if d]
     taken = []
+    if any(d != SLOT and not d.startswith("mac-") for d in devs):      # mac-browser-2 is a turn, not a device
+        why = old_guard()
+        if why:
+            raise RuntimeError(why)
     try:
         for d in devs:
-            deadline = time.time() + wait
-            while True:
-                ok, holder = try_lease(d, task, ttl)
-                if ok:
-                    break
-                if time.time() >= deadline:
-                    raise RuntimeError(f"{d} is leased by {holder}")
-                time.sleep(3)
+            deadline, told = time.time() + wait, None
+            with in_line(task=task) if d == SLOT and wait else contextlib.nullcontext():
+                while True:
+                    ok, holder = try_lease(d, task, ttl)
+                    if ok:
+                        break
+                    if time.time() >= deadline:
+                        raise RuntimeError(f"{d} is leased by {holder}")
+                    if d == SLOT and place() != told:
+                        told = place()
+                        print(f"waiting, {told}: {holder}", file=sys.stderr, flush=True)
+                    time.sleep(3)
             if (read(d) or {}).get("pid") == os.getpid():
                 taken.append(d)
     except BaseException:
@@ -507,30 +606,31 @@ def _sized(command, jobs):
     return list(command)
 
 
-def _wait_for_room(wait):
+def _wait_for_room(wait, rank=OTHER, task="build"):
     """"" once this Mac has room and the slot is ours, else what still stood in the way."""
-    end, said = time.time() + wait, False
-    while True:
-        why = mac_busy()
-        if not why:
-            ok, holder = try_lease(SLOT, "build")
-            if ok:
-                return ""
-            why = f"another build is running: {holder}"
-        if time.time() >= end:
-            return why
-        if not said:
-            print(f"waiting up to {wait:g} s for room to build: {why}", file=sys.stderr, flush=True)
-            said = True
-        time.sleep(min(5, max(0.1, end - time.time())))
+    end, said = time.time() + wait, None
+    with in_line(rank, task):
+        while True:
+            why = mac_busy()
+            if not why:
+                ok, holder = try_lease(SLOT, "build")
+                if ok:
+                    return ""
+                why = f"another build is running: {holder}"
+            if time.time() >= end:
+                return why
+            if place() != said:
+                said = place()
+                print(f"waiting up to {wait:g} s for room to build, {said}: {why}", file=sys.stderr, flush=True)
+            time.sleep(min(5, max(0.1, end - time.time())))
 
 
-def build(command, minutes=30, wait=600):
+def build(command, minutes=30, wait=600, rank=OTHER):
     """Run one build within this Mac's means; its exit code. Off a shared Mac it only runs it."""
     if not shared_mac():
         return subprocess.run(command).returncode
     if not _ours(read(SLOT)):               # held by whatever started us: it already asked
-        why = _wait_for_room(wait)
+        why = _wait_for_room(wait, rank, " ".join(command)[:80])
         if why:
             print(f"NOT RUN: {why}. Try again later, or let GitHub build it.", file=sys.stderr)
             return 75
@@ -557,6 +657,36 @@ def build(command, minutes=30, wait=600):
             family.stop()                   # only what this build started: never another daemon
 
 
+# A test run on a Mac must never touch a keychain: mac-runner's jobs have none, and one
+# write raised a dialog with "Reset To Defaults" on the owner's screen (2027-01-01).
+KEYCHAIN_CALL = re.compile(r"\bSecItem(Add|Update|CopyMatching|Delete)\s*\(|\bSecKeychain[A-Za-z]+\s*\(")
+KEYCHAIN_GUARD = "XCTestConfigurationFilePath"
+
+
+def unguarded_keychain(root):
+    """The Swift and Objective-C files under `root` that call the keychain and never ask whether
+    this is a test run. `tools/` is left out: no app or test target compiles it. Raises when git
+    cannot list the files, so that nothing passes unread."""
+    top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True,
+                         text=True, timeout=60, check=True).stdout.strip()
+    listed = subprocess.run(["git", "-C", top, "ls-files", "-z", "--", "*.swift", "*.m", "*.mm"],
+                            capture_output=True, text=True, timeout=60, check=True).stdout
+    bare = []
+    for name in filter(None, listed.split("\0")):
+        path = Path(top) / name
+        if name.startswith("tools/") or not path.is_file():
+            continue
+        text = path.read_text(errors="replace")
+        if KEYCHAIN_CALL.search(text) and KEYCHAIN_GUARD not in text:
+            bare.append(name)
+    return bare
+
+
+KEYCHAIN_FIX = ("calls the keychain without asking whether this is a test run: keep secrets in memory when "
+                'ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil '
+                "(docs/platforms/apple.md)")
+
+
 def status():
     DIR.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -577,6 +707,7 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser(prog="devlease.py build")
         parser.add_argument("--minutes", type=float, default=30)
         parser.add_argument("--wait", type=float, default=600, help="seconds to wait for room")
+        parser.add_argument("--picture", action="store_true", help="a build for pictures: ahead of other waiting builds")
         parser.add_argument("command", nargs=argparse.REMAINDER)
         asked = parser.parse_args(sys.argv[2:])
         words = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
@@ -584,7 +715,7 @@ if __name__ == "__main__":
             parser.error("no command after --")
         if "DEVICE_LEASE_OWNER" not in os.environ:
             OWNER = Path.cwd().name.lower()
-        sys.exit(build(words, asked.minutes, asked.wait))
+        sys.exit(build(words, asked.minutes, asked.wait, PICTURE if asked.picture else OTHER))
     else:
         for dev, d in status():
             if d is None:

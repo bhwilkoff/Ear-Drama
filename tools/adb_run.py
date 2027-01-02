@@ -42,7 +42,6 @@ import argparse
 import os
 import re
 import subprocess
-import shlex
 import sys
 import time
 from pathlib import Path
@@ -51,7 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import app_config  # noqa: E402
 import bench  # noqa: E402
 import devlease  # noqa: E402
-from devharness import Grader, capture_fresh, ocr, qa_dir, sh  # noqa: E402
+from devharness import Grader, capture_fresh, hub, ocr, qa_dir, sh  # noqa: E402
 
 ADB_BIN = str(app_config.ADB)
 
@@ -74,10 +73,12 @@ APP_ANCHOR_RX = APP_ANCHOR_RX  # see tools/app_config.py
 
 TV_PLATFORMS = ("androidtv", "firetv")
 
-# The extras android/app/.../navigation/LaunchDoors.kt reads (appname_start_tab
-# naming one of Ear Drama's tabs, _start_item, _mute, _door_seconds), derived from
-# the Apple hook names by android_extra(). AppRoot ignores an unknown tab, so a typo
-# shows up as "wrong screen", not a crash. Not yet calibrated on a device.
+# FILL IN: EXAMPLES matching what the template's starter honours — the extras
+# android/app/.../navigation/LaunchDoors.kt reads: appname_start_tab (home|search),
+# appname_start_item, appname_mute, appname_door_seconds, each derived from the
+# Apple hook name by android_extra(). Add your app's surfaces the same way; an
+# unknown tab value should be ignored by AppRoot rather than crash a sweep, so a
+# typo here shows up as "wrong screen", not a crash.
 # expect_any is calibrated against a real capture, never guessed, and tolerates
 # the legitimate EMPTY state where one exists: a fresh debug install has no
 # history, and an assertion that only knows the populated shape fails on a
@@ -86,10 +87,10 @@ TV_PLATFORMS = ("androidtv", "firetv")
 # whose known debug-build failure is not a regression (e.g. Play Billing returns
 # no products for a debug package that is not Play-registered).
 SCENARIOS = {
-    "home":        {"extras": {android_extra(HOOK_START_TAB): ("es", "home")}, "minutes": 0.6,
-                    "expect_any": r"Home"},
+    "home":        {"extras": {android_extra(HOOK_START_TAB): ("es", "home")},   "minutes": 0.6,
+                    "expect_any": r"Home"},                              # FILL IN
     "search":      {"extras": {android_extra(HOOK_START_TAB): ("es", "search")}, "minutes": 0.6,
-                    "expect_any": r"Search"},
+                    "expect_any": r"Search"},                            # FILL IN
     # Mute is in every launch already (ANDROID_DOOR_EXTRAS); spelled out on the
     # scenario most likely to start playback.
     "item":        {"extras": {android_extra(HOOK_START_ITEM): ("es", QA_ITEM_ID),
@@ -99,10 +100,11 @@ SCENARIOS = {
     "door-return": {"extras": {android_extra(HOOK_START_ITEM): ("es", QA_ITEM_ID),
                                android_extra(HOOK_DOOR_SECONDS): ("ei", "10")},
                     "minutes": 0.6, "expect_any": QA_ITEM_RX,
-                    "expect_end": r"Home"},
+                    "expect_end": r"Home"},                              # FILL IN
 }
 
 _ENTRY = {}
+_CLEARED = set()        # serials already asked whether they do a job
 
 
 def serial_of(dev):
@@ -115,9 +117,13 @@ def connect(dev):
     serial adb will accept right now."""
     serial = serial_of(dev)
     out = sh([ADB_BIN, "devices"], timeout=30).stdout
-    if re.search(rf"^{re.escape(serial)}\s+device", out, re.M):
-        return serial
-    sh([ADB_BIN, "connect", serial], timeout=30)
+    if not re.search(rf"^{re.escape(serial)}\s+device", out, re.M):
+        sh([ADB_BIN, "connect", serial], timeout=30)
+    if serial not in _CLEARED:
+        # This runner never runs uiautomator, so the app under test may have a service of its own on.
+        if why := hub(ADB_BIN, serial, allow=PKG):
+            raise SystemExit(f"{dev}: {why}")
+        _CLEARED.add(serial)
     return serial
 
 
@@ -186,11 +192,8 @@ def launch(dev, extras, deep_link=None):
                 "-d", deep_link, PKG]
     else:
         args = ["shell", "am", "start", "-n", f"{PKG}/{ACTIVITY}"]
-    # adb shell joins its arguments into one device shell line, so an unquoted value
-    # is split there: "librivox8944|s1" piped into a command named s1 and the app was
-    # asked for "librivox8944", which is not an episode.
     for k, (kind, v) in full.items():
-        args += [f"--{kind}", k, shlex.quote(str(v))]
+        args += [f"--{kind}", k, v]
     r = adbs(dev, *args, timeout=90)
     if "Error" in (r.stdout + r.stderr) or "Exception" in (r.stdout + r.stderr):
         sys.exit(f"launch failed: {r.stdout[-300:]} {r.stderr[-300:]}")

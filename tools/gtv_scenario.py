@@ -62,7 +62,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import app_config  # noqa: E402
 import bench  # noqa: E402
 import devlease  # noqa: E402
-from devharness import capture_fresh, ensure_ocr  # noqa: E402
+from devharness import capture_fresh, ensure_ocr, hub  # noqa: E402
 
 ADB = str(app_config.ADB)
 PKG = app_config.ANDROID_PACKAGE_DEBUG
@@ -124,6 +124,8 @@ def connect():
         if ":" in serial and kind != "cached":
             sh(ADB, "connect", serial)
         if "ok" in sh(ADB, "-s", serial, "shell", "echo", "ok"):
+            if serial != _serial and (why := hub(ADB, serial)):     # this runner reads the tree with uiautomator
+                raise SystemExit(f"{_entry.get('name', serial)}: {why}")
             _serial = serial
             return serial
     raise SystemExit(f"cannot reach {_entry.get('name', host)} over adb "

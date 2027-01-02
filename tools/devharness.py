@@ -15,6 +15,7 @@ actually needs. Apple plumbing shared by the iOS and tvOS runners lives in
 tools/apple_device.py.
 """
 import json
+import os
 import re
 import subprocess
 import time
@@ -42,6 +43,27 @@ FORBID_DEFAULT = app_config.FORBIDDEN
 
 # A capture older than this is not the capture you just asked for.
 FRESH_SECONDS = 60
+
+
+# A screen reader's own service, by package. Even one of these counts unless A11Y_WE_TURNED_ON names it.
+SCREEN_READERS = ("com.google.android.marvin.talkback", "com.android.talkback", "com.amazon.logan")
+
+
+def hub(adb, serial, allow=""):
+    """Why an Android device is to be left alone, or None. One with an accessibility service on is doing a job with it:
+    `uiautomator` suspends every such service, and a launch or a key press disturbs what it drives. `allow` is the package
+    under test, for a caller that never runs `uiautomator`."""
+    try:
+        asked = subprocess.run([str(adb), "-s", serial, "shell", "settings get secure enabled_accessibility_services"],
+                               capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        asked = None
+    if asked is None or asked.returncode or not asked.stdout.strip():
+        return "it did not say which accessibility services are on"
+    ours = os.environ.get("A11Y_WE_TURNED_ON", "")
+    others = [s for s in asked.stdout.strip().split(":") if s and s != "null" and s.split("/")[0] != allow
+              and not (s == ours and s.split("/")[0] in SCREEN_READERS)]
+    return f"an accessibility service is on ({', '.join(others)}), so it is doing a job and is left alone" if others else None
 
 
 def sh(cmd, timeout=90, **kw):

@@ -20,13 +20,14 @@ Every function here exists because the obvious one-liner lied at least once:
   * Launch env is JSON (`-e '{"K":"V"}'`); the KEY=VALUE form fails with
     NSCocoaErrorDomain 3840.
 
-    python3 tools/apple_device.py teardown --device atv   # stop the app; power is never touched
+    python3 tools/apple_device.py teardown --device atv   # leave it as found
     python3 tools/apple_device.py power --device atv      # On / Off / unknown
     python3 tools/apple_device.py processes --device ipad
 """
 import argparse
 import json
 import os
+import plistlib
 import re
 import subprocess
 import sys
@@ -43,43 +44,70 @@ def sh(cmd, timeout=90, env=None):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
 
 
-def _devicectl(args, timeout):
-    env = dict(os.environ)
-    env["DEVELOPER_DIR"] = (env.get("DEVELOPER_DIR") or app_config.DEVELOPER_DIR
-                            or "/Applications/Xcode.app/Contents/Developer")
-    return sh(["xcrun", "devicectl", *args], timeout=timeout, env=env)
+# All an app-only device (tools/bench.py) may be asked. The fleet plugin's guard looks for
+# this name in a repository's copy before it lets a runner near the owner's phone.
+APP_ONLY_VERBS = {("device", "install", "app"), ("device", "process", "launch"),
+                  ("device", "process", "terminate"), ("device", "capture", "screenshot"),
+                  ("device", "info", "processes"), ("device", "info", "displays"),
+                  # Removing the screenshot tools' own capture copy, and asking whether it is gone: an id ending `.shots` only.
+                  ("device", "uninstall", "app"), ("device", "info", "apps")}
+VALUE_FLAGS = {"--device", "-e", "--environment-variables", "--payload-url", "--pid", "--destination",
+               "--display-unique-id", "--timeout", "-t", "--json-output", "-j", "--log-output", "-l"}
 
 
-def _device_of(args):
-    return args[args.index("--device") + 1] if "--device" in args and args.index("--device") + 1 < len(args) else None
+def bundle_id(app):
+    """CFBundleIdentifier of a built .app, or None."""
+    try:
+        return plistlib.loads((Path(app) / "Info.plist").read_bytes()).get("CFBundleIdentifier")
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
 
 
-def wake_tunnel(udid):
-    """A paired device listed "available (paired)" has no tunnel up yet, and an install or launch then fails with
-    CoreDevice error 4016 (the Duo, 2026-11-27). Asking for the device's details brings the tunnel up; True when
-    the device then says "connected"."""
-    r = _devicectl(["device", "info", "details", "--device", udid], 120)
-    if r.returncode == 0 and "Device State: connected" in r.stdout:
-        return True
-    # After the Mac's overload crash (2026-11-27 12:38) the Duo stayed "unavailable" for 25 minutes while it still
-    # advertised _remotepairing on the LAN with its port open; restarting CoreDeviceService did nothing. The user-level
-    # remotepairingd had lost it: killing it (launchd respawns it) brought the Duo back to "connected" at once.
-    print(f"[device] {udid} not connected after a details call: restarting remotepairingd")
-    subprocess.run(["pkill", "-f", "RemotePairing.framework/.*/remotepairingd"], check=False)
-    time.sleep(6)
-    r = _devicectl(["device", "info", "details", "--device", udid], 120)
-    return r.returncode == 0 and "Device State: connected" in r.stdout
+def check_allowed(args):
+    """Raise RefusedDevice when this devicectl call is more than its device allows. Every
+    call goes through here, so no runner, flag, or retry can get past it."""
+    args = [str(a) for a in args]
+    dev = next((b for a, b in zip(args, args[1:]) if a == "--device"), None)
+    if dev is None:
+        return
+    e = bench.get(dev)
+    if e is None or bench.is_never(e):
+        if e or any(bench.is_app_only(r) for r in bench.restricted()):
+            bench.require(dev)                  # says why, and raises
+        return
+    if not bench.is_app_only(e):
+        return
+    verb, words, skip = tuple(args[:3]), [], False
+    for a in args[3:]:
+        if not skip and not a.startswith("-"):
+            words.append(a)
+        skip = a in VALUE_FLAGS
+    ours, why = app_config.APPLE_BUNDLE_ID, None
+    if verb not in APP_ONLY_VERBS:
+        why = f"devicectl {' '.join(verb)} is not one of them"
+    elif verb[2] == "launch" and words[:1] != [ours]:
+        why = f"{words[:1]} is not this app ({ours})"
+    elif verb[1] == "uninstall" and words != [f"{ours}.shots"]:
+        why = f"{words} is not this app's capture build ({ours}.shots)"
+    elif verb[2] == "apps" and [b for a, b in zip(args, args[1:]) if a == "--bundle-id"] != [f"{ours}.shots"]:
+        why = f"only this app's capture build ({ours}.shots) may be asked about"
+    elif verb[1:] == ("install", "app") and (len(words) != 1 or bundle_id(words[0]) != ours):
+        why = f"{words} is not a build of this app ({ours})"
+    elif verb[2] == "terminate":
+        pid = next((b for a, b in zip(args, args[1:]) if a == "--pid"), "")
+        if pid not in [str(p) for p in app_pids(dev) or []]:
+            why = f"process {pid or '?'} is not this app"
+    if why:
+        raise bench.RefusedDevice(f"REFUSED: {e['name']} is the owner's personal phone: install this app, "
+                                  f"open it, screenshot, stop. {why}.")
 
 
 def devicectl(*args, timeout=90):
-    udid = _device_of(args)
-    if udid and args[:2] != ("device", "info"):
-        wake_tunnel(udid)
-    r = _devicectl(args, timeout)
-    if udid and r.returncode != 0 and "4016" in (r.stdout + r.stderr):
-        wake_tunnel(udid)
-        r = _devicectl(args, timeout)
-    return r
+    check_allowed(args)
+    env = dict(os.environ)
+    if app_config.DEVELOPER_DIR:
+        env["DEVELOPER_DIR"] = app_config.DEVELOPER_DIR
+    return sh(["xcrun", "devicectl", *args], timeout=timeout, env=env)
 
 
 # ── processes ────────────────────────────────────────────────────────────────
@@ -141,28 +169,10 @@ def launch(udid, bundle, env=None, url=None, terminate_existing=True, timeout=90
     return "Launched application" in out, out.strip()[-400:]
 
 
-def active_display_id(udid):
-    """The uniqueId of the active display on a two-display device (the Duo), else
-    None. A capture with no display id takes the primary (outer) display, which is
-    pure black while the phone is open."""
-    r = devicectl("device", "info", "displays", "--device", udid, timeout=30)
-    blocks = re.split(r"\n\s*\u25bf", r.stdout)
-    shown = [b for b in blocks if "uniqueId:" in b]
-    if len(shown) < 2:
-        return None
-    for b in shown:
-        if re.search(r"active:\s*true", b):
-            m = re.search(r"uniqueId:\s*(\S+)", b)
-            return m.group(1) if m else None
-    return None
-
-
 def capture(udid, path, timeout=45):
     """A fresh screenshot or a refusal: (ok, why). See devharness.capture_fresh."""
-    disp = active_display_id(udid)
-    extra = ["--display-unique-id", disp] if disp else []
     return capture_fresh(path, lambda p: devicectl(
-        "device", "capture", "screenshot", "--device", udid, *extra,
+        "device", "capture", "screenshot", "--device", udid,
         "--destination", str(p), timeout=timeout))
 
 
@@ -249,45 +259,15 @@ class ATV:
         return False
 
     def press(self, key):
-        """One remote press on a connection held open for the run (atv_press_helper.py). The one-shot
-        `atvremote ... select` opened a fresh connection per press and about a third of its presses arrived
-        with a phase missing (2026-12-20 release pass), which an app cannot act on. Refuses to press into a
-        sleeping TV (the press would be lost, the frame would lie). Presses do NOT reset the TV's sleep timer."""
+        """One remote press, WARMED with power_state on the same connection. Refuses
+        to press into a sleeping TV (the press would be lost, the frame would lie).
+        Presses do NOT reset the TV's sleep timer."""
         if not self.available:
             return False, self.why_unavailable()
         if self.power_state() != "on":
             return False, "TV is not on — press refused"
-        return self._helper_press(key)
-
-    def _helper_press(self, key):
-        if getattr(self, "_helper", None) is None or self._helper.poll() is not None:
-            helper = Path(__file__).resolve().parent / "atv_press_helper.py"
-            py = str(app_config.PYATV).replace("atvremote", "python")
-            self._helper = subprocess.Popen(
-                [py, str(helper), self.entry["address"], self.entry["pyatv_id"]],
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-            first = self._helper.stdout.readline().strip()
-            if first != "ready":
-                self.close()
-                return False, f"press helper did not connect: {first or 'no answer'}"
-        try:
-            self._helper.stdin.write(key + "\n")
-            self._helper.stdin.flush()
-            answer = self._helper.stdout.readline().strip()
-        except (BrokenPipeError, OSError) as e:
-            self.close()
-            return False, f"press helper died: {e}"
-        return answer == "ok", answer
-
-    def close(self):
-        helper = getattr(self, "_helper", None)
-        self._helper = None
-        if helper is not None:
-            try:
-                helper.stdin.close()
-                helper.wait(timeout=5)
-            except (OSError, subprocess.SubprocessError):
-                helper.kill()
+        r = self._run("power_state", key, timeout=40)
+        return r.returncode == 0, (r.stderr or r.stdout).strip()[-160:]
 
     def launch_app(self, bundle):
         """Bring an ALREADY-RUNNING app to the foreground without relaunching it —
@@ -297,6 +277,15 @@ class ATV:
             return False
         r = self._run(f"launch_app={bundle}", timeout=40)
         return r.returncode == 0
+
+    def turn_off_verified(self, settle=4):
+        """Power off and READ IT BACK. (ok, state)."""
+        if not self.available:
+            return False, self.why_unavailable()
+        self._run("turn_off", timeout=40)
+        time.sleep(settle)
+        state = self.power_state()
+        return state == "off", state or "unknown"
 
 
 # ── a launch that survives the bench's known failure modes ───────────────────
@@ -324,7 +313,7 @@ def launch_guarded(entry, bundle, env, outdir, settle=6, executable=None,
        about 2 in 10 times, around the screenshot daemon being jetsammed — the
        observer perturbs the system. One relaunch keeps the scenario about the APP;
        a SECOND death escalates to a device reboot (the proven cure for a degraded
-       capture daemon) — only on a device whose role allows it."""
+       capture daemon) — only on a device bench.may_reboot() allows."""
     udid = entry["udid"]
     is_tv = entry.get("platform") == "tvos"
     atv = ATV(entry) if is_tv else None
@@ -382,8 +371,8 @@ def launch_guarded(entry, bundle, env, outdir, settle=6, executable=None,
         deaths += 1
         events.append(f"death {deaths} in the launch window")
         if deaths >= 2:
-            if not allow_reboot or entry.get("role") not in ("test", "floor", "os-control"):
-                log("[launch] died AGAIN — not rebooting (role or flag forbids it)")
+            if not allow_reboot or not bench.may_reboot(entry):
+                log("[launch] died AGAIN — not rebooting (the bench or a flag forbids it)")
                 break
             log("[launch] died AGAIN — rebooting the device (capture-daemon "
                 "degradation; the proven cure)")
@@ -403,11 +392,11 @@ def launch_guarded(entry, bundle, env, outdir, settle=6, executable=None,
 # ── leave-as-found ───────────────────────────────────────────────────────────
 
 def teardown(entry, found_power=None, executable=None):
-    """Terminate the app and verify from the device. Returns (ok, lines).
+    """Put the device back as it was found. Returns (ok, lines).
 
-    Power is never touched (owner: never sleep a test device): an Apple TV found off
-    stays off only if it was off before the run, and one that was woken for the run
-    is left on. `found_power` is kept so callers still report what they found.
+    Terminates the app and verifies from the device; for an Apple TV that was OFF
+    when the run found it (found_power == "off"), powers it back off and reads the
+    state back. A TV that was already on is left on — someone may be using it.
     A teardown is a STEP with an assertion, not an intention: a harness that touches
     someone's living room cleans up or reports that it could not."""
     lines, ok = [], True
@@ -416,6 +405,11 @@ def teardown(entry, found_power=None, executable=None):
         t_ok, detail = terminate_verified(udid, executable)
         lines.append(f"app: {detail}")
         ok &= t_ok
+    if entry.get("platform") == "tvos" and found_power == "off":
+        atv = ATV(entry)
+        p_ok, state = atv.turn_off_verified()
+        lines.append(f"power: {state}" + ("" if p_ok else " — did NOT power off; check it by hand"))
+        ok &= p_ok
     return ok, lines
 
 
@@ -456,20 +450,27 @@ def frame_is_home_screen(png, ocr_bin=None):
 def _main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["teardown", "power", "wake", "processes"])
+    ap.add_argument("action", choices=["teardown", "power", "wake", "processes", "off"])
     ap.add_argument("--device", required=True, help="bench name (or raw UDID)")
     ap.add_argument("--owner-ok", action="store_true")
+    ap.add_argument("--power-off", action="store_true",
+                    help="teardown: also power an Apple TV off (default: only if "
+                         "--found-off)")
     a = ap.parse_args()
-    e = bench.require(a.device, allow_owner=a.owner_ok)
+    e = bench.require(a.device, allow_owner=a.owner_ok, app_only_ok=a.action in ("teardown", "processes"))
     if a.action == "power":
         print(ATV(e).power_state() or "unknown")
         return 0
     if a.action == "wake":
         return 0 if ATV(e).wake() else 1
+    if a.action == "off":
+        ok, st = ATV(e).turn_off_verified()
+        print(f"power now: {st}")
+        return 0 if ok else 1
     if a.action == "processes":
         print(app_pids(e["udid"]))
         return 0
-    ok, lines = teardown(e)
+    ok, lines = teardown(e, found_power="off" if a.power_off else None)
     for l in lines:
         print(f"  {l}")
     return 0 if ok else 1

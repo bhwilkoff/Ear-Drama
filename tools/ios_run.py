@@ -46,35 +46,22 @@ SHOT_EVERY = 3.0
 BASE_ENV = {HOOK_SKIP_ONBOARD: "1", **DOOR_DEFAULTS}
 
 # Chrome that proves OUR app owns the glass rather than Springboard.
-APP_ANCHOR_RX = IOS_ANCHOR_RX  # see tools/app_config.py
+APP_ANCHOR_RX = APP_ANCHOR_RX  # see tools/app_config.py
 
 # expect_any regexes are calibrated against real captures on your own device,
 # never guessed — an assertion written from imagination fails on correct pixels
 # and teaches the loop to be ignored. (Other keys devharness.Grader.grade_glass
 # reads: expect_end, forbid.)
 #
-# Ear Drama's sections (LaunchDoors.swift: home|browse|record|search|library; Decision 075).
-# `stations` and `surprise` still open: Home, then that screen pushed (AppTab.push(forDoor:));
-# the old listen|series|radio|plays names still open too;
-# each regex is text only its screen draws, never a tab-bar label (calibrated on the iPhone 12,
-# 2026-10-24: the tab bar's "Browse"/"Library"/"Search" made Release-build Home frames pass).
+# FILL IN: EXAMPLES matching what the template's starter honours (APP_START_TAB
+# home|search, APP_START_ITEM, APP_MUTE, APP_DOOR_SECONDS — see
+# apple/Core/Store/LaunchDoors.swift). Tab titles are on every screen, so replace
+# each regex with content unique to that surface, then add your app's surfaces.
 SCENARIOS = {
-    "home":        {"env": {HOOK_START_TAB: "home"}, "minutes": 0.6,
-                    "expect_any": r"Listen Live|All Stations|Start a show|Continue"},
-    "record":      {"env": {HOOK_START_TAB: "record"}, "minutes": 0.6,
-                    "expect_any": r"Today.s (play|scene)|Voices|Plays|Yours"},
+    "home":        {"env": {HOOK_START_TAB: "home"},   "minutes": 0.6,
+                    "expect_any": r"Home"},                              # FILL IN
     "search":      {"env": {HOOK_START_TAB: "search"}, "minutes": 0.6,
-                    "expect_any": r"Titles, series, people|Search titles"},
-    "browse":      {"env": {HOOK_START_TAB: "browse"}, "minutes": 0.6,
-                    "expect_any": r"Genre|Decade"},
-    "stations":    {"env": {HOOK_START_TAB: "stations"}, "minutes": 0.6,
-                    "expect_any": r"Tonight in"},
-    "surprise":    {"env": {HOOK_START_TAB: "surprise"}, "minutes": 0.6,
-                    "expect_any": r"An episode|An evening"},
-    "library":     {"env": {HOOK_START_TAB: "library"}, "minutes": 0.6,
-                    "expect_any": r"Nothing played yet|Following|History|Ear dramas|Downloads"},
-    "series":      {"env": {HOOK_START_TAB: "browse", HOOK_START_ITEM: "tarzan"}, "minutes": 0.6,
-                    "expect_any": r"Tarzan"},
+                    "expect_any": r"Search"},                            # FILL IN
     # Mute is in every launch already (DOOR_DEFAULTS); spelled out on the
     # scenario most likely to start playback.
     "item":        {"env": {HOOK_START_ITEM: QA_ITEM_ID, HOOK_MUTE: "1"}, "minutes": 0.6,
@@ -82,7 +69,7 @@ SCENARIOS = {
     # The door bounds itself: the app leaves the item on its own clock.
     "door-return": {"env": {HOOK_START_ITEM: QA_ITEM_ID, HOOK_DOOR_SECONDS: "10"},
                     "minutes": 0.6, "expect_any": QA_ITEM_RX,
-                    "expect_end": r"Home"},
+                    "expect_end": r"Home"},                              # FILL IN
 }
 
 
@@ -139,7 +126,11 @@ def main():
     if a.minutes:
         spec["minutes"] = a.minutes
 
-    entry = bench.require(a.device, allow_owner=a.owner_ok, platforms=("ios", "ipados"))
+    entry = bench.require(a.device, allow_owner=a.owner_ok, platforms=("ios", "ipados"),
+                          app_only_ok=True)
+    if bench.is_app_only(entry) and a.leave_running:
+        raise SystemExit(f"REFUSED: {entry['name']} is the owner's personal phone; "
+                         "the app is always stopped on it. Drop --leave-running.")
     udid = entry.get("udid")
     if not udid:
         raise SystemExit(f"{entry['name']} has no udid in the bench manifest")
@@ -175,9 +166,7 @@ def _run(entry, udid, env, spec, outdir, g, a):
         except ad.LaunchFailed as e:
             g.grade("launched", False, str(e))
         if launched and a.url:
-            # Hand the link to the instance just launched: --terminate-existing killed it and relaunched, and
-            # devicectl then lost the new pid (CoreDevice 10004, 2026-12-03) though a plain launch worked.
-            ok, out = ad.launch(udid, BUNDLE, env, url=a.url, terminate_existing=False)
+            ok, out = ad.launch(udid, BUNDLE, env, url=a.url)
             if not ok:
                 g.grade("deep_link_launched", False, out[-200:])
                 launched = False
