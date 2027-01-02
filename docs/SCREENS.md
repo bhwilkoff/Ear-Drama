@@ -218,9 +218,10 @@ For: find a show, a person, or words they remember
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The field | someone with a name in mind | find it | most visits | |
-| Most downloaded first | someone with nothing in mind | see what others listen to | many visits | |
+| Most downloaded first | someone with nothing in mind | pick something good without knowing a title | many visits | |
 | Genre, Decade, Network, Sort | someone after a kind of show | see only those | some visits | |
-| By decade and genre | someone curious about the years | see when each kind was on the air | some visits | |
+| By decade and genre | someone curious about radio's history | hear what was on when their parents were young | rarely | |
+| Single recordings | someone after a one-night program | find a broadcast that was never a series | rarely | |
 
 ## Person
 
