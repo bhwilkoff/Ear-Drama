@@ -220,8 +220,8 @@ For: find a show, a person, or words they remember
 | The field | someone with a name in mind | find it | most visits | |
 | Most downloaded first | someone with nothing in mind | pick something good without knowing a title | many visits | |
 | Genre, Decade, Network, Sort | someone after a kind of show | see only those | some visits | |
-| By decade and genre | someone curious about radio's history | hear what was on when their parents were young | rarely | |
 | Shows, Voices, and Ear dramas | someone who knows the actor, or wants one made by a listener | look among those instead | some visits | |
+| By decade and genre | someone curious about radio's history | hear what was on when their parents were young | rarely | |
 | Single recordings | someone who has heard the famous ones | turn up something nobody talks about | rarely | |
 
 ## Person
@@ -247,7 +247,7 @@ For: choose something already playing
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | A station's play button | someone who wants a kind of show now | hear it without choosing an episode | most visits | |
-| What each station is playing | someone who is picky | decide if it is worth joining | many visits | |
+| What each station is playing | someone who wants to be sure | know what they would join | many visits | |
 | Tonight's evening | someone settling in until bedtime | have the radio on as a family once did | some visits | |
 
 ## Library
