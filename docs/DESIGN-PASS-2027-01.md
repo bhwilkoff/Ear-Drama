@@ -57,13 +57,16 @@ no show is on it. Newcomers shown the iPhone page on January 1 (`purpose.py`) sa
 and narrowing them with filters", and would press Filters first. On the Mac, Android, and the web at 375 px, newcomers after
 "something good without knowing a title" would not have found Most downloaded first. On a Mac at its usual width the chart takes the whole window and the right half is empty.
 
+In the code and the rules the chart is called "the field" (`GenreField`, `fieldBlock`, `.g-field-sec`). Below, "the chart" is
+always that one, and "the search field" is where words are typed.
+
 **The rule it rests on.** tvOS-DESIGN, Page order: "**pictures before charts.** A chart (the day strip, the field) never opens a
 page." The chart stays: iOS-DESIGN §4.2b, "The Genre-by-decade field in the results is a chart, not a control, and stays."
 
 **Changes a rule.** iOS-DESIGN R11c: "The field sits beside the grid at regular width and above it on iPhone." WEB-DESIGN §6.4c: "From
-1024 px the field sits beside the grid." Both become: *beside the grid where there is room, and after the first rows of shows where
+1024 px the field sits beside the grid." Both become: *the chart is beside the grid where there is room, and after the first rows of shows where
 there is not.* Copy "pictures before charts" into WEB-DESIGN §6.4c, and point to it from iOS, macOS, and Android's R11c. iOS-DESIGN
-§4.2 gains: *on the iPhone and iPad the field is always drawn, under the title.*
+§4.2 gains: *on the iPhone and iPad the search field is always drawn, under the title.*
 
 **Build**
 
@@ -73,14 +76,14 @@ there is not.* Copy "pictures before charts" into WEB-DESIGN §6.4c, and point t
    instead. Record's runs the width of the page under the title. The Mac keeps its toolbar field. First check on a phone with iOS 26 or later whether the tab's own field
    (`Tab(role: .search)`) still opens from the tab bar. If both show, keep the one in the page.
 2. The same file, `results(_:proxy:)`, the stacked branch: draw the count line, the heading, the first **six** tiles, then the
-   field under the heading **By decade and genre** (Apple has no heading there now, and the web does), then the rest and Show More. Beside
+   chart under the heading **By decade and genre** (Apple has no heading there now, and the web does), then the rest and Show More. Beside
    the grid it gets the same heading: on the iPad nobody knew what the chart was for.
-   Under six shows, the field follows them all. A to Z keeps its letters and draws no field at compact width.
+   Under six shows, the chart follows them all. A to Z keeps its letters and draws no chart at compact width.
 3. `apple/Core/Catalog/GrammarRules.swift`, `BrowseLayout`: `sideMinColumns` is 3. Make it 2 on the Mac, where the column is
    about 800 wide. The iPad keeps 3.
 4. `android/app/src/main/java/com/example/appname/ui/screens/BrowseShows.kt`, the narrow branch: take `fieldBlock()` out of the
    header and give it an item of its own, full width, after the sixth tile. The wide branch does not change.
-5. `js/app.js` (Browse, from line 2215) and `css/styles.css:540`: under 1024 px, put the field in the grid as one full-width row
+5. `js/app.js` (Browse, from line 2215) and `css/styles.css:540`: under 1024 px, put the chart in the grid as one full-width row
    after the sixth tile. From 1024 px nothing changes. Read the grid's `subgrid` rows before adding the row.
 6. The gap between Filters and the count line on Apple is twice the gap above Filters. Make both `Spacing.s2`.
 
@@ -91,7 +94,7 @@ held catalog, as now.
 
 - `apple/UITests/SearchUITests.swift`: open Search on an iPhone and read `app.searchFields.firstMatch.isHittable` **before any
   swipe**. It fails today.
-- The same file: the first show tile's `minY` is above the field's, and above the tab bar.
+- The same file: the first show tile is higher on the page than the chart, and above the tab bar.
 - `apple/Tests/HomeBrowseRulesTests.swift`: on the Mac, a column 780 wide with six decades is side by side with two columns. 390 is not.
 - Android: a Robolectric test on `BrowseShows` at 411 dp, where the first tile's top is above "By decade and genre".
 - Web: `tools/web_fit_pages.py` at 375, where the first `.g-grid li` is above `.g-field-sec`, with a control that puts it back.
