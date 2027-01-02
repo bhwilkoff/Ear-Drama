@@ -54,8 +54,8 @@ so it hides until the page is pulled down. The December device pass met the same
 search field in the hierarchy until the system bar is pulled" (`docs/audit/2026-12/DEVICE-PASS-APPLE.md:165`). Record's field is
 always drawn, two tabs away (`apple/Shared/RecordScreen.swift:81`). Then the chart of decades fills the rest of the first screen, and
 no show is on it. Newcomers shown the iPhone page on January 1 (`purpose.py`) said it was for "finding old radio shows by genre and decade,
-and narrowing them with filters", and would press Filters first. On Android, newcomers looking for something good without a
-title in mind scrolled away from the shows. On a Mac at its usual width the chart takes the whole window and the right half is empty.
+and narrowing them with filters", and would press Filters first. On the Mac, Android, and the web at 375 px, newcomers after
+"something good without knowing a title" would not have found Most downloaded first. On a Mac at its usual width the chart takes the whole window and the right half is empty.
 
 **The rule it rests on.** tvOS-DESIGN, Page order: "**pictures before charts.** A chart (the day strip, the field) never opens a
 page." The chart stays: iOS-DESIGN §4.2b, "The Genre-by-decade field in the results is a chart, not a control, and stays."
