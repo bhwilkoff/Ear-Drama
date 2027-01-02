@@ -257,8 +257,8 @@ For: put on an old radio show
 
 ## Show
 
-Files: index.html, js/app.js, css/styles.css, tv.css
-Views: view show
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/ListScreens.swift, apple/Shared/ItemHead.swift, apple/Core/Catalog/ItemLead.swift, android/app/src/main/java/com/example/appname/ui/screens/SeriesScreen.kt
+Views: view show, SeriesScreen, SeriesScreen_tvOS
 From: Search > an item
 For: choose an episode of one series
 
@@ -283,17 +283,59 @@ For: hear one broadcast
 
 ## Find a show
 
-Files: index.html, js/app.js, css/styles.css, tv.css
-Views: view search
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/ListScreens.swift, apple/Shared/FiltersControl.swift, apple/Core/Catalog/GrammarRules.swift, android/app/src/main/java/com/example/appname/ui/screens/BrowseShows.kt, android/app/src/main/java/com/example/appname/ui/screens/SearchScreen.kt
+Views: view search, SearchScreen, SearchScreen_tvOS
 From: Search
 For: find a show, a person, or words they remember
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The field | someone with a name in mind | find it | most visits | |
-| Most downloaded first | someone with nothing in mind | see what others listen to | many visits | |
+| Most downloaded first | someone with nothing in mind | pick something good without knowing a title | many visits | |
 | Genre, Decade, Network, Sort | someone after a kind of show | see only those | some visits | |
-| By decade and genre | someone curious about the years | see when each kind was on the air | some visits | |
+| Shows, Voices, and Ear dramas | someone who knows the actor, or wants one made by a listener | look among those instead | some visits | |
+| By decade and genre | someone curious about radio's history | hear what was on when their parents were young | rarely | |
+| Single recordings | someone who has heard the famous ones | turn up something nobody talks about | rarely | |
+
+## Person
+
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/ListScreens.swift, apple/Shared/ItemHead.swift, apple/Core/Catalog/ItemLead.swift, android/app/src/main/java/com/example/appname/ui/screens/PersonScreen.kt
+Views: view person, PersonScreen, PersonScreen_tvOS
+From: Search > an item > an item
+For: hear more from someone whose voice they know
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Their shows, and the episodes | someone who knew the voice | hear them in something else | most visits | |
+| The name, the years, and the counts | someone who met the name in a cast | know who this was | many visits | |
+| Order | someone hearing them from the start | see the oldest first | rarely | |
+
+## Stations
+
+Files: apple/Shared/RadioScreen.swift, android/app/src/main/java/com/example/appname/ui/screens/RadioScreen.kt
+Views: RadioScreen, RadioScreen_tvOS
+From: Home > All stations
+For: choose something already playing
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| A station's play button | someone who wants a kind of show now | hear it without choosing an episode | most visits | |
+| What each station is playing | someone who wants to be sure | know what they would join | many visits | |
+| Tonight's evening | someone settling in until bedtime | have the radio on as a family once did | some visits | |
+
+## Library
+
+Files: index.html, js/app.js, css/styles.css, apple/Shared/ListScreens.swift, apple/Shared/LibraryPlaces.swift, android/app/src/main/java/com/example/appname/ui/screens/LibraryScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/LibrarySides.kt
+Views: LibraryScreen, LibraryScreen_tvOS, view library
+From: Library
+For: get back to what they started, saved, or made
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Continue, Up next, Following, and Downloads | someone who listens most evenings | pick up where they stopped | most visits | |
+| History | someone who liked something last week | find out what it was called | some visits | |
+| Making | someone partway through a part | go back to their recording | some visits | |
+| Account, voices, and radio choices | someone setting up a new device | sign in, or change how it sounds | rarely | |
 
 ## Surprise
 
