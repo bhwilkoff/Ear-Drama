@@ -2787,7 +2787,7 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
    every platform, never "could not be reached". An ended room's code says so for 6 hours.
 9. **Pairing a TV** (tvOS-DESIGN §4.13, ANDROID-DESIGN's TV panel rule, WEB-DESIGN §4.18). The TV
    asks `POST /v1/read/pair` and shows the pairing code large, split 3 + 3, with one line, "On the
-   leader's device: Reading, then Add a screen." (a fact the viewer cannot discover by looking).
+   leader's device, choose Add a screen." (a fact the viewer cannot discover by looking).
    It asks `GET /v1/read/pair/{code}` every 2 seconds; when a leader attaches it, the answer is the
    room's snapshot with the TV's member key, and the TV becomes that room's screen (past a lock:
    the leader let it in). A code lasts 10 minutes and is used once; an expired one is replaced by a

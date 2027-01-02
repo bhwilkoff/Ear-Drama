@@ -502,6 +502,7 @@ struct SecondProductionSheet: View {
         .frame(minWidth: 360, minHeight: 240)
         #else
         .presentationDetents([.medium])
+        .modifier(SheetGround())
         #endif
         .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { dismiss(); onDeleted() } }
         .accessibilityIdentifier("second-production")

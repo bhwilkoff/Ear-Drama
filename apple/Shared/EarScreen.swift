@@ -15,7 +15,7 @@ struct EarDoor: View {
     var body: some View {
         // A Button, not a link: a List draws a link as a row of its own.
         Button { app.push(PlayRoute.cast(episodeID)) } label: { Label("Cast by Ear", systemImage: "waveform") }
-            .pageAction(primary: true)
+            .pageAction()
             .accessibilityIdentifier("ear-door")
     }
 
@@ -121,6 +121,7 @@ private struct EarPage: View {
     @FocusState private var pageFocused: Bool
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var height
     #endif
 
     private var wide: Bool {
@@ -147,7 +148,7 @@ private struct EarPage: View {
         #endif
         .toolbar { toolbar }
         #if os(iOS)
-        .toolbar(wide ? .automatic : .hidden, for: .tabBar)
+        .toolbar(wide && height != .compact ? .automatic : .hidden, for: .tabBar)
         .background { if !model.sheetOpen { EarKeys_iOS(model: model) } }
         .sheet(item: Binding(get: { openLine.map(EarLineID.init) }, set: { openLine = $0?.k }), onDismiss: { model.closeSheet() }) { line in
             EarLinePanel(model: model, k: line.k) { openLine = nil }

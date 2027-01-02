@@ -34,6 +34,7 @@ struct RadioMode_iOS: View {
         } panel: {
             panel
         }
+        .preferredColorScheme(.dark)   // the room is dark, so the clock and battery are white on it
         .statusBarHidden(fader.hidden)
         .persistentSystemOverlays(fader.hidden ? .hidden : .automatic)
         .onContinuousHover { phase in

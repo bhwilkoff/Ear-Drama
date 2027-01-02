@@ -39,6 +39,7 @@ struct ItemHeadBoard: View {
 
     /// The mini player stands over the tab bar while something is loaded, so the head gives up its height too.
     private var cap: CGFloat { ItemLead.headCap(screenHeight: pageHeight - (player?.item == nil ? 0 : 70)) }
+    private var short: Bool { ItemLead.isShort(pageHeight) }
 
     private var shown: Artwork? { failed ? nil : ItemLead.shown(art) }
     private var hasMark: Bool { cast != nil || first != nil || last != nil || !(years ?? []).isEmpty }
@@ -46,7 +47,7 @@ struct ItemHeadBoard: View {
     var body: some View {
         let ink = Color.onBoard(genre)
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            ItemHeadLayout(art: customWindow == nil ? shown : nil, maxHeight: cap) {
+            ItemHeadLayout(art: customWindow == nil ? shown : nil, maxHeight: cap, short: short) {
                 window
                 words(ink)
                 if hasMark { mark }
@@ -130,6 +131,8 @@ struct ItemHeadBoard: View {
 private struct ItemHeadLayout: Layout {
     let art: Artwork?
     let maxHeight: CGFloat
+    /// A phone on its side: the board gives up its height so the buttons under it stand above the tab bar.
+    var short = false
 
     private struct Frame {
         let window: CGSize
@@ -141,13 +144,13 @@ private struct ItemHeadLayout: Layout {
     }
 
     private func frame(_ width: CGFloat, _ subviews: Subviews) -> (Frame, CGFloat) {
-        let win = ItemLead.window(art: art, width: width, maxHeight: maxHeight)
+        let win = ItemLead.window(art: art, width: width, maxHeight: maxHeight, short: short)
         let beside = width >= ItemLead.besideFrom
-        let pad = beside ? Spacing.s6 : Spacing.s4
+        let pad = short ? Spacing.s3 : beside ? Spacing.s6 : Spacing.s4
         let sideBySide = beside && !win.plate
         let wordsWidth = max(width - 2 * pad - (sideBySide ? win.size.width : 0), 1)
         let words = subviews[1].sizeThatFits(ProposedViewSize(width: wordsWidth, height: nil)).height
-        let markHeight: CGFloat = subviews.count > 2 ? (beside ? 56 : 40) : 0
+        let markHeight: CGFloat = subviews.count > 2 ? (short ? 24 : beside ? 56 : 40) : 0
         let gap = markHeight > 0 ? Spacing.s3 : 0
         let column = pad + words + gap + markHeight + pad
         let height = sideBySide ? max(win.size.height, column) : win.size.height + column

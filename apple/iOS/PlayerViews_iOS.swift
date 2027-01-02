@@ -247,83 +247,116 @@ struct PlayerSheet_iOS: View {
         }
     }
 
+    /// A phone on its side: the picture beside the words and the controls, so Play is on the first screen (R11a).
+    private var sideways: Bool { sheetSize.height > 0 && sheetSize.height < 500 && sheetSize.width > sheetSize.height }
+
     /// The first screen: the picture, the title, the controls. The sections sit below it.
-    private var controlsPage: some View {
-        VStack(spacing: Spacing.s6) {
+    @ViewBuilder private var controlsPage: some View {
+        if sideways {
+            HStack(alignment: .center, spacing: Spacing.s6) {
+                if player.item != nil {
+                    VStack(spacing: Spacing.s2) { picture }
+                        .frame(width: min(sheetSize.height - 2 * Spacing.s4, sheetSize.width * 0.38))
+                }
+                VStack(spacing: Spacing.s3) {
+                    heading
+                    controls
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, Spacing.s6)
+            .padding(.vertical, Spacing.s4)
+        } else {
+            VStack(spacing: Spacing.s6) {
                 Spacer(minLength: 0)
-                if let item = player.item {
-                    // R11a: full width, no taller than 44 % of the sheet, so Play stays on the first screen.
-                    // A cap, not a fixed size: on the iPad's form sheet a fixed 44 % pushed the speed,
-                    // sleep, and AirPlay row below the sheet's edge (iPad Pro 12.9, 2026-10-30), so the
-                    // art takes what the controls leave, up to the cap.
-                    NowPlayingArt(episode: item.episode, face: item.face)
-                        .frame(maxWidth: max(0, sheetSize.width - 2 * Spacing.s4), maxHeight: sheetSize.height * 0.44)
-                        .layoutPriority(1)
-                        .accessibilityIdentifier("now-playing-art")
-                    // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
-                    if let art = NowPlayingArt.art(item.episode, item.face), let credit = art.credit {
-                        ArtCredit(credit: credit, evidence: art.evidence)
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.s2) {
-                        Text(item.episode.displayTitle)
-                            .font(TypeRamp.pageTitle)
-                            .foregroundStyle(Color.brandText)
-                            .multilineTextAlignment(.leading)
-                            // The picture above gives way, never the title (F9).
-                            .fixedSize(horizontal: false, vertical: true)
-                        // The show is a link (owner, 2026-11-09): the sheet closes onto its page.
-                        Button {
-                            dismiss()
-                            store.push(Route.series(item.episode.seriesKey))
-                        } label: {
-                            Text("\(Text(verbatim: item.episode.seriesName))\u{00A0}\(Image(systemName: "chevron.right"))")
-                                .font(TypeRamp.bodyStrong)
-                                .foregroundStyle(Color.brandText)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Show: \(item.episode.seriesName)")
-                        .accessibilityIdentifier("now-playing-series-link")
-                        EventLine(facts: Grammar.nowPlayingFacts(item.episode))
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    EmptyState("Nothing playing", systemImage: "play.slash")
-                }
+                picture
+                heading
                 Spacer(minLength: 0)
-
-                VStack(spacing: Spacing.s2) {
-                    Scrubber()
-                    TimeLabels()
-                }
-                TransportControls(large: true)
-
-                PlayerOptionsRow_iOS()
-
-                FollowingHostNotice()
-                if let message = player.errorMessage {
-                    Label(message, systemImage: "exclamationmark.triangle")
-                        .font(TypeRamp.caption)
-                        .foregroundStyle(Color.semanticError)
-                }
-                if !catalog.isOnline && !player.isLocal { OfflineNotice() }
-                #if DEBUG
-                if let diag = player.diagLine {
-                    Text(diag).font(.caption2).monospaced().accessibilityIdentifier("PlaybackDiag")
-                }
-                #endif
-                // Beside the queue pane the line would say what the pane already lists.
-                if !panes, let next = player.upNext.first {
-                    Text("Next part: \(next.displayTitle)")
-                        .font(TypeRamp.caption)
-                        .foregroundStyle(Color.brandTextMuted)
-                        .lineLimit(1)
-                }
-                NextStoryButton()
-                    .buttonStyle(.bordered)
-                    .font(TypeRamp.body)
+                controls
             }
             .padding(Spacing.s6)
+        }
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let item = player.item {
+            // R11a: full width, no taller than 44 % of the sheet, so Play stays on the first screen.
+            // A cap, not a fixed size: on the iPad's form sheet a fixed 44 % pushed the speed,
+            // sleep, and AirPlay row below the sheet's edge (iPad Pro 12.9, 2026-10-30), so the
+            // art takes what the controls leave, up to the cap. Beside the controls it has the sheet's height.
+            NowPlayingArt(episode: item.episode, face: item.face)
+                .frame(maxWidth: max(0, sheetSize.width - 2 * Spacing.s4),
+                       maxHeight: sideways ? sheetSize.height * 0.8 : sheetSize.height * 0.44)
+                .layoutPriority(1)
+                .accessibilityIdentifier("now-playing-art")
+            // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
+            if let art = NowPlayingArt.art(item.episode, item.face), let credit = art.credit {
+                ArtCredit(credit: credit, evidence: art.evidence)
+            }
+        }
+    }
+
+    @ViewBuilder private var heading: some View {
+        if let item = player.item {
+            VStack(alignment: .leading, spacing: sideways ? Spacing.s1 : Spacing.s2) {
+                Text(item.episode.displayTitle)
+                    .font(TypeRamp.pageTitle)
+                    .foregroundStyle(Color.brandText)
+                    .multilineTextAlignment(.leading)
+                    // The picture above gives way, never the title (F9).
+                    .fixedSize(horizontal: false, vertical: true)
+                // The show is a link (owner, 2026-11-09): the sheet closes onto its page.
+                Button {
+                    dismiss()
+                    store.push(Route.series(item.episode.seriesKey))
+                } label: {
+                    Text("\(Text(verbatim: item.episode.seriesName))\u{00A0}\(Image(systemName: "chevron.right"))")
+                        .font(TypeRamp.bodyStrong)
+                        .foregroundStyle(Color.brandText)
+                        .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show: \(item.episode.seriesName)")
+                .accessibilityIdentifier("now-playing-series-link")
+                EventLine(facts: Grammar.nowPlayingFacts(item.episode))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            EmptyState("Nothing playing", systemImage: "play.slash")
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
+        VStack(spacing: Spacing.s2) {
+            Scrubber()
+            TimeLabels()
+        }
+        TransportControls(large: true)
+
+        PlayerOptionsRow_iOS()
+
+        FollowingHostNotice()
+        if let message = player.errorMessage {
+            Label(message, systemImage: "exclamationmark.triangle")
+                .font(TypeRamp.caption)
+                .foregroundStyle(Color.semanticError)
+        }
+        if !catalog.isOnline && !player.isLocal { OfflineNotice() }
+        #if DEBUG
+        if let diag = player.diagLine {
+            Text(diag).font(.caption2).monospaced().accessibilityIdentifier("PlaybackDiag")
+        }
+        #endif
+        // Beside the queue pane the line would say what the pane already lists.
+        if !panes, let next = player.upNext.first {
+            Text("Next part: \(next.displayTitle)")
+                .font(TypeRamp.caption)
+                .foregroundStyle(Color.brandTextMuted)
+                .lineLimit(1)
+        }
+        NextStoryButton()
+            .buttonStyle(.bordered)
+            .font(TypeRamp.body)
     }
 }
 

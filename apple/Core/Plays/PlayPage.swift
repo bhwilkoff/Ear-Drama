@@ -134,6 +134,13 @@ nonisolated enum PlayPage {
         text.replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
     }
 
+    /// A printed line outside the reader (the shared screen, a cue in the studio): no italic marks, no transcriber's breaks.
+    static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "_", with: "")
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
     private static func slice(_ s: NSString, _ from: Int, _ to: Int? = nil) -> String {
         let end = min(to ?? s.length, s.length)
         return from >= end ? "" : s.substring(with: NSRange(location: from, length: end - from))

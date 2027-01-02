@@ -103,6 +103,9 @@ const PlaysCore = (() => {
     return line.source || '';
   }
 
+  /** A printed line outside the reader (the shared screen, a cue in the studio): no italic marks, no transcriber's breaks. */
+  const printed = (text) => String(text || '').replace(/_/g, '').replace(/\s+/g, ' ').trim();
+
   /** "Carlton, Henry Fisk" as Gutenberg files it reads "Henry Fisk Carlton". */
   function displayName(filed) {
     const i = filed.indexOf(',');
@@ -1680,7 +1683,7 @@ const PlaysCore = (() => {
   return {
     DIRECTIONS, SOUND, STANDIN, TAKE_RATE, DEFAULT_GAP, TARGET_LUFS, PEAK_CEILING,
     BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
-    role, roleName, isSpeaking, GROUP_FIRST, GROUP_WHOLE, GROUP_LAST, groupPart, isGroupPart, MAX_VOICES, voicesIn, sumVoices, replaceTake, takeFiles, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
+    role, roleName, isSpeaking, GROUP_FIRST, GROUP_WHOLE, GROUP_LAST, groupPart, isGroupPart, MAX_VOICES, voicesIn, sumVoices, replaceTake, takeFiles, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, printed, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
     linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts, writerFacts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,

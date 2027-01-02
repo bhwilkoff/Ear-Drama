@@ -326,6 +326,19 @@ struct ScriptReadingTests {
                 && !ScriptReading.spaceBetween("(", "x") && !ScriptReading.spaceBetween("a", ", b"))
     }
 
+    // MEASURES (design): the shared reading screen shows printed italics as italics and never an underscore
+    // EXPECTS: docs/WEB-DESIGN.md "Printed `_italic_` marks are drawn as italics, never shown"
+    // IF RED (2): fix before merging; a room reads raw markup from the big screen
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `if run.kind != .say { part.inlinePresentationIntent = .emphasized }` -> `_ = 0`
+    @Test func aLineOutsideTheReaderIsDrawnWithItsItalics() {
+        let direction = ScriptReading.drawn(block("d", "_Enter_ BEN."), spokenOnly: true)
+        #expect(String(direction.characters) == "Enter BEN.")
+        #expect(direction.runs.allSatisfy { $0.inlinePresentationIntent == .emphasized }, "a direction is italic throughout")
+        let said = ScriptReading.drawn(ScriptLine(id: "m", kind: .speech, role: "A", parts: [.say("This _is_ it."), .direction("_Bows._"), .say("Go.")]), spokenOnly: true)
+        #expect(String(said.characters) == "This is it. Go.")
+        #expect(said.runs.filter { $0.inlinePresentationIntent == .emphasized }.map { String(said[$0.range].characters) } == ["is"])
+    }
+
     // MARK: The studio pane
 
     // MEASURES (design): on the open Duo the studio takes a column and the script stays the wider side
@@ -337,6 +350,23 @@ struct ScriptReadingTests {
         let pane = try #require(ReaderMath.requestedPane(foldActive: false))
         #expect(pane == 360 && ReaderMath.paneRange.contains(pane))
         #expect(867 - pane >= 500, "on the open Duo beside the strip the script is the wider side")
+    }
+
+    // MEASURES (design): the reader's pages and the shared screen print a transcriber's line as words, not as its markup
+    // IF RED (2): fix before merging; pages show wide holes, and a room reads underscores aloud
+    // EXPECTS: docs/iOS-DESIGN.md "A run of spaces where a transcriber wrapped a line is drawn as one space"
+    // SEEN RED: apple/Core/Plays/ScriptPagination.swift: `at >= 0, let wrap` -> `at >= 9999, let wrap`
+    @Test func aWrappedLineIsDrawnWithoutHolesAndItsWordsKeepTheirOffsets() throws {
+        let play = script(lines: [page("EBEN", [.say("Hang it on the back of\n      the chair, black velvet.")])])
+        let layout = try ReaderLayout.build(play, structure: ScriptStructure(play),
+                                            style: ReaderStyle(base: 17, scale: 1, leading: 1.55), pageSize: CGSize(width: 330, height: 560))
+        let drawn = layout.string.string
+        #expect(drawn.contains("the back of the chair, black velvet."), "one space where the line was wrapped")
+        let at = (drawn as NSString).range(of: "the chair")
+        let attrs = layout.string.attributes(at: at.location, effectiveRange: nil)
+        let offset = try #require(attrs[.edOffset] as? Int), base = try #require(attrs[.edBase] as? Int)
+        #expect(offset + at.location - base == ("Hang it on the back of\n      " as NSString).length, "a mark on the word still lands on it")
+        #expect(PlayPage.plain("_Enter MR. CLAPBOARD\n   and CROTCHET._") == "Enter MR. CLAPBOARD and CROTCHET.")
     }
 
     // MARK: Pagination

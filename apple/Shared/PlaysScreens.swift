@@ -466,6 +466,14 @@ struct CastSheet: View {
     @Environment(SharedPlays.self) private var shared
     @Environment(AccountStore.self) private var account
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The cast sheet beside the script (an iPad, an open Duo, the Mac), not a phone's whole page.
+    private var column: Bool {
+        #if os(macOS)
+        true
+        #else
+        sizeClass == .regular
+        #endif
+    }
     @State private var taking: PartID?
     @State private var performer = ""
     @State private var deletingUnused = false
@@ -502,16 +510,16 @@ struct CastSheet: View {
                         .padding(.horizontal, Spacing.s4)
                         .plainRow()
                 }
-                .modifier(CastColumnRows(on: sizeClass == .regular))
+                .modifier(CastColumnRows(on: column))
             }
             Section {
                 ListenThrough(production: production, script: script, elsewhere: elsewhere, leads: lead == .listen)
             }
-            .modifier(CastColumnRows(on: sizeClass == .regular))
+            .modifier(CastColumnRows(on: column))
             let inviteAfter = !account.isSignedIn && plays.store.share(production.id) == nil
             if !inviteAfter {
                 SharedProductionSection(production: production, script: script)
-                    .modifier(CastColumnRows(on: sizeClass == .regular))
+                    .modifier(CastColumnRows(on: column))
             }
             Section {
                 PartGrid {
@@ -530,11 +538,11 @@ struct CastSheet: View {
             }
             if inviteAfter {
                 SharedProductionSection(production: production, script: script)
-                    .modifier(CastColumnRows(on: sizeClass == .regular))
+                    .modifier(CastColumnRows(on: column))
             }
             if let rec, PlaysShare.published(rec) {
                 ChangeLinesSection(production: production, script: script, rec: rec, replace: replace)
-                    .modifier(CastColumnRows(on: sizeClass == .regular))
+                    .modifier(CastColumnRows(on: column))
             }
             Section {
                 DeleteProductionButton(production: production)
@@ -557,7 +565,7 @@ struct CastSheet: View {
                     .sensoryFeedback(Haptic.selection.feedback, trigger: voices.revision)
                     #endif
             }
-            .modifier(CastColumnRows(on: sizeClass == .regular))
+            .modifier(CastColumnRows(on: column))
         }
         .listStyle(.plain)
         .navDiag("CastSheet \(production.id)")
@@ -575,6 +583,7 @@ struct CastSheet: View {
                 VoicePickerScreen(model: voices, script: script, part: part) { pickerPart = nil }
             }
             .presentationDetents([.medium, .large])
+            .modifier(SheetGround())
         }
         #endif
         .alert("Take this part", isPresented: Binding(get: { taking != nil }, set: { if !$0 { taking = nil } })) {
@@ -804,13 +813,19 @@ struct DonePartActions: View {
 private struct CastColumnRows: ViewModifier {
     let on: Bool
 
-    func body(content: Content) -> some View {
+    /// Buttons and a sentence, not a list of like rows: no hairline between them (§3.6e).
+    func body(content: Content) -> some View { inset(content).listRowSeparator(.hidden) }
+
+    @ViewBuilder private func inset(_ content: Content) -> some View {
         #if os(iOS)
         if on, #available(iOS 26.0, *) {
             content.listRowInsets(.horizontal, Spacing.s4)
         } else {
             content
         }
+        #elseif os(macOS)
+        // The Mac's plain List starts its rows 5 pt in, left of the board and the cards.
+        content.listRowInsets(EdgeInsets(top: Spacing.s1, leading: Spacing.s4, bottom: Spacing.s1, trailing: Spacing.s4))
         #else
         content
         #endif
@@ -1104,7 +1119,7 @@ struct ScriptLineText: View {
                 .foregroundStyle(ink ?? Color.brandText)
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(verbatim: line.source ?? "")
+                Text(verbatim: PlayPage.plain(line.source ?? ""))
                     .italic()
                     .font(large ? TypeRamp.sectionHeader : TypeRamp.body)
                     .foregroundStyle(ink ?? Color.brandTextMuted)

@@ -207,8 +207,8 @@ internal fun rememberRoomClassCode(snap: ReadSnapshot?, classes: ReadClassWire):
 
 /** A reading's share card: `eardrama.org/read`, the code, the link's QR code. */
 @Composable
-internal fun RoomShareCard(code: String, klass: String?, modifier: Modifier = Modifier, style: ShareCardStyle = ShareCardStyle.Sheet, qr: androidx.compose.ui.unit.Dp = 208.dp) {
-    ShareCard(JoinCore.address(JoinCore.SITE, "read"), code, JoinCore.roomLink(JoinCore.ORIGIN, code, klass), "Read together", modifier, style, qr)
+internal fun RoomShareCard(code: String, klass: String?, modifier: Modifier = Modifier, style: ShareCardStyle = ShareCardStyle.Sheet, qr: androidx.compose.ui.unit.Dp = 208.dp, wide: Boolean = false) {
+    ShareCard(JoinCore.address(JoinCore.SITE, "read"), code, JoinCore.roomLink(JoinCore.ORIGIN, code, klass), "Read together", modifier, style, qr, wide)
 }
 
 /**
@@ -220,10 +220,12 @@ internal fun RoomShareCard(code: String, klass: String?, modifier: Modifier = Mo
 internal fun HereSheet(snap: ReadSnapshot, klass: String?, refused: String?, onRemove: (String) -> Unit, onDismiss: () -> Unit) {
     val members = remember(snap) { ReadCore.removable(snap) }
     var removing by remember { mutableStateOf<ReadCore.Removable?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // A phone held sideways has no half height to spare: the sheet opens whole, and the code stands beside a smaller QR.
+    val short = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.S4.dp).padding(bottom = Spacing.S6.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             Text("Here", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-            RoomShareCard(snap.code, klass, Modifier.fillMaxWidth())
+            RoomShareCard(snap.code, klass, Modifier.fillMaxWidth(), qr = if (short) 160.dp else 208.dp, wide = short)
             members.forEach { m ->
                 ListItem(
                     headlineContent = { Text(m.label) },
@@ -283,7 +285,7 @@ fun PhoneOnlyScreen(address: String?, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.S4.dp, Alignment.CenterVertically),
     ) {
-        Text("Open this on a phone, tablet or computer.", style = MaterialTheme.typography.headlineSmall)
+        Text("Open this on a phone, tablet, or computer.", style = MaterialTheme.typography.headlineSmall)
         address?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         OutlinedButton(onClick = onBack, Modifier.focusRequester(back).tvFocusMark()) { Text("Back") }
     }

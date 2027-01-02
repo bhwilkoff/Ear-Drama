@@ -66,6 +66,22 @@ struct ItemLeadTests {
         #expect(ItemLead.headCap(screenHeight: 667) == ItemLead.headMin, "a small phone keeps a picture")
     }
 
+    // MEASURES (design): a phone on its side shows Play, Record This, and Listen Live above the tab bar
+    // IF RED (2): fix before merging; the page's main button is under the tab bar whenever the phone is turned
+    // EXPECTS: docs/iOS-DESIGN.md "A phone on its side"
+    // SEEN RED: apple/Core/Catalog/ItemLead.swift: `if short, width >= besideFrom` -> `if false, width >= besideFrom`
+    @Test func aPhoneOnItsSideKeepsItsButtonsAboveTheTabBar() {
+        let cap = ItemLead.headCap(screenHeight: 402)
+        #expect(cap == 170 && ItemLead.isShort(402) && !ItemLead.isShort(667))
+        let label = ItemLead.window(art: nil, width: 700, maxHeight: cap, short: true)
+        #expect(label.size == CGSize(width: 170, height: 170))
+        let wide = ItemLead.window(art: pic("w", 1600, 800), width: 700, maxHeight: cap, short: true)
+        #expect(!wide.plate && wide.size.height <= cap && wide.size.width <= 700 * 0.45, "a wide picture stands beside the words, not over them")
+        // The bar and the board's top edge end at 94 pt on an iPhone 17 Pro; its tab bar starts at 339 pt, the mini player at 282.
+        #expect(94 + cap + 16 + 44 < 339, "the row of buttons under the board")
+        #expect(ItemLead.window(art: nil, width: 900, maxHeight: ItemLead.headCap(screenHeight: 744)).size.height == 320, "control: an iPad")
+    }
+
     @Test func aHeadPictureKeepsItsOwnShape() {
         let plate = ItemLead.window(art: pic("w", 1600, 800), width: 390)
         #expect(plate.plate && plate.size.width <= 390 && abs(plate.size.width / plate.size.height - 2) < 0.01, "a wide picture is a plate at its aspect")
@@ -109,6 +125,8 @@ struct ItemLeadTests {
     @Test func aPhonesFirstScreenAndItsPortraits() {
         #expect(ItemLead.heroHeight(width: 358, screenHeight: 844) == 358.0 * 2 / 3)
         #expect(ItemLead.heroHeight(width: 343, screenHeight: 667) == 120)
+        #expect(ItemLead.heroColumn(screenHeight: 402) == 208, "a phone sideways keeps Listen Live on the first screen")
+        #expect(ItemLead.heroColumn(screenHeight: 820) == 320)
         let art = Artwork(url: URL(string: "https://upload.example/f.jpg")!, width: 800, height: 1000, face: Artwork.FaceBox(x: 0.3, y: 0.8, w: 0.4, h: 0.2))
         #expect(ItemLead.window(art: art, width: 378).size == CGSize(width: 378, height: 378))
         #expect(ItemLead.headCrop(art) == 1)

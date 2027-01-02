@@ -898,6 +898,18 @@
    },
    "expect": "Leave out|Edit words"
   },
+  "SoundBoardPanel": {
+   "apple": {
+    "door": {
+     "APP_READER": "gut-47826",
+     "APP_READER_PART": "sound",
+     "APP_READER_STUDIO": "1",
+     "APP_STUDIO_STUB": "1",
+     "APP_SOUND_BOARD": "1"
+    }
+   },
+   "expect": "Cue \\d+ of|CUE \\d+ OF|Hide Sound Names|Leave Silent"
+  },
   "StudioPanel": {
    "apple": {
     "door": {
@@ -1048,7 +1060,8 @@
   },
   "InviteSignInSheet": {
    "apple": {
-    "gallery": true
+    "gallery": true,
+    "real": true
    },
    "expect": "Sign in"
   },
@@ -1064,7 +1077,8 @@
   },
   "SignInSheet": {
    "apple": {
-    "gallery": true
+    "gallery": true,
+    "real": true
    },
    "expect": "Sign in",
    "android": {
@@ -1106,7 +1120,8 @@
   },
   "InviteScreen": {
    "apple": {
-    "gallery": true
+    "gallery": true,
+    "real": true
    },
    "expect": "Invitation|Take Part"
   },
@@ -1114,7 +1129,7 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Ear drama",
+   "expect": "Credits|archive\\.org",
    "tvos": {
     "gallery": true,
     "expect": "A Tender Attachment",
@@ -1224,7 +1239,10 @@
   },
   "SecondProductionSheet": {
    "apple": {
-    "gallery": true
+    "gallery": true,
+    "door": {
+     "APP_SIGNED_OUT": "1"
+    }
    },
    "expect": "needs an account"
   },
@@ -1297,7 +1315,7 @@
      "APP_START_CAST": "suspense|1949-06-09"
     }
    },
-   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit|Line Close"
+   "expect": "Play line|Voice|New Part|Leave Out|Hear It|Cast by Ear|Lunch Kit|Line Close"
   },
   "PanelPresentation, sheet": {
    "apple": {

@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.plays.ScriptReading
+import com.example.appname.ui.printed
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
@@ -485,7 +487,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         val musicLane = sel != null && (sel.at == "bed" || (sel.src.cue != null && pack?.cues?.firstOrNull { it.id == sel.src.cue }?.kind == "music"))
         return BoardModel(
             headline = "Cue $number of ${slots.size}" + if (speaker.isNotEmpty()) " · $speaker" else "",
-            words = slot.text, silent = slot.silent, inCue = rows, selected = sel, untilLabel = sel?.until?.let(::lineLabel),
+            words = slot.text.replace("_", ""), silent = slot.silent, inCue = rows, selected = sel, untilLabel = sel?.until?.let(::lineLabel),
             laneDuckDb = production.sound?.lanes?.get(if (musicLane) "music" else "effects")?.duckDb
                 ?: if (musicLane) MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
             query = query, category = category, pack = packUi, inCueIds = inIds, mine = mine,
@@ -714,19 +716,8 @@ internal fun LineRow(
     }
 }
 
-private fun lineText(line: ScriptLine, ink: Color, muted: Color): AnnotatedString = buildAnnotatedString {
-    if (line.kind != ScriptLine.Kind.Speech) {
-        withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = muted)) { append(lineWords(line)) }
-        return@buildAnnotatedString
-    }
-    line.parts.orEmpty().forEachIndexed { i, part ->
-        if (i > 0) append(" ")
-        when (part) {
-            is LinePart.Say -> withStyle(SpanStyle(color = ink)) { append(part.text) }
-            else -> withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = muted)) { append(part.text) }
-        }
-    }
-}
+internal fun lineText(line: ScriptLine, ink: Color, muted: Color): AnnotatedString =
+    printed(ScriptReading.drawn(line)) { SpanStyle(color = if (it.said) ink else muted) }
 
 /** A slot under its line: the ring (empty, the number of sounds in it, or a dash for Leave silent), the cue's words, the chosen sounds. */
 @Composable
@@ -765,7 +756,7 @@ internal fun SlotRow(slot: SoundCore.Slot, number: Int, current: Boolean, onClic
         }
         Column(Modifier.weight(1f)) {
             Text(
-                slot.text.ifBlank { "Sound here" },
+                slot.text.replace("_", "").ifBlank { "Sound here" },
                 style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

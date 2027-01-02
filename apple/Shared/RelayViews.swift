@@ -60,9 +60,11 @@ struct PartsScreen: View {
             if asked || HomeSeats.load().isEmpty {
                 if way == nil, !fromLink {
                     Section {
-                        TextField("Class code", text: $classCode)
+                        TextField("Class code", text: $classCode, prompt: fieldPrompt("Class code"))
                             #if os(iOS)
                             .textInputAutocapitalization(.characters)
+                            #else
+                            .pageField()
                             #endif
                             .autocorrectionDisabled()
                         Button("Next") { Task { await loadSeats() } }.disabled(classCode.isEmpty)

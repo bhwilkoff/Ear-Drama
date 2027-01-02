@@ -303,6 +303,16 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
             ]
             if let r = ctxRole { attrs[.edRole] = r; attrs[.edSpeech] = ctxSpeech }
             for (k, v) in extra { attrs[k] = v }
+            // A transcriber's wrap is held as a run of spaces so offsets stay put; the page draws one. The words after it
+            // go in as their own run at their own offset, so a mark still lands on its word.
+            if at >= 0, let wrap = text.range(of: " {2,}", options: .regularExpression) {
+                append(String(text[..<wrap.lowerBound]) + " ", font: font, ink: ink, hue: hue, at: at, extra: extra)
+                let rest = String(text[wrap.upperBound...])
+                if !rest.isEmpty {
+                    append(rest, font: font, ink: ink, hue: hue, at: at + text[..<wrap.upperBound].utf16.count, extra: extra)
+                }
+                return
+            }
             let units = text.utf16.count
             if at >= 0, let g = gaps[ctxLine], let p = g.keys.filter({ at < $0 && $0 <= at + units }).min(), let gap = g[p] {
                 let k = p - at
@@ -413,7 +423,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 }
                 previous = r
                 if r.said {
-                    lastSaid = (out.length, r.text)
+                    lastSaid = (out.length, PlayPage.drawn(r.text))
                     switch r.kind {
                     case .em: append(r.text, font: ReaderFonts.serif(size, italic: true), ink: .said, at: r.at)
                     default: append(r.text, font: ReaderFonts.serif(size), ink: .said, at: r.at)

@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -297,11 +298,12 @@ class GalleryActivity : ComponentActivity() {
             }
             "ReadAlongPanel" -> {
                 val play = script()
-                ({ Page { ReadAlongPanel(play, play.lines[3].id, true) } })
+                // The app's callers set these two in from the sides; the panels carry no margin of their own.
+                ({ Page { Box(Modifier.padding(horizontal = 16.dp)) { ReadAlongPanel(play, play.lines[3].id, true) } } })
             }
             "MicCheckPanel" -> {
                 val check = MicCheckState("Sam Rivera", List(40) { 0.2f + (it % 7) * 0.1f }, ready = true)
-                ({ Page { MicCheckPanel(check, null, {}) } })
+                ({ Page { Box(Modifier.padding(horizontal = 16.dp)) { MicCheckPanel(check, null, {}) } } })
             }
             "SiteLinkRows" -> ({ Page { SiteLinkRows() } })
             else -> error("unknown name")

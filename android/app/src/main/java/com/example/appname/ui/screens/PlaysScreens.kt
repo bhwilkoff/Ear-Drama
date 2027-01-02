@@ -115,6 +115,7 @@ import com.example.appname.ui.rememberCast
 import com.example.appname.ui.rememberDeviceVoices
 import androidx.compose.foundation.layout.Box
 import com.example.appname.ui.ActionRow
+import com.example.appname.ui.RowFit
 import com.example.appname.ui.lineCountText
 import com.example.appname.ui.GrammarRow
 import com.example.appname.ui.Holder
@@ -202,7 +203,7 @@ fun PlayListItem(script: PlayListing, onOpen: () -> Unit, sub: List<Any?>? = nul
  * cast sheet; signed out with a take already here, the root asks for an account instead (Decision 079).
  */
 @Composable
-fun StartEarDramaButton(script: PlayListing, onOpenProduction: (String) -> Unit) {
+fun StartEarDramaButton(script: PlayListing, onOpenProduction: (String) -> Unit, tight: Boolean = false) {
     val plays = LocalAppContainer.current.plays
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
@@ -219,7 +220,7 @@ fun StartEarDramaButton(script: PlayListing, onOpenProduction: (String) -> Unit)
         }
         Button(colors = playButtonColors(), onClick = { start() }) {
             Icon(Icons.Filled.Mic, contentDescription = null)
-            Text("Record this", Modifier.padding(start = Spacing.S2.dp))
+            Text(if (tight) "Record" else "Record this", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
         }
         error?.let { ErrorLine(it) }
     }
@@ -381,9 +382,9 @@ fun LazyListScope.playPage(
     script: PlayScript,
     television: Boolean,
     onOpenProduction: (String) -> Unit,
-    start: @Composable () -> Unit = {
-        StartEarDramaButton(script, onOpenProduction)
-        ReadTogetherButton(script)
+    start: @Composable (RowFit) -> Unit = { fit ->
+        StartEarDramaButton(script, onOpenProduction, fit.tight)
+        ReadTogetherButton(script, fit.folded)
     },
     onRead: (() -> Unit)? = null,
     ownFoot: @Composable () -> Unit = {},
@@ -395,7 +396,7 @@ fun LazyListScope.playPage(
     if (!television) {
         item(key = "actions") {
             ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
-                start()
+                start(fit)
                 if (onRead != null) FoldButton(Icons.AutoMirrored.Outlined.MenuBook, "Read", fit.folded, onRead, description = "Read ${script.title}")
                 Box {
                     var printing by remember { mutableStateOf(false) }

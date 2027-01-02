@@ -43,6 +43,10 @@ nonisolated enum ItemLead {
 
     /// The height of a phone's hero window, which is the board's full width (WEB-DESIGN §4.2r, Decision 105). It does
     /// not depend on the history, so Resume never moves the hero.
+    /// The window's side beside the words: 320, or 208 on a screen under 480 tall (a phone sideways), so the show's name
+    /// and Listen Live are on the first screen (the same numbers as Android's `ItemLead.hero`).
+    static func heroColumn(screenHeight: CGFloat) -> CGFloat { screenHeight < 480 ? 208 : column }
+
     static func heroHeight(width: CGFloat, screenHeight: CGFloat) -> CGFloat { min(width * 2 / 3, max(heroMin, screenHeight - heroReserve)) }
 
     /// Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom);
@@ -73,8 +77,13 @@ nonisolated enum ItemLead {
     /// most 360 tall (440 beside); an upright or square one stands in the window's place, at most 400 tall and 320
     /// wide beside the words. A cap that leaves a strip of board under 15% of its width is lifted (`over`). The picture
     /// is never cropped.
-    static func window(art: Artwork?, width: CGFloat, maxHeight: CGFloat = .infinity) -> (size: CGSize, plate: Bool) {
+    static func window(art: Artwork?, width: CGFloat, maxHeight: CGFloat = .infinity, short: Bool = false) -> (size: CGSize, plate: Bool) {
         let drawn = uncapped(art: art, width: width)
+        // A phone on its side: the window always stands beside the words, a wide picture too, and gives up its height.
+        if short, width >= besideFrom {
+            let k = min(1, maxHeight / drawn.size.height, width * 0.45 / drawn.size.width)
+            return (CGSize(width: drawn.size.width * k, height: drawn.size.height * k), false)
+        }
         // A phone's first screen ends with the page's primary action (iOS-DESIGN §4.3g): the window gives up height,
         // keeping its shape, so the buttons under the board stand above the tab bar.
         guard width < besideFrom, drawn.size.height > maxHeight else { return drawn }
@@ -86,7 +95,15 @@ nonisolated enum ItemLead {
     static let headReserve: CGFloat = 580
     static let headMin: CGFloat = 150
 
-    static func headCap(screenHeight: CGFloat) -> CGFloat { max(headMin, screenHeight - headReserve) }
+    static func headCap(screenHeight: CGFloat) -> CGFloat {
+        isShort(screenHeight) ? max(shortMin, screenHeight - shortReserve) : max(headMin, screenHeight - headReserve)
+    }
+
+    /// A phone on its side (iOS-DESIGN §4.3g): every upright iPhone is over 600 pt tall and every one on its side under 460.
+    static func isShort(_ screenHeight: CGFloat) -> Bool { screenHeight < 500 }
+    /// What such a page holds besides the window: the bar, the row of buttons under the board, and the tab bar.
+    static let shortReserve: CGFloat = 232
+    static let shortMin: CGFloat = 120
 
     private static func uncapped(art: Artwork?, width: CGFloat) -> (size: CGSize, plate: Bool) {
         let beside = width >= besideFrom

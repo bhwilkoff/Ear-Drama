@@ -894,6 +894,7 @@ private struct PanelChrome: ViewModifier {
                         .navigationBarTitleDisplayMode(.inline)
                 }
                 .presentationDetents([.medium, .large])
+                .modifier(SheetGround())
             }
         } else {
             content
@@ -1013,7 +1014,7 @@ struct StudioPanel: View {
 
     var body: some View {
         if let sound = model.sound {
-            SoundBoardView(model: model, sound: sound, full: full, close: close)
+            SoundBoardPanel(model: model, sound: sound, full: full, close: close)
         } else {
             linePanel
         }

@@ -1708,8 +1708,8 @@ web app follows today.
   carries Read open parts (`read_open`, the leader's message, which the screen obeys); the voice
   stops the moment the cursor moves, so it never sounds during a take. **Pairing**:
   `?read-room=pair&screen=1` (`/read/pair?screen`) is the screen with no code yet: "Show a reading",
-  the pairing code large in tabular figures split 3 + 3, and one line, "On the leader's device:
-  Reading, then Add a screen."; it waits (every 2 s) and becomes the room's screen when a leader
+  the pairing code large in tabular figures split 3 + 3, and one line, "On the leader's device,
+  choose Add a screen."; it waits (every 2 s) and becomes the room's screen when a leader
   adds it, a fresh code replacing an expired one without a word (PLAYS-DESIGN §12.10 item 9).
   The pairing page wears no share card: its code is typed on the leader's device, not at
   `/read`, and an address above it would send people to a field that refuses it.

@@ -61,13 +61,17 @@ struct ReadScreenView: View {
     /// The room's class code, on the teacher's own screen: the card's link then takes a seatless device to the names.
     var klass: String?
 
+    /// A phone on its side: the page tightens so the line, the code, and who is here all stand on it.
+    @Environment(\.verticalSizeClass) private var height
+    private var short: Bool { height == .compact }
+
     private var lines: [ScriptLine] { script?.lines ?? [] }
 
     private func speech(_ line: ScriptLine?, large: Bool) -> some View {
         VStack(spacing: Spacing.s2) {
             if let line {
                 if line.kind == .speech { Text(verbatim: line.part.title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
-                Text(verbatim: line.spokenText.isEmpty ? (line.source ?? "") : line.spokenText)
+                Text(ScriptReading.drawn(line, spokenOnly: !line.spokenText.isEmpty))
                     .font(large ? TypeRamp.pageTitle : TypeRamp.body)
                     .foregroundStyle(large ? Color.brandText : Color.brandTextMuted)
                     .multilineTextAlignment(.center)
@@ -79,7 +83,7 @@ struct ReadScreenView: View {
     var body: some View {
         let snap = snapshot
         let i = max(0, lines.firstIndex { $0.id == snap?.cursor } ?? 0)
-        VStack(spacing: Spacing.s8) {
+        VStack(spacing: short ? Spacing.s2 : Spacing.s8) {
             Spacer(minLength: 0)
             if !lines.isEmpty {
                 speech(i > 0 ? lines[i - 1] : nil, large: false)
@@ -101,11 +105,12 @@ struct ReadScreenView: View {
                 Spacer()
                 if let snap {
                     ShareCard(room: snap.code, klass: klass, layout: .row)
-                    Text("\(snap.present) here").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    Text("\(snap.present) here").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).fixedSize()
                 }
             }
         }
-        .padding(Spacing.s6)
+        .padding(.horizontal, Spacing.s6)
+        .padding(.vertical, short ? Spacing.s2 : Spacing.s6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.brandBackground)
     }
@@ -241,6 +246,10 @@ struct ReadScreenHost: View {
                 }
             }
         }
+        #if os(iOS)
+        // A room reads from this screen: nothing stands over it (iOS-DESIGN §3.6i).
+        .toolbar(.hidden, for: .tabBar)
+        #endif
         .task(id: attempt) {
             guard failure == nil else { return }
             guard let normal = ReadCore.normalizeCode(code) else { failure = ReadCore.refusal("bad_code"); return }
@@ -331,7 +340,7 @@ struct ReadPairView: View {
                 .foregroundStyle(Color.brandText)
                 .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "")
                 .accessibilityIdentifier("read-pair-code")
-            Text("On the leader\u{2019}s device: Reading, then Add a Screen.")
+            Text("On the leader\u{2019}s device, choose Add a Screen.")
                 .font(TypeRamp.body)
                 .foregroundStyle(Color.brandTextMuted)
                 .multilineTextAlignment(.center)

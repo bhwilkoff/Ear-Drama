@@ -64,7 +64,7 @@ struct VoicesStepSheet: View {
         .contentMargins(.top, Spacing.s3, for: .scrollContent)
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Color(uiColor: .systemGroupedBackground))  // the glass default let the page show through the rows
+        .modifier(SheetGround())
         #endif
         .task { free = VoicesSpace.free() }
     }

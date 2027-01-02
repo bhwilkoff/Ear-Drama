@@ -85,7 +85,8 @@ struct ShareCard: View {
     }
 
     @ViewBuilder private var words: some View {
-        Text(verbatim: address).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
+        // An address to type is never cut short.
+        Text(verbatim: address).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText).lineLimit(1).fixedSize()
         Text(verbatim: JoinCore.grouped(code))
             .font(TypeRamp.pageTitle)
             .monospacedDigit()
