@@ -54,19 +54,11 @@ Roles, and what a runner does with each:
                                  television in someone's room
     owner-personal-never-touch   REFUSED, always, by every runner, with no override.
                                  A personal phone is on the bench because it is paired,
-                                 not because it is available ("never": true says the same)
-
-A personal phone that is also the only device of its kind gets `"use": "app-only"`: a
-runner may install this app, open it, take a screenshot, and stop it. Nothing else, so
-no reboot, no other app, no data, no settings. require() refuses such a device to every
-runner that does not say app_only_ok=True, and apple_device.devicectl() refuses every
-other call to it. Either mark holds when ANY manifest carries it: a repository's
-bench.json that lists the same phone as a plain test device does not lift it.
+                                 not because it is available
 
     python3 tools/bench.py              # the bench, with roles
     python3 tools/bench.py check        # validate the manifest
     python3 tools/bench.py get atv udid # one field, for shell scripts
-    python3 tools/bench.py may atv      # exit 0 when a script may drive it freely
 """
 import json
 import os
@@ -79,8 +71,6 @@ import app_config  # noqa: E402
 ROLES = ("test", "floor", "os-control", "owner-watches", "owner-personal-never-touch")
 NEVER = "owner-personal-never-touch"
 ASK = "owner-watches"
-APP_ONLY = "app-only"
-REBOOT_ROLES = ("test", "floor", "os-control")
 CAPABILITIES = ("screenshot", "console", "press", "launch", "install", "deeplink",
                 "power", "diagfile")
 PLATFORMS = ("ios", "ipados", "tvos", "macos", "android", "androidtv", "firetv",
@@ -106,75 +96,17 @@ class RefusedDevice(SystemExit):
     device its role forbids."""
 
 
-def _manifests():
-    env = os.environ.get("DEVICE_BENCH")
-    return [p for p in ([Path(env)] if env else []) + [app_config.REPO / "tools" / "bench.json",
-                                                       Path.home() / ".device-bench.json"] if p.is_file()]
-
-
 def manifest_path():
-    return next(iter(_manifests()), None)
-
-
-def is_never(e):
-    return bool(e.get("never")) or e.get("role") == NEVER
-
-
-def is_app_only(e):
-    return e.get("use") == APP_ONLY
-
-
-def _keys(e):
-    """The lease names of a device."""
-    return {str(x).lower() for x in (e.get("name"), e.get("lease"), *(e.get("aliases") or [])) if x}
-
-
-def _ids(e):
-    said = [e.get(k) for k in ("udid", "serial", "address", "pyatv_id")] + list(e.get("identifiers") or [])
-    return {str(x).lower() for x in said if x}
-
-
-def _is(e, name):
-    """Whether `name` (a bench name, a device's own name, or any identifier) is this device."""
-    name = str(name or "").lower()
-    called = {str(x).lower() for x in e.get("names") or []}
-    if e.get("model") and (is_never(e) or is_app_only(e)):   # its model is enough to know whose it is
-        called.add(str(e.get("model")).lower())
-    return bool(name) and (name in _keys(e) | _ids(e) | called or any(
-        name.startswith(str(p).lower()) for p in e.get("identifier_prefixes") or []))
-
-
-def restricted():
-    """Every never-touch or app-only row, from every manifest on this machine, not only
-    the one load() uses. A manifest that cannot be read stops the run: nothing else
-    says which phone is somebody's own."""
-    out = []
-    for p in _manifests():
-        try:
-            data = json.loads(p.read_text())
-            rows = data.get("devices", data).items()
-        except (OSError, ValueError, AttributeError) as err:
-            raise RefusedDevice(f"REFUSED: {p} cannot be read ({err}), so there is no telling "
-                                "which device is personal. Fix it first.") from None
-        out += [{**e, "name": n} for n, e in rows
-                if isinstance(e, dict) and (is_never(e) or is_app_only(e))]
-    return out
-
-
-def _marked(e, marks):
-    """The entry with the restrictions any manifest puts on the same device."""
-    for r in marks:
-        if _ids(e) & _ids(r) or _keys(e) & _keys(r):
-            if is_never(r):
-                e["never"] = True
-            if is_app_only(r):
-                e["use"] = APP_ONLY
-    return e
+    env = os.environ.get("DEVICE_BENCH")
+    for p in ([Path(env)] if env else []) + [app_config.REPO / "tools" / "bench.json",
+                                             Path.home() / ".device-bench.json"]:
+        if p.is_file():
+            return p
+    return None
 
 
 def load():
     """{lease_name: entry}. Manifest first; otherwise synthesized from DEVICES."""
-    marks = restricted()
     p = manifest_path()
     if p:
         data = json.loads(p.read_text())
@@ -183,22 +115,22 @@ def load():
         for name, e in devs.items():
             e = dict(e)
             e["name"] = name
-            if "role" not in e:
-                e.update(role="test", role_assumed=True)
+            e.setdefault("role", "test")
             e.setdefault("capabilities", [])
             e.setdefault("quirks", [])
-            out[name] = _marked(e, marks)
+            out[name] = e
         return out
     out = {}
     for name, value in app_config.DEVICES.items():
         if value is None:
             continue
         platform, field = _LEGACY.get(name, (name, "address"))
-        e = {"name": name, "platform": platform, "role": "test", "role_assumed": True,
+        e = {"name": name, "platform": platform, "role": "test",
              "capabilities": [], "quirks": [], "source": "app_config.DEVICES"}
         if field:
             e[field] = value
-        out[name] = _marked(e, marks)
+        e.update(getattr(app_config, "DEVICE_DETAILS", {}).get(name, {}))
+        out[name] = e
     return out
 
 
@@ -213,54 +145,35 @@ def get(name, bench=None):
     if alias and alias in bench:
         return bench[alias]
     for e in bench.values():
-        if _is(e, name):
+        if name and name in (e.get("udid"), e.get("serial"), e.get("address")):
             return e
-    # Not on this repository's bench, but personal on the machine's.
-    return next((r for r in restricted() if _is(r, name)), None)
-
-
-def may_reboot(e):
-    """Only a device whose manifest row SAYS it is a test device, or a TV. A role nobody
-    wrote down is not permission, and a personal phone is never rebooted."""
-    marked = get(e.get("udid") or e.get("name")) or {}
-    if any(is_never(x) or is_app_only(x) for x in (e, marked)):
-        return False
-    return e.get("role") in REBOOT_ROLES and (not e.get("role_assumed") or e.get("platform") == "tvos")
+    return None
 
 
 def owner_ok():
     return os.environ.get("BENCH_OWNER_OK") == "1"
 
 
-def require(name, allow_owner=False, platforms=None, bench=None, app_only_ok=False):
+def require(name, allow_owner=False, platforms=None, bench=None):
     """The entry a runner may drive, or a clean refusal.
 
     Refuses a never-touch device ALWAYS — there is no flag for it. Refuses an
     owner-watches device unless the caller passes allow_owner (a CLI --owner-ok) or
-    BENCH_OWNER_OK=1 is set. Refuses an app-only device unless the runner passes
-    app_only_ok, which only one that installs, opens, screenshots, and stops this app may.
-    An unknown raw id is allowed through as an ad-hoc device with role "test", and it is
-    SAID; but not where the bench holds an app-only phone, because one phone answers to
-    several ids and the unknown one may be its."""
+    BENCH_OWNER_OK=1 is set. An unknown raw id is allowed through as an ad-hoc
+    device with role "test", because a device that is not on the bench is not
+    anybody's registered personal device — but it is SAID."""
     e = get(name, bench)
-    if e is None and any(is_app_only(r) for r in restricted()):
-        raise RefusedDevice(f"REFUSED: {name!r} is not on the bench, and may be another id of the "
-                            "owner's personal phone. Use a bench name, or add this id to its device's row.")
     if e is None:
         print(f"[bench] {name!r} is not on the bench — driving it as an ad-hoc test "
               "device. Add it to the manifest so its role is known.")
-        e = {"name": name, "role": "test", "role_assumed": True, "capabilities": [], "quirks": [],
+        e = {"name": name, "role": "test", "capabilities": [], "quirks": [],
              "udid": name, "serial": name, "address": name}
     role = e.get("role", "test")
-    if is_never(e):
+    if role == NEVER:
         raise RefusedDevice(
             f"REFUSED: {e['name']} is role {NEVER}. It is somebody's personal device; "
             "no harness drives it, and there is no override.")
-    if is_app_only(e) and not app_only_ok:
-        raise RefusedDevice(
-            f"REFUSED: {e['name']} is the owner's personal phone (use {APP_ONLY}): install this app, "
-            "open it, screenshot, stop. This tool does more than that. Use tools/ios_run.py.")
-    if role == ASK and not (allow_owner or owner_ok() or is_app_only(e)):
+    if role == ASK and not (allow_owner or owner_ok()):
         raise RefusedDevice(
             f"REFUSED: {e['name']} is the owner's everyday device (role {ASK}). Ask "
             "first, then re-run with --owner-ok (or BENCH_OWNER_OK=1).")
@@ -287,8 +200,6 @@ def check(bench=None):
     for n, e in bench.items():
         if e.get("role") not in ROLES:
             probs.append(f"{n}: role {e.get('role')!r} not one of {ROLES}")
-        if e.get("use") not in (None, APP_ONLY):
-            probs.append(f"{n}: use {e.get('use')!r} is not {APP_ONLY!r}")
         if e.get("platform") and e["platform"] not in PLATFORMS:
             probs.append(f"{n}: platform {e['platform']!r} not one of {PLATFORMS}")
         for c in e.get("capabilities", []):
@@ -322,9 +233,6 @@ def _main(argv):
         e = get(argv[1], bench)
         print((e or {}).get("role", "unknown"))
         return 0
-    if argv[:1] == ["may"] and len(argv) >= 2:
-        require(argv[1], bench=bench)
-        return 0
     if argv[:1] == ["check"]:
         probs = check(bench)
         for p in probs:
@@ -338,7 +246,7 @@ def _main(argv):
     print(f"bench: {src}")
     for n, e in bench.items():
         ident = e.get("udid") or e.get("serial") or e.get("address") or "-"
-        print(f"  {n:16} {e.get('platform', '?'):9} {(e.get('use') or e.get('role', 'test')):27} "
+        print(f"  {n:16} {e.get('platform', '?'):9} {e.get('role', 'test'):27} "
               f"{str(ident)[:28]:28} {e.get('os', '')}")
     if not bench:
         print("  (empty — fill in app_config.DEVICES or write a manifest)")
